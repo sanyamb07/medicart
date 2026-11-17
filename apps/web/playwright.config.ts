@@ -5,7 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 //   E2E_API_URL        API origin                   (default http://localhost:8080)
 //   E2E_ALLOW_ORDERS=1 enables tests that place real orders — only against a
 //                      disposable database (CI does this; never production)
-//   PW_CHROMIUM_PATH   optional local Chromium binary
+//   PW_CHROMIUM_PATH   optional local Chromium binary. Needed on Ubuntu 20.04,
+//                      which Playwright 1.65 no longer downloads browsers for
+//                      (CI uses ubuntu-latest and installs its own).
 const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 
 export default defineConfig({
