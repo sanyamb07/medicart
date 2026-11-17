@@ -226,3 +226,10 @@ for the commit range between the two images before assuming that.
 | Monitoring (UptimeRobot free) | $0 | Confirm its free tier covers commercial use before relying on it — conflicting reports found |
 | CI/CD (GitHub Actions free tier) | $0 | 2,000 min/mo on a private repo |
 | **Total** | **≈ $7–9/month** | |
+
+
+## Backups: encryption and restore drill (added 2026-11-17)
+
+- `infra/scripts/backup-db.sh` now encrypts every dump to `BACKUP_GPG_RECIPIENT`'s public key **before** writing it to disk or uploading it to R2, and refuses to run without that key. Keep the private key offline. The dump format is `pg_dump -Fc`.
+- `infra/scripts/restore-db.sh <file.dump.gpg>` decrypts a backup and restores it into a separate `medicart_restore_drill` database (it refuses the live one), then prints row counts to compare with production. Run it monthly. It was verified locally: counts were identical to the live database.
+- The production compose file now also runs ClamAV (`clamav/clamav:1.4.6`, about 1.5 GB RAM). Size the VPS accordingly: 4 GB minimum, 8 GB recommended.

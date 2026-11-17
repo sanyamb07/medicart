@@ -20,14 +20,24 @@ BACKUP_DIR="${BACKUP_DIR:-/opt/medicart/backups}"
 R2_BUCKET="${R2_BACKUP_BUCKET:?set R2_BACKUP_BUCKET, e.g. onetruedose-backups}"
 R2_ENDPOINT="${R2_ENDPOINT:?set R2_ENDPOINT, e.g. https://<account-id>.r2.cloudflarestorage.com}"
 
+# Backups contain customer, order and prescription data, so they are
+# encrypted to a public key BEFORE they touch disk or leave the server. The
+# private key is kept offline (not on this VPS), so a stolen server or bucket
+# cannot read the backups. Generate once on a trusted machine:
+#   gpg --quick-gen-key "OneTrueDose backups" rsa4096 encr never
+#   gpg --armor --export "OneTrueDose backups" > backup-public.asc   # copy to VPS
+# On the VPS: gpg --import backup-public.asc ; set BACKUP_GPG_RECIPIENT.
+GPG_RECIPIENT="${BACKUP_GPG_RECIPIENT:?set BACKUP_GPG_RECIPIENT; unencrypted backups are refused}"
+
 timestamp="$(date -u +%Y%m%d-%H%M%S)"
-filename="medicart-${timestamp}.sql.gz"
+filename="medicart-${timestamp}.dump.gpg"
 mkdir -p "$BACKUP_DIR"
 
 echo "[$(date -u +%FT%TZ)] starting backup -> $filename"
 
-docker exec medicart-db pg_dump -U medicart -d medicart --no-owner --no-privileges \
-  | gzip -9 > "$BACKUP_DIR/$filename"
+# Custom format (compressed, restorable selectively with pg_restore).
+docker exec medicart-db pg_dump -U medicart -d medicart -Fc --no-owner --no-privileges \
+  | gpg --batch --yes --trust-model always --encrypt --recipient "$GPG_RECIPIENT" --output "$BACKUP_DIR/$filename"
 
 size=$(du -h "$BACKUP_DIR/$filename" | cut -f1)
 echo "[$(date -u +%FT%TZ)] dump complete: $size"
@@ -38,7 +48,7 @@ aws s3 cp "$BACKUP_DIR/$filename" "s3://${R2_BUCKET}/db-backups/$filename" \
 echo "[$(date -u +%FT%TZ)] uploaded to r2://${R2_BUCKET}/db-backups/$filename"
 
 # Local retention: delete dumps older than RETENTION_DAYS.
-find "$BACKUP_DIR" -name 'medicart-*.sql.gz' -mtime "+${RETENTION_DAYS}" -delete
+find "$BACKUP_DIR" -name 'medicart-*.dump.gpg' -mtime "+${RETENTION_DAYS}" -delete
 
 # Remote retention: same window, in R2.
 cutoff_epoch=$(date -u -d "-${RETENTION_DAYS} days" +%s)
