@@ -36,6 +36,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/payments"
 	"github.com/sanyam/medicart/services/api/internal/platform/logger"
 	"github.com/sanyam/medicart/services/api/internal/prescriptions"
+	"github.com/sanyam/medicart/services/api/internal/privacy"
 	"github.com/sanyam/medicart/services/api/internal/shipping"
 	"github.com/sanyam/medicart/services/api/internal/storage"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
@@ -163,6 +164,7 @@ func run() error {
 
 	enrichmentHandlers := enrichment.NewHandlers(enrichment.NewService(pool, os.Getenv("OPENFDA_API_KEY")))
 	marketHandlers := markets.NewHandlers(markets.NewRepo(pool, rec))
+	privacyHandlers := privacy.NewHandlers(privacy.NewService(pool, rec))
 
 	// ---------------------------------------------------------------- router
 
@@ -223,6 +225,7 @@ func run() error {
 		prescriptionHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		assistantHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		marketHandlers.Register(v1)
+		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 
 		// A staff session always acts for exactly the business it belongs to
 		// (business_staff), never a business the client names — see
@@ -270,6 +273,7 @@ func run() error {
 			affiliateHandlers.RegisterPlatformAdmin(platform)
 			enrichmentHandlers.RegisterPlatformAdmin(platform)
 			marketHandlers.RegisterPlatformAdmin(platform)
+			privacyHandlers.RegisterPlatformAdmin(platform)
 			catalogHandlers.RegisterAdmin(platform) // master product catalog
 		}
 	}

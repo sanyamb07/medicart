@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo } from "reac
 import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "../lib/api";
 import { formatMoney, setMoneyFormat } from "../lib/money";
+import { setAnalyticsPolicy } from "../lib/analytics";
 import { directionFor, translate, type MessageKey } from "../i18n/messages";
 import { useStorefront } from "./useStorefront";
 
@@ -16,6 +17,7 @@ export interface Market {
   taxDisplay: "INCLUSIVE" | "EXCLUSIVE";
   status: string;
   isDefault: boolean;
+  analyticsOptInRequired: boolean;
 }
 
 interface Storefront {
@@ -44,6 +46,7 @@ const FALLBACK: Market = {
   taxDisplay: "INCLUSIVE",
   status: "LIVE",
   isDefault: true,
+  analyticsOptInRequired: false,
 };
 
 const PREF_KEY = "otd_country";
@@ -98,6 +101,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   // Set synchronously so every price rendered in this pass uses the right
   // currency (setMoneyFormat is idempotent module state).
   setMoneyFormat({ currency: market.currency, locale, minorUnits: market.currencyMinorUnits });
+  setAnalyticsPolicy(market.analyticsOptInRequired);
 
   useEffect(() => {
     document.documentElement.lang = locale;

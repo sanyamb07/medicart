@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import ProductListing from "./pages/ProductListing";
 import ProductDetail from "./pages/ProductDetail";
 import Compare from "./pages/Compare";
+import Privacy from "./pages/Privacy";
 import Cart from "./pages/Cart";
 const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/upload-prescription" element={<UploadPrescription />} />
           <Route path="/help/:topic" element={<Help />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/pay/mock/:providerOrderId" element={<MockCheckout />} />
 
           <Route path="/admin" element={<AdminLogin />} />

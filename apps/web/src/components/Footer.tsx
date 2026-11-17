@@ -46,6 +46,7 @@ export default function Footer() {
           <FooterLink to="/help/returns">{t("footer.returns")}</FooterLink>
           <FooterLink to="/help/prescriptions">{t("footer.prescriptions")}</FooterLink>
           <FooterLink to="/help/payments">{t("footer.payments")}</FooterLink>
+          <FooterLink to="/privacy">{t("footer.privacy")}</FooterLink>
           <FooterLink to="/businesses">{t("footer.storefronts")}</FooterLink>
           <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>
         </FooterCol>

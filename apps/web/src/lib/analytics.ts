@@ -38,7 +38,7 @@ function scheduleFlush() {
 
 function flush() {
   flushTimer = null;
-  if (queue.length === 0) return;
+  if (queue.length === 0 || !analyticsAllowed()) return;
   const events = queue.splice(0, MAX_QUEUE);
   const body = JSON.stringify({ anonId: getAnonId(), events });
 
@@ -54,7 +54,45 @@ function flush() {
   });
 }
 
+// Consent. The storefront's market decides whether opt-in is required
+// (markets.analytics_opt_in_required); the visitor's own choice, when made,
+// always wins. Nothing is queued or sent without it where opt-in applies.
+const CONSENT_KEY = "otd_analytics_consent";
+let optInRequired = true; // fail-safe until the market is known
+
+export type AnalyticsChoice = "granted" | "denied" | null;
+
+export function getAnalyticsChoice(): AnalyticsChoice {
+  try {
+    const v = localStorage.getItem(CONSENT_KEY);
+    return v === "granted" || v === "denied" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAnalyticsChoice(choice: "granted" | "denied") {
+  try {
+    localStorage.setItem(CONSENT_KEY, choice);
+  } catch {
+    // storage unavailable: treated as no choice (opt-in markets send nothing)
+  }
+  if (choice === "denied") queue.length = 0;
+}
+
+export function setAnalyticsPolicy(requiresOptIn: boolean) {
+  optInRequired = requiresOptIn;
+}
+
+export function analyticsAllowed(): boolean {
+  const c = getAnalyticsChoice();
+  if (c === "denied") return false;
+  if (c === "granted") return true;
+  return !optInRequired;
+}
+
 export function track(event: string, properties: Props = {}) {
+  if (!analyticsAllowed()) return;
   queue.push({ event, properties });
   if (queue.length >= MAX_QUEUE) {
     flush();

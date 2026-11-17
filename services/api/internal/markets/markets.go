@@ -33,6 +33,8 @@ type Market struct {
 	TaxDisplay       string   `json:"taxDisplay"`
 	Status           string   `json:"status"`
 	IsDefault        bool     `json:"isDefault"`
+	// AnalyticsOptIn: anonymous analytics are sent only after opt-in.
+	AnalyticsOptIn bool `json:"analyticsOptInRequired"`
 	// Admin-only fields; nil in the public listing.
 	LegalBasis     *string    `json:"legalBasis,omitempty"`
 	LegalSignoffBy *string    `json:"legalSignoffBy,omitempty"`
@@ -75,7 +77,7 @@ func (r *Repo) list(ctx context.Context, admin bool, where string) ([]*Market, e
 	rows, err := r.pool.Query(ctx, `
 		SELECT m.code, m.name, m.default_currency, c.minor_units, c.symbol, m.default_locale,
 		       m.supported_locales, m.tax_display, m.status, m.is_default,
-		       m.legal_basis, m.legal_signoff_by, m.legal_signoff_at, m.legal_notes, m.rx_sales_enabled
+		       m.legal_basis, m.legal_signoff_by, m.legal_signoff_at, m.legal_notes, m.rx_sales_enabled, m.analytics_opt_in_required
 		  FROM markets m JOIN currencies c ON c.code = m.default_currency `+where+`
 		 ORDER BY m.is_default DESC, m.name`)
 	if err != nil {
@@ -90,7 +92,7 @@ func (r *Repo) list(ctx context.Context, admin bool, where string) ([]*Market, e
 		var at *time.Time
 		var rx bool
 		if err := rows.Scan(&m.Code, &m.Name, &m.Currency, &m.CurrencyMinor, &m.CurrencySymbol, &m.DefaultLocale,
-			&m.SupportedLocales, &m.TaxDisplay, &m.Status, &m.IsDefault, &basis, &by, &at, &notes, &rx); err != nil {
+			&m.SupportedLocales, &m.TaxDisplay, &m.Status, &m.IsDefault, &basis, &by, &at, &notes, &rx, &m.AnalyticsOptIn); err != nil {
 			return nil, err
 		}
 		if admin {
@@ -256,12 +258,12 @@ func (r *Repo) StorefrontFor(ctx context.Context, businessID string) (*Storefron
 	var m Market
 	err := r.pool.QueryRow(ctx, `
 		SELECT b.slug, b.name, m.code, m.name, m.default_currency, c.minor_units, c.symbol, m.default_locale,
-		       m.supported_locales, m.tax_display, m.status, m.is_default
+		       m.supported_locales, m.tax_display, m.status, m.is_default, m.analytics_opt_in_required
 		  FROM businesses b
 		  JOIN markets m ON m.code = b.market_code
 		  JOIN currencies c ON c.code = m.default_currency
 		 WHERE b.id = $1`, businessID).Scan(&s.BusinessSlug, &s.BusinessName, &m.Code, &m.Name, &m.Currency,
-		&m.CurrencyMinor, &m.CurrencySymbol, &m.DefaultLocale, &m.SupportedLocales, &m.TaxDisplay, &m.Status, &m.IsDefault)
+		&m.CurrencyMinor, &m.CurrencySymbol, &m.DefaultLocale, &m.SupportedLocales, &m.TaxDisplay, &m.Status, &m.IsDefault, &m.AnalyticsOptIn)
 	if err != nil {
 		if db.IsNoRows(err) {
 			return nil, httpx.ErrNotFound

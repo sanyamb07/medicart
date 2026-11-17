@@ -8,6 +8,7 @@ import { STATUS_LABELS, type CartSummary, type Order, type OrderListItem } from 
 import { useAuth, useLogout } from "../hooks/useAuth";
 import { useWishlist } from "../lib/prefs";
 import { useToast } from "../components/Toast";
+import PrivacySettings from "../components/PrivacySettings";
 import PrescriptionUploader from "../components/PrescriptionUploader";
 
 const STATUS_TONE: Record<string, string> = {
@@ -149,6 +150,9 @@ export default function Account() {
             <PrescriptionUploader />
           </div>
         )}
+      </div>
+      <div id="privacy" className="mt-6">
+        <PrivacySettings />
       </div>
     </div>
   );
