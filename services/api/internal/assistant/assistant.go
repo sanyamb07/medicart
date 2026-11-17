@@ -166,7 +166,7 @@ func (s *Service) respondCore(ctx context.Context, businessID, message string) (
 	}
 
 	if pin := pinRe.FindString(text); pin != "" && containsAny(text, "deliver", "ship", "pin", "available in", "service") {
-		reply, err := s.serviceability(ctx, pin)
+		reply, err := s.serviceability(ctx, businessID, pin)
 		return replyOrErr{Reply: reply, err: err}, outcome{}
 	}
 	if containsAny(text, "delivery time", "how long", "when will it arrive", "shipping time") {
@@ -230,8 +230,8 @@ func rxNote(requiresRx bool) string {
 	return "."
 }
 
-func (s *Service) serviceability(ctx context.Context, pin string) (Reply, error) {
-	area, err := s.shipping.Check(ctx, pin)
+func (s *Service) serviceability(ctx context.Context, businessID, pin string) (Reply, error) {
+	area, err := s.shipping.Check(ctx, businessID, pin)
 	if err != nil {
 		return Reply{}, fmt.Errorf("check serviceability: %w", err)
 	}

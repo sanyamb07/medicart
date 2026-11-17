@@ -234,13 +234,15 @@ func TestOrderItemGuardsBlockIneligibleAndRx(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE product_market_listings SET status = 'ELIGIBLE' WHERE product_id = $1`, otc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `ALTER TABLE orders DROP CONSTRAINT orders_currency_inr`); err != nil {
+	// Bypass the orders guard (000016) to fabricate the inconsistent state
+	// the order_items guard must still catch.
+	if _, err := pool.Exec(ctx, `ALTER TABLE orders DISABLE TRIGGER orders_currency_guard`); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `UPDATE orders SET currency = 'INR' WHERE id = $1`, orderID)
-		if _, err := pool.Exec(context.Background(), `ALTER TABLE orders ADD CONSTRAINT orders_currency_inr CHECK (currency = 'INR')`); err != nil {
-			t.Errorf("restore constraint: %v", err)
+		if _, err := pool.Exec(context.Background(), `ALTER TABLE orders ENABLE TRIGGER orders_currency_guard`); err != nil {
+			t.Errorf("re-enable trigger: %v", err)
 		}
 	}()
 	if _, err := pool.Exec(ctx, `UPDATE orders SET currency = 'GBP' WHERE id = $1`, orderID); err != nil {
@@ -431,5 +433,62 @@ func TestStorefrontAndSuggestEndpoints(t *testing.T) {
 		if got != c.wantCode || out.Data.Available != c.available || (out.Data.CountryName != nil) != c.named {
 			t.Errorf("%s → %+v", c.lang, out.Data)
 		}
+	}
+}
+
+func TestOrdersCarryMarketCurrencyAndNonIndiaIsNotServiceable(t *testing.T) {
+	ctx := context.Background()
+
+	// Indian checkout writes INR on the order, its lines and its payment.
+	order := buildCheckoutOrder(t, "98765"+randomDigits(5), 1)
+	var oc, ic string
+	if err := pool.QueryRow(ctx, `SELECT o.currency, i.currency FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = $1`, order.ID).Scan(&oc, &ic); err != nil || oc != "INR" || ic != "INR" {
+		t.Fatalf("order/item currency = %s/%s %v; want INR", oc, ic, err)
+	}
+	att, err := paymentSvc.CreateAttempt(ctx, order.ID)
+	if err != nil {
+		t.Fatalf("payment attempt: %v", err)
+	}
+	var pc string
+	if err := pool.QueryRow(ctx, `SELECT currency FROM payment_attempts WHERE id = $1`, att.ID).Scan(&pc); err != nil || pc != "INR" {
+		t.Fatalf("payment currency = %s %v", pc, err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO payment_attempts (order_id, provider, is_test_mode, amount_paise, currency, status, provider_order_id)
+		VALUES ($1, 'mock', TRUE, 100, 'GBP', 'CREATED', $2)`, order.ID, "x_"+randomSuffix()); sqlStateOf(err) != "MK003" {
+		t.Fatalf("payment in a different currency: %v; want MK003", err)
+	}
+
+	// A GB business (market opened for the test) is not serviceable anywhere
+	// — there is no coverage data outside India — so checkout refuses.
+	openGBForTest(t)
+	gb := businessInMarket(t, "GB")
+	id := insertProduct(t, "GB Ship 5mg", "T-GBS-"+randomSuffix(), "gb-ship-"+randomSuffix(), 1000, 1200, false)
+	listProductForBusiness(t, gb.ID, id)
+	insertBatchForBusiness(t, gb.ID, id, 20, 365)
+	price, mrp := int64(500), int64(600)
+	if _, err := markets.NewRepo(pool, rec).SetListing(ctx, staffUserID, id, "GB", markets.ListingInput{Status: "ELIGIBLE", EligibilityBasis: "test", PriceMinor: &price, MRPMinor: &mrp}); err != nil {
+		t.Fatal(err)
+	}
+	area, err := shipSvc.Check(ctx, gb.ID, "400001")
+	if err != nil || area.IsServiceable {
+		t.Fatalf("Indian PIN serviceable for a GB business: %+v %v", area, err)
+	}
+	cartID, _, _ := cartSvc.GetOrCreateGuestCart(ctx, gb.ID, "")
+	if err := cartSvc.AddItem(ctx, cartID, id, 1); err != nil {
+		t.Fatal(err)
+	}
+	_, err = orderSvc.Create(ctx, orders.CreateInput{CartID: cartID, BusinessID: gb.ID, RecipientName: "X", ContactMobile: "9876500003",
+		AddressLine1: "1 High St", City: "London", State: "London", PINCode: "400001"})
+	var ae *httpx.APIError
+	if !errors.As(err, &ae) || ae.Code != "not_serviceable" {
+		t.Fatalf("GB checkout: %v; want not_serviceable", err)
+	}
+	// And an order row for the GB business in INR is refused by the database.
+	customer := insertCustomer(t, "98765"+randomDigits(5))
+	_, err = pool.Exec(ctx, `INSERT INTO orders (reference, customer_id, business_id, status, recipient_name, contact_mobile,
+		address_line1, city, state, pin_code, subtotal_paise, total_paise) VALUES ($1,$2,$3,'CREATED','X','9876500004','1','L','L','400001',0,0)`,
+		"T-"+randomSuffix(), customer, gb.ID)
+	if sqlStateOf(err) != "MK003" {
+		t.Fatalf("INR order for a GB business: %v; want MK003", err)
 	}
 }

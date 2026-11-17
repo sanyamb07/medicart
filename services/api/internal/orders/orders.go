@@ -141,7 +141,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Order, error) {
 		return nil, httpx.ErrValidation.WithMessage("Please fill in all required delivery details.")
 	}
 
-	area, err := s.shipSvc.Check(ctx, in.PINCode)
+	area, err := s.shipSvc.Check(ctx, in.BusinessID, in.PINCode)
 	if err != nil {
 		return nil, err
 	}
@@ -220,8 +220,9 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Order, error) {
 				reference, customer_id, business_id, status, recipient_name, contact_mobile, contact_email,
 				address_line1, address_line2, landmark, city, state, pin_code, delivery_notes,
 				subtotal_paise, discount_paise, delivery_fee_paise, tax_paise, total_paise,
-				requires_prescription
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,0,$16,0,$17,$18)
+				requires_prescription, currency
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,0,$16,0,$17,$18,
+				(SELECT m.default_currency FROM businesses b JOIN markets m ON m.code = b.market_code WHERE b.id = $3))
 			RETURNING id::text`,
 			reference, customerID, in.BusinessID, StatusAwaitingCustomerConfirmation,
 			in.RecipientName, in.ContactMobile, nullIfEmpty(in.ContactEmail),
@@ -249,8 +250,8 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Order, error) {
 			err := q.QueryRow(ctx, `
 				INSERT INTO order_items (
 					order_id, product_id, product_name, product_sku, brand_name, strength, dosage_form, pack_size,
-					qty, unit_mrp_paise, unit_price_paise, line_total_paise, requires_prescription
-				) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+					qty, unit_mrp_paise, unit_price_paise, line_total_paise, requires_prescription, currency
+				) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,(SELECT currency FROM orders WHERE id = $1))
 				RETURNING id::text`,
 				orderID, it.ProductID, it.ProductName, it.ProductSKU, it.BrandName, it.Strength, it.DosageForm, it.PackSize,
 				it.Qty, it.UnitMRPPaise, it.UnitPricePaise, it.LineTotalPaise, it.RequiresRx,

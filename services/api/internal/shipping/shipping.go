@@ -32,17 +32,29 @@ func NewService(pool *db.Pool, defaultFeePaise, freeAboveFeePaise int64) *Servic
 	return &Service{pool: pool, defaultFeePaise: defaultFeePaise, freeAboveFeePaise: freeAboveFeePaise}
 }
 
-// Check reports serviceability for a PIN code. A PIN absent from the table is
+// Check reports serviceability of a postal code for the business serving the
+// request. Coverage data exists only for India (serviceable_pin_codes is
+// India-only, migration 000016), so a business in any other market is
 // reported as not serviceable — we never guess coverage.
-func (s *Service) Check(ctx context.Context, pin string) (*Area, error) {
+func (s *Service) Check(ctx context.Context, businessID, pin string) (*Area, error) {
 	var (
 		a           Area
 		feeOverride *int64
+		marketCode  string
 	)
+	if err := s.pool.QueryRow(ctx, `SELECT market_code FROM businesses WHERE id = $1`, businessID).Scan(&marketCode); err != nil {
+		if db.IsNoRows(err) {
+			return &Area{PINCode: pin, IsServiceable: false}, nil
+		}
+		return nil, fmt.Errorf("business market: %w", err)
+	}
+	if marketCode != "IN" {
+		return &Area{PINCode: pin, IsServiceable: false}, nil
+	}
 	err := s.pool.QueryRow(ctx, `
 		SELECT pin_code, city, state, is_serviceable, eta_min_days, eta_max_days,
 		       cod_available, delivery_fee_paise
-		  FROM serviceable_pin_codes WHERE pin_code = $1`, pin).
+		  FROM serviceable_pin_codes WHERE pin_code = $1 AND market_code = 'IN'`, pin).
 		Scan(&a.PINCode, &a.City, &a.State, &a.IsServiceable, &a.ETAMinDays, &a.ETAMaxDays,
 			&a.CODAvailable, &feeOverride)
 	if db.IsNoRows(err) {

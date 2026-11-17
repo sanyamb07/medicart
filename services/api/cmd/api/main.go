@@ -291,7 +291,11 @@ func run() error {
 // storefront needs (PIN code entry on the homepage and checkout).
 func shippingHandlers(r gin.IRouter, svc *shipping.Service) {
 	r.GET("/serviceability/:pin", func(c *gin.Context) {
-		area, err := svc.Check(c.Request.Context(), c.Param("pin"))
+		businessID, ok := httpx.MustBusinessID(c)
+		if !ok {
+			return
+		}
+		area, err := svc.Check(c.Request.Context(), businessID, c.Param("pin"))
 		if err != nil {
 			httpx.Fail(c, err)
 			return

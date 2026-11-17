@@ -86,10 +86,10 @@ func (s *Service) CreateAttempt(ctx context.Context, orderID string) (*Attempt, 
 	err := s.pool.InTx(ctx, func(q db.Querier) error {
 		var status string
 		var totalPaise int64
-		var reference string
+		var reference, currency string
 		if err := q.QueryRow(ctx,
-			`SELECT status, total_paise, reference FROM orders WHERE id = $1 FOR UPDATE`, orderID).
-			Scan(&status, &totalPaise, &reference); err != nil {
+			`SELECT status, total_paise, reference, currency FROM orders WHERE id = $1 FOR UPDATE`, orderID).
+			Scan(&status, &totalPaise, &reference, &currency); err != nil {
 			if db.IsNoRows(err) {
 				return orders.ErrOrderNotFound
 			}
@@ -106,10 +106,10 @@ func (s *Service) CreateAttempt(ctx context.Context, orderID string) (*Attempt, 
 		var attemptID string
 		if err := q.QueryRow(ctx, `
 			INSERT INTO payment_attempts
-				(order_id, provider, is_test_mode, amount_paise, status, provider_order_id, payment_url, expires_at)
-			VALUES ($1, 'mock', TRUE, $2, 'CREATED', $3, $4, now() + INTERVAL '30 minutes')
+				(order_id, provider, is_test_mode, amount_paise, currency, status, provider_order_id, payment_url, expires_at)
+			VALUES ($1, 'mock', TRUE, $2, $5, 'CREATED', $3, $4, now() + INTERVAL '30 minutes')
 			RETURNING id::text`,
-			orderID, totalPaise, providerOrderID, paymentURL).Scan(&attemptID); err != nil {
+			orderID, totalPaise, providerOrderID, paymentURL, currency).Scan(&attemptID); err != nil {
 			return fmt.Errorf("insert payment attempt: %w", err)
 		}
 
