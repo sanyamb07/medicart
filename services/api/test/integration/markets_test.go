@@ -2,8 +2,10 @@ package integration_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -387,5 +389,47 @@ func TestMarketListingAPIValidation(t *testing.T) {
 	_ = pool.QueryRow(context.Background(), `SELECT requires_prescription FROM storefront_listings WHERE product_id = $1 AND business_id = $2`, id, tenancy.DefaultBusinessID).Scan(&rxNow)
 	if !rxNow {
 		t.Error("market Rx override not reflected in storefront_listings")
+	}
+}
+
+func TestStorefrontAndSuggestEndpoints(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(tenancy.ResolveStorefrontBusiness(bizRepo))
+	markets.NewHandlers(markets.NewRepo(pool, rec)).Register(r)
+
+	code, body := call(t, r, http.MethodGet, "/storefront", nil)
+	d, _ := body["data"].(map[string]any)
+	m, _ := d["market"].(map[string]any)
+	if code != 200 || m["code"] != "IN" || m["currency"] != "INR" || m["defaultLocale"] != "en-IN" || m["legalBasis"] != nil {
+		t.Fatalf("storefront: %d %v", code, body)
+	}
+	cases := []struct {
+		lang, wantCode string
+		available      bool
+		named          bool
+	}{
+		{"en-GB,en;q=0.9", "GB", false, true}, // configured but not live
+		{"hi-IN", "IN", true, true},           // live
+		{"fr-FR", "FR", false, false},         // not configured at all
+		{"en", "", false, false},              // no region
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodGet, "/markets/suggest", nil)
+		req.Header.Set("Accept-Language", c.lang)
+		req.Header.Set("CF-IPCountry", "US") // ignored: TRUST_CDN_COUNTRY_HEADER is not set
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		var out struct{ Data markets.Suggestion }
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		if out.Data.CountryCode != nil {
+			got = *out.Data.CountryCode
+		}
+		if got != c.wantCode || out.Data.Available != c.available || (out.Data.CountryName != nil) != c.named {
+			t.Errorf("%s → %+v", c.lang, out.Data)
+		}
 	}
 }

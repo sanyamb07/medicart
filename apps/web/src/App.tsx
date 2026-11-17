@@ -5,6 +5,7 @@ import { captureReferralFromURL } from "./lib/affiliateRef";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import DemoBanner from "./components/DemoBanner";
+import CountrySuggestion from "./components/CountrySuggestion";
 import AIChatWidget from "./components/AIChatWidget";
 import MobileNav from "./components/MobileNav";
 import Home from "./pages/Home";
@@ -96,6 +97,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {!isAdmin && <DemoBanner />}
+      {!isAdmin && <CountrySuggestion />}
       <Header />
       <main id="main" className="flex-1">
         <Suspense fallback={<RouteFallback />}>

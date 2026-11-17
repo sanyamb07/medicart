@@ -11,8 +11,10 @@ import { categoryLook } from "../lib/categories";
 import SearchBox from "./SearchBox";
 import PinSelector from "./PinSelector";
 import Logo from "./Logo";
+import { useMarket } from "../hooks/useMarket";
 
 export default function Header() {
+  const { t } = useMarket();
   const { user } = useAuth();
   const { cart } = useCart();
   const wishlist = useWishlist();
@@ -90,7 +92,7 @@ export default function Header() {
       }`}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 btn btn-primary">
-        Skip to content
+        {t("a11y.skipToContent")}
       </a>
       <div className="page">
         <div className="flex h-16 items-center gap-2 sm:gap-4 lg:h-[4.5rem]">
@@ -114,23 +116,23 @@ export default function Header() {
                 </div>
               )}
 
-              <nav aria-label="Account and cart" className="ml-auto flex items-center gap-0.5 sm:gap-1">
+              <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
                 <Link
                   to="/upload-prescription"
                   className="hidden xl:inline-flex btn btn-sm btn-soft mr-1"
                 >
-                  <FileUp size={16} aria-hidden /> Upload Rx
+                  <FileUp size={16} aria-hidden /> {t("nav.uploadRx")}
                 </Link>
-                <Link to="/track" className="hidden lg:inline-flex icon-btn w-auto px-2.5 gap-1.5 text-sm font-medium" title="Track an order">
-                  <Package size={19} aria-hidden /> <span className="hidden xl:inline">Orders</span>
-                  <span className="sr-only xl:hidden">Track an order</span>
+                <Link to="/track" className="hidden lg:inline-flex icon-btn w-auto px-2.5 gap-1.5 text-sm font-medium" title={t("nav.trackOrder")}>
+                  <Package size={19} aria-hidden /> <span className="hidden xl:inline">{t("nav.orders")}</span>
+                  <span className="sr-only xl:hidden">{t("nav.trackOrder")}</span>
                 </Link>
                 <Link
                   to={user ? "/account" : "/login"}
                   className="hidden md:inline-flex icon-btn w-auto px-2.5 gap-1.5 text-sm font-medium"
                 >
                   <User size={19} aria-hidden />
-                  <span className="hidden lg:inline max-w-[7rem] truncate">{user ? firstName ?? "Account" : "Sign in"}</span>
+                  <span className="hidden lg:inline max-w-[7rem] truncate">{user ? firstName ?? t("nav.account") : t("nav.signIn")}</span>
                   <span className="sr-only lg:hidden">{user ? "Your account" : "Sign in"}</span>
                 </Link>
                 <Link to="/wishlist" className="icon-btn relative" aria-label={`Wishlist, ${wishlist.slugs.length} items`}>
@@ -145,7 +147,7 @@ export default function Header() {
                   aria-label={`Cart, ${itemCount} items`}
                 >
                   <ShoppingCart size={19} aria-hidden />
-                  <span className="hidden sm:inline text-sm font-semibold">Cart</span>
+                  <span className="hidden sm:inline text-sm font-semibold">{t("nav.cart")}</span>
                   {itemCount > 0 && (
                     <span
                       onAnimationEnd={() => setBump(false)}

@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App";
 import { StorefrontProvider } from "./hooks/useStorefront";
+import { MarketProvider } from "./hooks/useMarket";
 import { ToastProvider } from "./components/Toast";
 
 const queryClient = new QueryClient({
@@ -17,11 +18,13 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <StorefrontProvider>
+        <MarketProvider>
         <BrowserRouter>
           <ToastProvider>
             <App />
           </ToastProvider>
         </BrowserRouter>
+        </MarketProvider>
       </StorefrontProvider>
     </QueryClientProvider>
   </StrictMode>,

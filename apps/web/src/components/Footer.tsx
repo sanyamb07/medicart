@@ -3,8 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import Logo from "./Logo";
+import CountrySelector from "./CountrySelector";
+import { useMarket } from "../hooks/useMarket";
 
 export default function Footer() {
+  const { t } = useMarket();
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
@@ -17,42 +20,43 @@ export default function Footer() {
         <div className="col-span-2 sm:col-span-4 lg:col-span-2 max-w-sm">
           <Logo tone="light" />
           <p className="mt-4 leading-relaxed text-ink-400">
-            Search medicines by brand or salt, see the price against MRP before you order, and have prescriptions
-            checked by a pharmacist before anything ships.
+            {t("footer.about")}
           </p>
           <p className="mt-4 rounded-xl border border-ink-700 px-3 py-2 text-xs leading-relaxed text-ink-400">
-            MediCart is a demonstration platform, not a licensed pharmacy. Products, prices and stock are sample data and
-            no real orders are fulfilled.
+            {t("footer.demo")}
           </p>
         </div>
-        <FooterCol title="Shop">
+        <FooterCol title={t("footer.shop")}>
           {(categories?.data ?? []).slice(0, 6).map((c) => (
             <FooterLink key={c.id} to={`/products?category=${c.slug}`}>
               {c.name}
             </FooterLink>
           ))}
-          <FooterLink to="/products">All products</FooterLink>
+          <FooterLink to="/products">{t("footer.allProducts")}</FooterLink>
         </FooterCol>
-        <FooterCol title="Your orders">
-          <FooterLink to="/account">Account &amp; orders</FooterLink>
-          <FooterLink to="/track">Track an order</FooterLink>
-          <FooterLink to="/upload-prescription">Upload prescription</FooterLink>
-          <FooterLink to="/wishlist">Wishlist</FooterLink>
-          <FooterLink to="/cart">Cart</FooterLink>
+        <FooterCol title={t("footer.yourOrders")}>
+          <FooterLink to="/account">{t("footer.accountOrders")}</FooterLink>
+          <FooterLink to="/track">{t("nav.trackOrder")}</FooterLink>
+          <FooterLink to="/upload-prescription">{t("footer.uploadPrescription")}</FooterLink>
+          <FooterLink to="/wishlist">{t("nav.wishlist")}</FooterLink>
+          <FooterLink to="/cart">{t("nav.cart")}</FooterLink>
         </FooterCol>
-        <FooterCol title="Help">
-          <FooterLink to="/help/delivery">Delivery</FooterLink>
-          <FooterLink to="/help/returns">Returns &amp; cancellations</FooterLink>
-          <FooterLink to="/help/prescriptions">Prescriptions</FooterLink>
-          <FooterLink to="/help/payments">Payments</FooterLink>
-          <FooterLink to="/businesses">Pharmacy storefronts</FooterLink>
-          <FooterLink to="/admin">Pharmacy staff login</FooterLink>
+        <FooterCol title={t("footer.help")}>
+          <FooterLink to="/help/delivery">{t("footer.delivery")}</FooterLink>
+          <FooterLink to="/help/returns">{t("footer.returns")}</FooterLink>
+          <FooterLink to="/help/prescriptions">{t("footer.prescriptions")}</FooterLink>
+          <FooterLink to="/help/payments">{t("footer.payments")}</FooterLink>
+          <FooterLink to="/businesses">{t("footer.storefronts")}</FooterLink>
+          <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>
         </FooterCol>
       </div>
       <div className="border-t border-ink-800">
         <div className="page flex flex-col gap-2 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} MediCart (demo)</p>
-          <p>Always follow your doctor's advice. Information on this site is not a substitute for medical advice.</p>
+          <div className="flex items-center gap-3">
+            <p>{t("footer.copyright", { year: new Date().getFullYear() })}</p>
+            <CountrySelector tone="light" />
+          </div>
+          <p>{t("footer.medicalDisclaimer")}</p>
         </div>
       </div>
     </footer>

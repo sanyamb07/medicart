@@ -240,3 +240,62 @@ func jsonOrNil(b []byte) any {
 	}
 	return string(b)
 }
+
+// Storefront is the business serving this request and the market it trades
+// in. The frontend formats every price with this market's currency and
+// locale — never with the visitor's chosen or suggested country, because
+// prices are always in the serving business's currency.
+type Storefront struct {
+	BusinessSlug string  `json:"businessSlug"`
+	BusinessName string  `json:"businessName"`
+	Market       *Market `json:"market"`
+}
+
+func (r *Repo) StorefrontFor(ctx context.Context, businessID string) (*Storefront, error) {
+	var s Storefront
+	var m Market
+	err := r.pool.QueryRow(ctx, `
+		SELECT b.slug, b.name, m.code, m.name, m.default_currency, c.minor_units, c.symbol, m.default_locale,
+		       m.supported_locales, m.tax_display, m.status, m.is_default
+		  FROM businesses b
+		  JOIN markets m ON m.code = b.market_code
+		  JOIN currencies c ON c.code = m.default_currency
+		 WHERE b.id = $1`, businessID).Scan(&s.BusinessSlug, &s.BusinessName, &m.Code, &m.Name, &m.Currency,
+		&m.CurrencyMinor, &m.CurrencySymbol, &m.DefaultLocale, &m.SupportedLocales, &m.TaxDisplay, &m.Status, &m.IsDefault)
+	if err != nil {
+		if db.IsNoRows(err) {
+			return nil, httpx.ErrNotFound
+		}
+		return nil, fmt.Errorf("storefront: %w", err)
+	}
+	s.Market = &m
+	return &s, nil
+}
+
+// Suggestion is a hint for the country selector. It is never applied
+// automatically: the customer always chooses.
+type Suggestion struct {
+	CountryCode *string `json:"countryCode"`
+	CountryName *string `json:"countryName"`
+	Available   bool    `json:"available"`
+	Source      string  `json:"source"` // "cdn" | "browser" | "none"
+}
+
+// Suggest maps a detected country code to a market. Only the market's name
+// and whether it is LIVE are revealed.
+func (r *Repo) Suggest(ctx context.Context, code, source string) (*Suggestion, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if len(code) != 2 || code == "XX" || code == "T1" {
+		return &Suggestion{Source: "none"}, nil
+	}
+	s := &Suggestion{CountryCode: &code, Source: source}
+	var name, status string
+	err := r.pool.QueryRow(ctx, `SELECT name, status FROM markets WHERE code = $1`, code).Scan(&name, &status)
+	if err == nil {
+		s.CountryName = &name
+		s.Available = status == "LIVE"
+	} else if !db.IsNoRows(err) {
+		return nil, fmt.Errorf("suggest: %w", err)
+	}
+	return s, nil
+}

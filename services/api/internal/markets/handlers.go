@@ -1,6 +1,9 @@
 package markets
 
 import (
+	"os"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/sanyam/medicart/services/api/internal/httpx"
@@ -13,6 +16,8 @@ func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
 // Register mounts the public market list (country selector data).
 func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/markets", h.listLive)
+	r.GET("/markets/suggest", h.suggest)
+	r.GET("/storefront", h.storefront)
 }
 
 // RegisterPlatformAdmin mounts market and eligibility management; the group
@@ -67,4 +72,54 @@ func (h *Handlers) setListing(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, l)
+}
+
+func (h *Handlers) storefront(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	s, err := h.repo.StorefrontFor(c.Request.Context(), businessID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, s)
+}
+
+// suggest reads the CDN's country header only when TRUST_CDN_COUNTRY_HEADER
+// is true (i.e. the API is reachable only through Cloudflare, so a client
+// cannot forge it), otherwise the region of the browser's first
+// Accept-Language tag. Either way it is only a suggestion.
+func (h *Handlers) suggest(c *gin.Context) {
+	code, source := "", "none"
+	if os.Getenv("TRUST_CDN_COUNTRY_HEADER") == "true" {
+		if v := c.GetHeader("CF-IPCountry"); v != "" {
+			code, source = v, "cdn"
+		}
+	}
+	if code == "" {
+		if region := regionFromAcceptLanguage(c.GetHeader("Accept-Language")); region != "" {
+			code, source = region, "browser"
+		}
+	}
+	s, err := h.repo.Suggest(c.Request.Context(), code, source)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, s)
+}
+
+// regionFromAcceptLanguage returns "GB" for "en-GB,en;q=0.9", or "".
+func regionFromAcceptLanguage(h string) string {
+	first := strings.TrimSpace(strings.Split(h, ",")[0])
+	first = strings.Split(first, ";")[0]
+	parts := strings.FieldsFunc(first, func(r rune) bool { return r == '-' || r == '_' })
+	for _, p := range parts[min(1, len(parts)):] {
+		if len(p) == 2 {
+			return strings.ToUpper(p)
+		}
+	}
+	return ""
 }

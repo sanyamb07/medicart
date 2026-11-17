@@ -2,6 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { FileUp, Home, LayoutGrid, ShoppingCart, User } from "lucide-react";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
+import { useMarket } from "../hooks/useMarket";
 
 // Thumb-reach navigation for phones. Hidden on pages that render their own
 // sticky action bar (product detail, cart, checkout) so two bars never stack.
@@ -11,20 +12,21 @@ export default function MobileNav() {
   const { cart } = useCart();
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const { t } = useMarket();
   if (PAGES_WITH_ACTION_BAR.some((r) => r.test(pathname))) return null;
   const count = cart?.itemCount ?? 0;
 
   const items = [
-    { to: "/", label: "Home", icon: Home, end: true },
-    { to: "/categories", label: "Categories", icon: LayoutGrid },
-    { to: "/upload-prescription", label: "Upload Rx", icon: FileUp },
-    { to: user ? "/account" : "/login", label: user ? "Account" : "Sign in", icon: User },
-    { to: "/cart", label: "Cart", icon: ShoppingCart, badge: count },
+    { to: "/", label: t("nav.home"), icon: Home, end: true },
+    { to: "/categories", label: t("nav.categories"), icon: LayoutGrid },
+    { to: "/upload-prescription", label: t("nav.uploadRx"), icon: FileUp },
+    { to: user ? "/account" : "/login", label: user ? t("nav.account") : t("nav.signIn"), icon: User },
+    { to: "/cart", label: t("nav.cart"), icon: ShoppingCart, badge: count },
   ];
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("nav.primary")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur shadow-bar pb-safe md:hidden"
     >
       <ul className="grid grid-cols-5">
