@@ -329,21 +329,31 @@ func upsertProduct(ctx context.Context, pool *db.Pool, p productSeed, brandID, c
 		return fmt.Errorf("link image: %w", err)
 	}
 
+	// The default storefront sells every seeded product at its own price.
+	// (Migration 000008 backfilled this for databases that existed then; a
+	// fresh database needs the seed to do it.)
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO business_products (business_id, product_id, is_listed, is_visible, is_featured)
+		VALUES ($1, $2, TRUE, TRUE, $3)
+		ON CONFLICT (business_id, product_id) DO NOTHING`, tenancy.DefaultBusinessID, productID, p.featured); err != nil {
+		return fmt.Errorf("list for default business: %w", err)
+	}
+
 	// One fresh batch per product, unless one already exists for this batch
 	// number (idempotent re-seed).
 	batchNumber := "SEED-" + p.sku
 	var batchExists bool
 	if err := pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM inventory_batches WHERE product_id = $1 AND batch_number = $2)`,
-		productID, batchNumber).Scan(&batchExists); err != nil {
+		`SELECT EXISTS(SELECT 1 FROM inventory_batches WHERE business_id = $1 AND product_id = $2 AND batch_number = $3)`,
+		tenancy.DefaultBusinessID, productID, batchNumber).Scan(&batchExists); err != nil {
 		return fmt.Errorf("check batch: %w", err)
 	}
 	if !batchExists {
 		expiry := time.Now().AddDate(0, 0, p.expiryDays)
 		if _, err := pool.Exec(ctx, `
-			INSERT INTO inventory_batches (product_id, batch_number, expiry_date, qty_received, qty_on_hand, supplier_name)
-			VALUES ($1, $2, $3, $4, $4, 'Demo Supplier Pvt Ltd')`,
-			productID, batchNumber, expiry, p.stockQty); err != nil {
+			INSERT INTO inventory_batches (business_id, product_id, batch_number, expiry_date, qty_received, qty_on_hand, supplier_name)
+			VALUES ($1, $2, $3, $4, $5, $5, 'Demo Supplier Pvt Ltd')`,
+			tenancy.DefaultBusinessID, productID, batchNumber, expiry, p.stockQty); err != nil {
 			return fmt.Errorf("insert batch: %w", err)
 		}
 	}

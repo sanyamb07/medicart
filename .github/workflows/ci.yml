@@ -103,3 +103,77 @@ jobs:
       - name: npm audit (production dependencies)
         working-directory: apps/web
         run: npm audit --omit=dev --audit-level=moderate
+
+  e2e:
+    name: End-to-end (Playwright, disposable stack)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_USER: medicart
+          POSTGRES_PASSWORD: medicart_dev_pw
+          POSTGRES_DB: medicart
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U medicart -d medicart"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: development
+      DATABASE_URL: postgres://medicart:medicart_dev_pw@localhost:5432/medicart?sslmode=disable
+      SESSION_SECRET: ci-only-session-secret-0000000000000000000000
+      WHATSAPP_BUSINESS_NUMBER: "910000000000"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      STORAGE_LOCAL_DIR: /tmp/medicart-storage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache-dependency-path: services/api/go.sum
+      - name: Migrate and seed demo data
+        working-directory: services/api
+        run: go run ./cmd/migrate up && go run ./cmd/seed
+      - name: Start API
+        working-directory: services/api
+        run: |
+          go build -o /tmp/api ./cmd/api
+          nohup /tmp/api > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/healthz && break; sleep 1; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build and serve storefront
+        working-directory: apps/web
+        env:
+          VITE_API_BASE_URL: http://localhost:8080
+          VITE_SITE_URL: http://localhost:5173
+        run: |
+          npm ci
+          npm run build
+          nohup npx vite preview --host 127.0.0.1 --port 5173 --strictPort > /tmp/web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173/ > /dev/null && break; sleep 1; done
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Playwright
+        working-directory: apps/web
+        env:
+          E2E_ALLOW_ORDERS: "1"
+          E2E_BASE_URL: http://localhost:5173
+          E2E_API_URL: http://localhost:8080
+        run: npx playwright test
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            /tmp/api.log
+            /tmp/web.log

@@ -59,13 +59,19 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	q := strings.TrimSpace(f.Query)
 	if q != "" {
 		ph := addArg(q)
+		// Whole-name similarity (%) misses a one-letter typo in a long name
+		// ("viamin" vs "Vitamin C 500mg Tablets" = 0.19), so word-level
+		// similarity (<<%, pg_trgm strict_word_similarity >= 0.5, served by
+		// the trigram index) also matches; unrelated words score <= 0.15.
 		where = append(where, fmt.Sprintf(
-			"(p.search_vector @@ websearch_to_tsquery('simple', %s) OR p.name %% %s OR p.generic_name %% %s)",
-			ph, ph, ph))
+			"(p.search_vector @@ websearch_to_tsquery('simple', %s) OR p.name %% %s OR p.generic_name %% %s"+
+				" OR %s <<%% p.name OR %s <<%% coalesce(p.generic_name, ''))",
+			ph, ph, ph, ph, ph))
 		rankSel = fmt.Sprintf(
 			`(ts_rank(p.search_vector, websearch_to_tsquery('simple', %s)) +
-			  GREATEST(similarity(p.name, %s), similarity(coalesce(p.generic_name,''), %s))) AS rank`,
-			ph, ph, ph)
+			  GREATEST(similarity(p.name, %s), similarity(coalesce(p.generic_name,''), %s),
+			           strict_word_similarity(%s, p.name), strict_word_similarity(%s, coalesce(p.generic_name,'')))) AS rank`,
+			ph, ph, ph, ph, ph)
 		if f.Sort == "" || f.Sort == "relevance" {
 			orderBy = "rank DESC, " + hasPhotoSQL + " DESC, bp.is_featured DESC"
 		}

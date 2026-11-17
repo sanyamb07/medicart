@@ -42,8 +42,8 @@ export default {
           100: "#eef0f2",
           200: "#dfe3e7",
           300: "#c4cbd2",
-          400: "#97a1ab",
-          500: "#6a7682",
+          400: "#646f7b", // was #97a1ab; darkened for WCAG AA text contrast (≥4.5:1 on white, canvas, ink-100)
+          500: "#5a6571", // was #6a7682; ≥5:1 on every light surface
           600: "#4d5864",
           700: "#38424d",
           800: "#232c35",

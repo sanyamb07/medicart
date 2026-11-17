@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   {t.action.label}
                 </Link>
               )}
-              <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="text-ink-400 hover:text-white shrink-0">
+              <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="text-ink-300 hover:text-white shrink-0">
                 <X size={16} />
               </button>
             </div>

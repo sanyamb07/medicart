@@ -146,6 +146,15 @@ func (h *Handlers) publicInfo(c *gin.Context) {
 	i, err := scanInfo(h.svc.pool.QueryRow(c.Request.Context(),
 		publicInfoSelect+` WHERE p.slug = $1 AND p.is_active`, c.Param("slug")))
 	if db.IsNoRows(err) {
+		// An active product with no enrichment record yet has no extra
+		// information — that is "nothing to show" (200, null), not a missing
+		// page. Only an unknown or inactive product is 404.
+		var exists bool
+		_ = h.svc.pool.QueryRow(c.Request.Context(), `SELECT EXISTS(SELECT 1 FROM products WHERE slug = $1 AND is_active)`, c.Param("slug")).Scan(&exists)
+		if exists {
+			httpx.OK(c, nil)
+			return
+		}
 		httpx.Fail(c, httpx.ErrNotFound)
 		return
 	}

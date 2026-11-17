@@ -492,3 +492,28 @@ func TestOrdersCarryMarketCurrencyAndNonIndiaIsNotServiceable(t *testing.T) {
 		t.Fatalf("INR order for a GB business: %v; want MK003", err)
 	}
 }
+
+func TestSearchToleratesTyposInLongNames(t *testing.T) {
+	ctx := context.Background()
+	suffix := randomSuffix()
+	insertProduct(t, "Vitamin C 500mg Tablets "+suffix, "T-TY1-"+suffix, "ty-vitc-"+suffix, 1000, 1200, false)
+	insertProduct(t, "Paracetamol 500mg Tablets "+suffix, "T-TY2-"+suffix, "ty-para-"+suffix, 1000, 1200, false)
+	for typo, want := range map[string]string{"viamin": "ty-vitc-" + suffix, "paracetmol": "ty-para-" + suffix, "vitamn c": "ty-vitc-" + suffix} {
+		list, _, err := catalogRepo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{Query: typo, PageSize: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, p := range list {
+			found = found || p.Slug == want
+		}
+		if !found {
+			t.Errorf("%q did not find %s", typo, want)
+		}
+	}
+	// Unrelated words do not match.
+	list, _, _ := catalogRepo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{Query: "zzqx", PageSize: 100})
+	if len(list) != 0 {
+		t.Errorf("nonsense query matched %d products", len(list))
+	}
+}

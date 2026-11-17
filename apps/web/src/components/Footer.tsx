@@ -19,10 +19,10 @@ export default function Footer() {
       <div className="page grid grid-cols-2 gap-8 py-12 text-sm sm:grid-cols-4 lg:grid-cols-5">
         <div className="col-span-2 sm:col-span-4 lg:col-span-2 max-w-sm">
           <Logo tone="light" />
-          <p className="mt-4 leading-relaxed text-ink-400">
+          <p className="mt-4 leading-relaxed text-ink-300">
             {t("footer.about")}
           </p>
-          <p className="mt-4 rounded-xl border border-ink-700 px-3 py-2 text-xs leading-relaxed text-ink-400">
+          <p className="mt-4 rounded-xl border border-ink-700 px-3 py-2 text-xs leading-relaxed text-ink-300">
             {t("footer.demo")}
           </p>
         </div>
@@ -52,7 +52,7 @@ export default function Footer() {
         </FooterCol>
       </div>
       <div className="border-t border-ink-800">
-        <div className="page flex flex-col gap-2 py-5 text-xs text-ink-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="page flex flex-col gap-2 py-5 text-xs text-ink-300 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <p>{t("footer.copyright", { year: new Date().getFullYear() })}</p>
             <CountrySelector tone="light" />
@@ -76,7 +76,7 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
 function FooterLink({ to, children }: { to: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link to={to} className="text-ink-400 transition-colors hover:text-white">
+      <Link to={to} className="text-ink-300 transition-colors hover:text-white">
         {children}
       </Link>
     </li>
