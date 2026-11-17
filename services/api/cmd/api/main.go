@@ -126,6 +126,12 @@ func run() error {
 	orderHandlers := orders.NewHandlers(orderSvc, cartSvc, rec, cfg.WhatsApp.BusinessNumber, affiliateSvc)
 
 	paymentSvc := payments.NewService(pool, rec, cfg.Payments.Driver, []byte(cfg.SessionSecret), cfg.Payments.CallbackBaseURL, affiliateSvc)
+	if cfg.Payments.Driver == "razorpay" {
+		paymentSvc.SetRazorpay(&payments.Razorpay{
+			KeyID: cfg.Payments.RazorpayKeyID, KeySecret: cfg.Payments.RazorpayKeySecret,
+			WebhookSecret: cfg.Payments.WebhookSecret,
+		})
+	}
 	paymentHandlers := payments.NewHandlers(paymentSvc, orderSvc)
 
 	analyticsSvc := analytics.NewService(pool)

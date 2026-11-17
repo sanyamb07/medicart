@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCircle2, CreditCard, MapPin, PackageCheck, Search, XCircle } from "lucide-react";
+import { openRazorpayCheckout, type RazorpayCheckoutParams } from "../lib/razorpay";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatPaise } from "../lib/money";
 import { STATUS_LABELS, type Order } from "../types";
@@ -70,9 +71,25 @@ export default function OrderTracking() {
   });
 
   const payNow = useMutation({
-    mutationFn: () => api.post<Envelope<{ paymentUrl: string }>>(`/api/v1/orders/${reference.trim()}/pay`, { contactMobile: mobile }),
-    onSuccess: (res) => {
-      window.location.href = res.data.paymentUrl;
+    mutationFn: async () => {
+      const res = await api.post<Envelope<{ paymentUrl: string | null; checkout?: RazorpayCheckoutParams }>>(
+        `/api/v1/orders/${reference.trim()}/pay`,
+        { contactMobile: mobile },
+      );
+      if (!res.data.checkout) {
+        // Sandbox provider: its own hosted page.
+        if (res.data.paymentUrl) window.location.href = res.data.paymentUrl;
+        return;
+      }
+      const result = await openRazorpayCheckout(res.data.checkout, { contact: mobile }, `Order ${reference.trim()}`);
+      if (result) {
+        await api.post("/api/v1/payments/razorpay/verify", {
+          razorpayOrderId: result.razorpay_order_id,
+          razorpayPaymentId: result.razorpay_payment_id,
+          razorpaySignature: result.razorpay_signature,
+        });
+      }
+      track.mutate();
     },
   });
 

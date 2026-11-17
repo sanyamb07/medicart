@@ -1,16 +1,17 @@
-// Package payments implements a provider-agnostic payment flow with a mock
-// sandbox adapter.
+// Package payments implements a provider-agnostic payment flow.
 //
-// Scope in this iteration: only the "mock" driver is implemented. It is a
-// real simulator — not a stub that fakes success — with genuine HMAC
-// signature verification and idempotent webhook processing; it just has no
-// real bank behind it, and every API response and audit record says so
-// explicitly (is_test_mode). A Razorpay adapter is NOT implemented: this
-// environment has no Razorpay account/credentials, and claiming the
-// integration works without having exercised it against the real gateway
-// would violate the one rule that matters most here. See
-// docs/PAYMENT_INTEGRATION.md for exactly what is needed to add it (the
-// interface boundary is already where it would plug in).
+// Drivers:
+//   - "mock": a sandbox simulator with genuine HMAC signature verification
+//     and idempotent webhook processing, but no bank behind it. Every
+//     response and audit record says so (is_test_mode). Refused in
+//     production by config.Validate.
+//   - "razorpay": the live adapter for India (razorpay.go). Implemented
+//     against Razorpay's documented API and tested against a local server
+//     that implements it; it has not yet been run against Razorpay itself,
+//     which needs merchant credentials (see docs/PAYMENTS.md).
+//
+// Every provider's events go through applyEvent, so state changes,
+// idempotency and amount checks are identical across providers.
 //
 // Non-negotiable rules this package enforces:
 //   - The amount charged is always read from the order row in the database,
@@ -30,6 +31,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/sanyam/medicart/services/api/internal/affiliate"
 	"github.com/sanyam/medicart/services/api/internal/audit"
@@ -51,9 +53,13 @@ type Attempt struct {
 	Provider        string `json:"provider"`
 	IsTestMode      bool   `json:"isTestMode"`
 	AmountPaise     int64  `json:"amountPaise"`
+	Currency        string `json:"currency"`
 	Status          string `json:"status"`
 	ProviderOrderID string `json:"providerOrderId"`
 	PaymentURL      string `json:"paymentUrl"`
+	// Checkout is set for Razorpay: the browser opens Razorpay Checkout
+	// with it instead of navigating to PaymentURL.
+	Checkout *RazorpayCheckout `json:"checkout,omitempty"`
 }
 
 type Service struct {
@@ -63,6 +69,7 @@ type Service struct {
 	webhookSecret []byte
 	callbackBase  string
 	affiliateSvc  *affiliate.Service
+	rzp           *Razorpay
 }
 
 // NewService builds the payment service. webhookSecret signs/verifies mock
@@ -77,7 +84,11 @@ func NewService(pool *db.Pool, rec *audit.Recorder, driver string, webhookSecret
 // moving it to PAYMENT_PENDING. The amount is read from the order row inside
 // the same transaction that locks it — never supplied by the caller.
 func (s *Service) CreateAttempt(ctx context.Context, orderID string) (*Attempt, error) {
-	if s.driver != "mock" {
+	switch s.driver {
+	case "mock":
+	case "razorpay":
+		return s.createRazorpayAttempt(ctx, orderID)
+	default:
 		return nil, httpx.ErrUnavailable.WithMessage(
 			"The configured payment provider is not available in this deployment.")
 	}
@@ -130,7 +141,7 @@ func (s *Service) CreateAttempt(ctx context.Context, orderID string) (*Attempt, 
 
 		att = Attempt{
 			ID: attemptID, OrderID: orderID, Provider: "mock", IsTestMode: true,
-			AmountPaise: totalPaise, Status: "CREATED", ProviderOrderID: providerOrderID, PaymentURL: paymentURL,
+			AmountPaise: totalPaise, Currency: currency, Status: "CREATED", ProviderOrderID: providerOrderID, PaymentURL: paymentURL,
 		}
 		return nil
 	})
@@ -162,39 +173,65 @@ func (s *Service) SignWebhook(rawBody []byte) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 
-// HandleWebhook verifies the signature and applies the event idempotently.
-// Returns (alreadyProcessed=true, nil) for a duplicate delivery without
-// reapplying any side effect.
+// event is a provider-neutral payment event.
+type event struct {
+	EventID           string
+	EventType         string // "payment.captured" | "payment.failed"
+	ProviderOrderID   string
+	ProviderPaymentID string
+	Method            string
+	FailureReason     string
+	// Amount/Currency, when the provider reports them, must match the attempt.
+	Amount   *int64
+	Currency string
+}
+
+func historyNote(provider, what string) string {
+	if provider == "mock" {
+		return what + " (sandbox webhook)"
+	}
+	return what + " (" + provider + ")"
+}
+
+// HandleWebhook verifies the sandbox signature and applies the event
+// idempotently. Returns (alreadyProcessed=true, nil) for a duplicate delivery
+// without reapplying any side effect.
 func (s *Service) HandleWebhook(ctx context.Context, rawBody []byte, signature string) (alreadyProcessed bool, err error) {
-	// Captured outside the transaction closure below so the affiliate
-	// commission can be confirmed after the payment transaction has actually
-	// committed — see the call after s.pool.InTx near the end of this
-	// function.
-	var paidOrderID string
 	expected := s.SignWebhook(rawBody)
 	// Constant-time compare: a timing side channel here would let an attacker
 	// forge a valid signature byte by byte.
 	if !hmac.Equal([]byte(expected), []byte(signature)) {
 		return false, ErrInvalidSignature
 	}
-
-	var payload WebhookPayload
-	if err := json.Unmarshal(rawBody, &payload); err != nil {
+	var p WebhookPayload
+	if err := json.Unmarshal(rawBody, &p); err != nil {
 		return false, httpx.ErrBadRequest.WithMessage("Malformed webhook payload.").WithInternal(err)
 	}
+	return s.applyEvent(ctx, "mock", event{
+		EventID: p.EventID, EventType: p.EventType, ProviderOrderID: p.ProviderOrderID,
+		ProviderPaymentID: p.ProviderPaymentID, Method: p.Method, FailureReason: p.FailureReason,
+	}, rawBody)
+}
+
+// applyEvent is the single place a payment event changes state, for every
+// provider: recorded once (UNIQUE provider event id), matched to the
+// attempt by provider order id, amount-checked, then applied.
+func (s *Service) applyEvent(ctx context.Context, provider string, payload event, rawBody []byte) (alreadyProcessed bool, err error) {
 	if payload.EventID == "" || payload.ProviderOrderID == "" {
 		return false, httpx.ErrBadRequest.WithMessage("Webhook payload is missing required fields.")
 	}
-
+	// Captured outside the transaction so the affiliate commission is
+	// confirmed only after the payment transaction has committed.
+	var paidOrderID string
 	err = s.pool.InTx(ctx, func(q db.Querier) error {
 		// The UNIQUE(provider, provider_event_id) constraint is the actual
 		// idempotency guarantee; ON CONFLICT DO NOTHING turns a redelivery
 		// into a harmless no-op row instead of a duplicate side effect.
 		tag, err := q.Exec(ctx, `
 			INSERT INTO payment_events (provider, provider_event_id, event_type, signature_verified, payload)
-			VALUES ('mock', $1, $2, TRUE, $3)
+			VALUES ($4, $1, $2, TRUE, $3)
 			ON CONFLICT (provider, provider_event_id) DO NOTHING`,
-			payload.EventID, payload.EventType, rawBody)
+			payload.EventID, payload.EventType, rawBody, provider)
 		if err != nil {
 			return fmt.Errorf("record payment event: %w", err)
 		}
@@ -204,13 +241,14 @@ func (s *Service) HandleWebhook(ctx context.Context, rawBody []byte, signature s
 		}
 
 		var attemptID, orderID, attemptStatus string
-		var orderStatus string
+		var orderStatus, attemptCurrency string
+		var attemptAmount int64
 		if err := q.QueryRow(ctx, `
-			SELECT pa.id::text, pa.order_id::text, pa.status, o.status
+			SELECT pa.id::text, pa.order_id::text, pa.status, o.status, pa.amount_paise, pa.currency
 			  FROM payment_attempts pa JOIN orders o ON o.id = pa.order_id
-			 WHERE pa.provider = 'mock' AND pa.provider_order_id = $1
-			   FOR UPDATE OF pa, o`, payload.ProviderOrderID).
-			Scan(&attemptID, &orderID, &attemptStatus, &orderStatus); err != nil {
+			 WHERE pa.provider = $2 AND pa.provider_order_id = $1
+			   FOR UPDATE OF pa, o`, payload.ProviderOrderID, provider).
+			Scan(&attemptID, &orderID, &attemptStatus, &orderStatus, &attemptAmount, &attemptCurrency); err != nil {
 			if db.IsNoRows(err) {
 				return ErrAttemptNotFound
 			}
@@ -225,6 +263,20 @@ func (s *Service) HandleWebhook(ctx context.Context, rawBody []byte, signature s
 
 		switch payload.EventType {
 		case "payment.captured":
+			// A provider that reports the amount must report exactly what
+			// this attempt asked for, in the same currency. Anything else is
+			// never treated as payment of this order.
+			if payload.Amount != nil && (*payload.Amount != attemptAmount || !strings.EqualFold(payload.Currency, attemptCurrency)) {
+				_, err := q.Exec(ctx, `UPDATE payment_events SET processing_error = $3 WHERE provider = $1 AND provider_event_id = $2`,
+					provider, payload.EventID, fmt.Sprintf("amount mismatch: got %d %s, attempt %d %s", *payload.Amount, payload.Currency, attemptAmount, attemptCurrency))
+				if err != nil {
+					return err
+				}
+				return s.rec.RecordTx(ctx, q, audit.Entry{
+					Action: audit.ActionPaymentFailed, EntityType: "payment_attempt", EntityID: attemptID,
+					Metadata: map[string]any{"order_id": orderID, "reason": "amount_mismatch", "provider_payment_id": payload.ProviderPaymentID},
+				})
+			}
 			if _, err := q.Exec(ctx, `
 				UPDATE payment_attempts
 				   SET status = 'SUCCEEDED', provider_payment_id = $2, method = $3, succeeded_at = now()
@@ -236,7 +288,7 @@ func (s *Service) HandleWebhook(ctx context.Context, rawBody []byte, signature s
 					return fmt.Errorf("update order: %w", err)
 				}
 				if err := orders.InsertHistoryPublic(ctx, q, orderID, orderStatus, orders.StatusPaid,
-					"payment verified (sandbox webhook)", "payment_webhook", nil); err != nil {
+					historyNote(provider, "payment verified"), "payment_webhook", nil); err != nil {
 					return err
 				}
 				paidOrderID = orderID
@@ -257,7 +309,7 @@ func (s *Service) HandleWebhook(ctx context.Context, rawBody []byte, signature s
 					return fmt.Errorf("update order: %w", err)
 				}
 				if err := orders.InsertHistoryPublic(ctx, q, orderID, orderStatus, orders.StatusAwaitingPayment,
-					"payment failed (sandbox webhook): "+payload.FailureReason, "payment_webhook", nil); err != nil {
+					historyNote(provider, "payment failed")+": "+payload.FailureReason, "payment_webhook", nil); err != nil {
 					return err
 				}
 			}

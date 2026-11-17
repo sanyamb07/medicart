@@ -266,6 +266,9 @@ func (c *Config) Validate() error {
 		if !c.CookieSecure {
 			errs = append(errs, "COOKIE_SECURE must be true in production")
 		}
+		if c.Payments.Driver == "mock" {
+			errs = append(errs, "PAYMENT_DRIVER=mock is a sandbox and cannot run in production")
+		}
 		if c.MalwareScanner != "clamd" {
 			errs = append(errs, "MALWARE_SCANNER must be clamd in production (uploads are never stored unscanned)")
 		}

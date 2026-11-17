@@ -26,6 +26,8 @@ func NewHandlers(svc *Service, orderSvc *orders.Service) *Handlers {
 func (h *Handlers) Register(r gin.IRouter) {
 	r.POST("/orders/:reference/pay", h.createAttempt)
 	r.POST("/payments/webhook/mock", h.webhook)
+	r.POST("/payments/webhook/razorpay", h.razorpayWebhook)
+	r.POST("/payments/razorpay/verify", h.razorpayVerify)
 	r.GET("/payments/mock/:providerOrderId", h.mockCheckoutSummary)
 	r.POST("/payments/mock/:providerOrderId/complete", h.mockCheckoutComplete)
 }
@@ -33,6 +35,95 @@ func (h *Handlers) Register(r gin.IRouter) {
 // RegisterAdmin mounts the staff-only simulate action.
 func (h *Handlers) RegisterAdmin(r gin.IRouter) {
 	r.POST("/payments/:providerOrderId/simulate", h.adminSimulate)
+	r.GET("/orders/:id/refunds", h.adminListRefunds)
+	r.POST("/orders/:id/refunds", h.adminRefund)
+}
+
+// razorpayWebhook receives Razorpay's signed webhook. Duplicate deliveries
+// and events we don't act on are acknowledged with 200 so Razorpay stops
+// retrying; a bad signature is rejected.
+func (h *Handlers) razorpayWebhook(c *gin.Context) {
+	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<18))
+	if err != nil {
+		httpx.Fail(c, httpx.ErrBadRequest.WithInternal(err))
+		return
+	}
+	dup, err := h.svc.HandleRazorpayWebhook(c.Request.Context(), raw, c.GetHeader("X-Razorpay-Signature"), c.GetHeader("X-Razorpay-Event-Id"))
+	if err != nil {
+		if err == ErrInvalidSignature {
+			httpx.Fail(c, httpx.ErrUnauthorized.WithMessage("Invalid webhook signature."))
+			return
+		}
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"received": true, "duplicate": dup})
+}
+
+type razorpayVerifyReq struct {
+	OrderID   string `json:"razorpayOrderId" binding:"required,max=64"`
+	PaymentID string `json:"razorpayPaymentId" binding:"required,max=64"`
+	Signature string `json:"razorpaySignature" binding:"required,max=128"`
+}
+
+// razorpayVerify is called by the browser after Razorpay Checkout succeeds.
+// It never trusts the browser's claim: see VerifyRazorpayCheckout.
+func (h *Handlers) razorpayVerify(c *gin.Context) {
+	var req razorpayVerifyReq
+	if err := httpx.Bind(c, &req); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	paid, err := h.svc.VerifyRazorpayCheckout(c.Request.Context(), req.OrderID, req.PaymentID, req.Signature)
+	if err != nil {
+		if err == ErrInvalidSignature {
+			httpx.Fail(c, httpx.ErrBadRequest.WithMessage("We couldn't verify this payment."))
+			return
+		}
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"paid": paid})
+}
+
+type refundReq struct {
+	AmountMinor int64  `json:"amountMinor" binding:"required,gt=0"`
+	Reason      string `json:"reason" binding:"required,min=3,max=300"`
+}
+
+func (h *Handlers) adminRefund(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	p, ok := httpx.MustPrincipal(c)
+	if !ok {
+		return
+	}
+	var req refundReq
+	if err := httpx.Bind(c, &req); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	rf, err := h.svc.RefundOrder(c.Request.Context(), p.UserID, businessID, c.Param("id"), req.AmountMinor, req.Reason)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.Created(c, rf)
+}
+
+func (h *Handlers) adminListRefunds(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	rs, err := h.svc.ListRefunds(c.Request.Context(), businessID, c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, rs)
 }
 
 type payReq struct {
