@@ -127,6 +127,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	prescriptionSvc = prescriptions.NewService(pool, store, 10<<20, 10*time.Minute)
+	prescriptionSvc.SetScanner(testScanner)
 
 	catalogRepo = catalog.NewRepo(pool)
 	bizRepo = tenancy.NewRepo(pool)

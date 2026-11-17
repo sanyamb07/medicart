@@ -21,6 +21,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/sanyam/medicart/services/api/internal/audit"
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
 	"github.com/sanyam/medicart/services/api/internal/platform/idgen"
@@ -52,6 +53,11 @@ type Service struct {
 	// without one. Hard-wired off in production regardless of configuration
 	// (see NewService) — the code is never echoed when APP_ENV=production.
 	devOTPEcho bool
+
+	// Staff MFA (see mfa.go). mfa is nil until ConfigureMFA is called.
+	mfa         *sealer
+	mfaRequired bool
+	rec         *audit.Recorder
 }
 
 // NewService builds the auth service. echoOTP should be true only outside

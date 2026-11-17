@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24"
+          go-version: "1.26.11"
           cache-dependency-path: services/api/go.sum
 
       - name: gofmt check
@@ -82,3 +82,24 @@ jobs:
         run: npx tsc -b --noEmit
       - name: Production build
         run: npm run build
+
+  security:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache-dependency-path: services/api/go.sum
+      - name: govulncheck (reachable Go vulnerabilities fail the build)
+        working-directory: services/api
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          govulncheck ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: npm audit (production dependencies)
+        working-directory: apps/web
+        run: npm audit --omit=dev --audit-level=moderate

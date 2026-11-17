@@ -20,6 +20,7 @@ import (
 
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/platform/idgen"
 	"github.com/sanyam/medicart/services/api/internal/storage"
 )
@@ -64,7 +65,12 @@ type Service struct {
 	store          storage.Store
 	maxUploadBytes int64
 	urlTTL         time.Duration
+	scanner        malware.Scanner
 }
+
+// SetScanner sets the malware scanner every upload must pass before it is
+// stored. With no scanner set, uploads are refused (fail closed).
+func (s *Service) SetScanner(sc malware.Scanner) { s.scanner = sc }
 
 func NewService(pool *db.Pool, store storage.Store, maxUploadBytes int64, urlTTL time.Duration) *Service {
 	return &Service{pool: pool, store: store, maxUploadBytes: maxUploadBytes, urlTTL: urlTTL}
@@ -102,6 +108,18 @@ func (s *Service) Upload(ctx context.Context, businessID, customerID, originalNa
 	if sniffed == "" || !contentTypeFamily(sniffed, declaredContentType) {
 		return nil, httpx.ErrValidation.WithMessage(
 			"The file's actual format doesn't match its declared type. Upload a JPG, PNG, HEIC, WEBP, or PDF.")
+	}
+
+	if s.scanner == nil {
+		return nil, httpx.ErrUnavailable.WithMessage("Uploads are temporarily unavailable. Please try again later.")
+	}
+	verdict, err := s.scanner.Scan(ctx, data)
+	if err != nil {
+		// Never store a file we could not scan.
+		return nil, httpx.ErrUnavailable.WithMessage("We couldn't check this file right now. Please try again in a few minutes.")
+	}
+	if !verdict.Clean {
+		return nil, httpx.ErrValidation.WithMessage("This file can't be accepted. Please upload a clear photo or PDF of your prescription.")
 	}
 
 	sum := sha256.Sum256(data)

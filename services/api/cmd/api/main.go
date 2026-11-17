@@ -30,6 +30,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/enrichment"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
 	"github.com/sanyam/medicart/services/api/internal/inventory"
+	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/markets"
 	"github.com/sanyam/medicart/services/api/internal/orders"
 	"github.com/sanyam/medicart/services/api/internal/payments"
@@ -90,6 +91,15 @@ func run() error {
 	rec := audit.New(pool)
 
 	authSvc := auth.NewService(pool, cfg.SessionTTL, !cfg.IsProduction())
+	mfaKey, err := cfg.MFAKey()
+	if err != nil {
+		return err
+	}
+	if mfaKey != nil {
+		if err := authSvc.ConfigureMFA(mfaKey, cfg.MFARequiredForStaff); err != nil {
+			return fmt.Errorf("configure mfa: %w", err)
+		}
+	}
 	authHandlers := auth.NewHandlers(authSvc, cfg.CookieDomain, cfg.CookieSecure)
 
 	bizRepo := tenancy.NewRepo(pool)
@@ -132,6 +142,12 @@ func run() error {
 		return fmt.Errorf("init storage: %w", err)
 	}
 	prescriptionSvc := prescriptions.NewService(pool, store, cfg.Storage.MaxUploadBytes, cfg.Storage.PrescriptionURLTTL)
+	var scanner malware.Scanner = malware.Disabled{}
+	if cfg.MalwareScanner == "clamd" {
+		scanner = &malware.Clamd{Addr: cfg.ClamdAddress, Timeout: 30 * time.Second}
+	}
+	prescriptionSvc.SetScanner(scanner)
+	log.Info("upload malware scanner", "driver", scanner.Name())
 	prescriptionHandlers := prescriptions.NewHandlers(prescriptionSvc)
 
 	assistantSvc := assistant.NewService(catalogRepo, shipSvc, orderSvc, crmRepo, enquiryRepo)
@@ -186,6 +202,7 @@ func run() error {
 	{
 		authHandlers.Register(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
 		authHandlers.RegisterSessionReads(v1)
+		authHandlers.RegisterStaffMFA(v1.Group("/staff", auth.SessionMiddleware(authSvc, auth.StaffCookieName), httpx.RequireAuth()))
 		affiliateHandlers.Register(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
 		affiliateHandlers.RegisterSessionReads(v1)
 		bizHandlers.Register(v1)

@@ -46,16 +46,37 @@ services:
       DATABASE_URL: postgres://medicart:${POSTGRES_PASSWORD}@db:5432/medicart?sslmode=disable
       API_PORT: "8080"
       APP_ENV: production
+      MALWARE_SCANNER: clamd
+      CLAMD_ADDRESS: clamav:3310
+      MFA_REQUIRED_FOR_STAFF: "true"
     # No ports published to the host — Caddy is the only thing that talks to
     # this container, over the compose network, by service name.
     depends_on:
       db:
+        condition: service_healthy
+      clamav:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/app/api", "-healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Scans every prescription upload before it is stored. The API refuses
+  # uploads while this is unavailable (fail closed). Signatures update
+  # automatically (freshclam inside the image). Needs ~1.5 GB RAM.
+  clamav:
+    image: clamav/clamav:1.4.6
+    container_name: medicart-clamav
+    restart: unless-stopped
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
 
   caddy:
     image: caddy:2.8-alpine
@@ -73,6 +94,8 @@ services:
         condition: service_healthy
 
 volumes:
+  clamav_db:
+    name: medicart_clamav_db
   medicart_pgdata:
     name: medicart_pgdata
   caddy_data:

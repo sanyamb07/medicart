@@ -6,6 +6,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -29,9 +31,17 @@ type Config struct {
 	DBMinConns  int32
 
 	SessionSecret string
-	SessionTTL    time.Duration
-	CookieDomain  string
-	CookieSecure  bool
+	// MFAEncryptionKey is the base64 32-byte AES key for staff TOTP secrets.
+	MFAEncryptionKey string
+	// MFARequiredForStaff makes two-step verification mandatory for every
+	// staff sign-in. Always forced on in production.
+	MFARequiredForStaff bool
+	// MalwareScanner is "clamd" or "none" (development only).
+	MalwareScanner string
+	ClamdAddress   string
+	SessionTTL     time.Duration
+	CookieDomain   string
+	CookieSecure   bool
 
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
@@ -106,10 +116,14 @@ func Load() (*Config, error) {
 		DBMaxConns:  int32(num("DB_MAX_CONNS", 10)),
 		DBMinConns:  int32(num("DB_MIN_CONNS", 2)),
 
-		SessionSecret: str("SESSION_SECRET", ""),
-		SessionTTL:    time.Duration(num("SESSION_TTL_HOURS", 720)) * time.Hour,
-		CookieDomain:  str("COOKIE_DOMAIN", ""),
-		CookieSecure:  boolean("COOKIE_SECURE", false),
+		SessionSecret:       str("SESSION_SECRET", ""),
+		MFAEncryptionKey:    str("MFA_ENCRYPTION_KEY", ""),
+		MFARequiredForStaff: boolean("MFA_REQUIRED_FOR_STAFF", false),
+		MalwareScanner:      str("MALWARE_SCANNER", "none"),
+		ClamdAddress:        str("CLAMD_ADDRESS", "127.0.0.1:3310"),
+		SessionTTL:          time.Duration(num("SESSION_TTL_HOURS", 720)) * time.Hour,
+		CookieDomain:        str("COOKIE_DOMAIN", ""),
+		CookieSecure:        boolean("COOKIE_SECURE", false),
 
 		BootstrapAdminEmail:    str("BOOTSTRAP_ADMIN_EMAIL", ""),
 		BootstrapAdminPassword: str("BOOTSTRAP_ADMIN_PASSWORD", ""),
@@ -163,6 +177,24 @@ func Load() (*Config, error) {
 	return c, c.Validate()
 }
 
+// MFAKey decodes MFA_ENCRYPTION_KEY. Outside production, when unset, a key
+// is derived from SESSION_SECRET so local development works without extra
+// setup; production refuses to start without an explicit key (Validate).
+func (c *Config) MFAKey() ([]byte, error) {
+	if c.MFAEncryptionKey == "" {
+		if c.IsProduction() {
+			return nil, nil
+		}
+		sum := sha256.Sum256([]byte("otd-mfa-dev-key:" + c.SessionSecret))
+		return sum[:], nil
+	}
+	k, err := base64.StdEncoding.DecodeString(c.MFAEncryptionKey)
+	if err != nil || len(k) != 32 {
+		return nil, fmt.Errorf("MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded")
+	}
+	return k, nil
+}
+
 func (c *Config) IsProduction() bool { return strings.EqualFold(c.AppEnv, "production") }
 
 // Validate rejects configurations that would be unsafe or simply broken.
@@ -191,6 +223,9 @@ func (c *Config) Validate() error {
 	}
 	if !oneOf(c.AI.Driver, "mock", "anthropic") {
 		errs = append(errs, "AI_DRIVER must be mock or anthropic")
+	}
+	if !oneOf(c.MalwareScanner, "clamd", "none") {
+		errs = append(errs, "MALWARE_SCANNER must be clamd or none")
 	}
 	if c.Commerce.MaxQtyPerItem < 1 {
 		errs = append(errs, "MAX_QTY_PER_ITEM must be >= 1")
@@ -230,6 +265,15 @@ func (c *Config) Validate() error {
 		}
 		if !c.CookieSecure {
 			errs = append(errs, "COOKIE_SECURE must be true in production")
+		}
+		if c.MalwareScanner != "clamd" {
+			errs = append(errs, "MALWARE_SCANNER must be clamd in production (uploads are never stored unscanned)")
+		}
+		if !c.MFARequiredForStaff {
+			errs = append(errs, "MFA_REQUIRED_FOR_STAFF must be true in production")
+		}
+		if k, err := c.MFAKey(); err != nil || k == nil {
+			errs = append(errs, "MFA_ENCRYPTION_KEY must be set in production (32 random bytes, base64: openssl rand -base64 32)")
 		}
 		for _, o := range c.CORSAllowedOrigins {
 			if o == "*" {
