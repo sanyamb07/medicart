@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNoIndex } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, FileText, FileUp, Heart, LogOut, Package, PackageSearch, RotateCcw, User } from "lucide-react";
@@ -24,6 +25,7 @@ const STATUS_TONE: Record<string, string> = {
 type Tab = "orders" | "prescriptions";
 
 export default function Account() {
+  useNoIndex();
   const navigate = useNavigate();
   const { user, isLoading: loadingUser } = useAuth();
   const logout = useLogout();

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { absoluteUrl, useSeo } from "../lib/seo";
+import { useMarket } from "../hooks/useMarket";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,6 +39,7 @@ const FORM_IMAGES = new Set([
 
 export default function ProductDetail() {
   const { slug = "" } = useParams();
+  const { market } = useMarket();
   const [qty, setQty] = useState(1);
   const [imageIdx, setImageIdx] = useState(0);
 
@@ -64,15 +67,52 @@ export default function ProductDetail() {
     if (!product) return;
     track("product_viewed", { productId: product.id, pricePaise: product.pricePaise });
     recordView(product.slug);
-    const name = titleCase(product.name);
-    document.title = `${name}${product.packSize ? ` (${product.packSize})` : ""} | MediCart`;
-    document.querySelector('meta[name="description"]')?.setAttribute(
-      "content",
-      `${name}${product.genericName ? ` contains ${product.genericName}` : ""}. ${formatPaise(product.pricePaise)}${
-        product.discountPercent > 0 ? ` (${product.discountPercent}% off MRP)` : ""
-      }.${product.requiresPrescription ? " Prescription required." : ""}`,
-    );
   }, [product]);
+
+  const seoName = product ? titleCase(product.name) : "Product";
+  const realPhoto = product?.imageUrl && !product.imageUrl.endsWith(".svg") ? absoluteUrl(product.imageUrl) : null;
+  const primaryCategory = product?.categories?.[0];
+  useSeo({
+    title: product ? `${seoName}${product.packSize ? ` (${product.packSize})` : ""}` : "Product",
+    description: product
+      ? `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${formatPaise(product.pricePaise)}${
+          product.discountPercent > 0 ? ` (${product.discountPercent}% off MRP)` : ""
+        }.${product.requiresPrescription ? " Prescription required." : ""}`
+      : undefined,
+    path: `/products/${slug}`,
+    image: realPhoto,
+    jsonLd: product
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: seoName,
+            sku: product.sku,
+            ...(product.brandName ? { brand: { "@type": "Brand", name: product.brandName } } : {}),
+            ...(product.genericName ? { description: `Contains ${product.genericName}.` } : {}),
+            ...(realPhoto ? { image: [realPhoto] } : {}),
+            offers: {
+              "@type": "Offer",
+              url: absoluteUrl(`/products/${product.slug}`),
+              priceCurrency: market.currency,
+              price: (product.pricePaise / 10 ** market.currencyMinorUnits).toFixed(market.currencyMinorUnits),
+              availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            },
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
+              ...(primaryCategory
+                ? [{ "@type": "ListItem", position: 2, name: primaryCategory.name, item: absoluteUrl(`/products?category=${primaryCategory.slug}`) }]
+                : []),
+              { "@type": "ListItem", position: primaryCategory ? 3 : 2, name: seoName },
+            ],
+          },
+        ]
+      : null,
+  });
 
   if (isLoading) return <DetailSkeleton />;
   if (isError || !data || !product) {

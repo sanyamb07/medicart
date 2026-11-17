@@ -1,10 +1,12 @@
 import { useEffect } from "react";
+import { useNoIndex } from "../lib/seo";
 import { Link } from "react-router-dom";
 import { CheckCircle2, FileUp, Lock, ShieldCheck } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import PrescriptionUploader from "../components/PrescriptionUploader";
 
 export default function UploadPrescription() {
+  useNoIndex();
   const { user, isLoading } = useAuth();
   useEffect(() => {
     document.title = "Upload prescription | MediCart";

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNoIndex } from "../lib/seo";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCircle2, CreditCard, MapPin, PackageCheck, Search, XCircle } from "lucide-react";
@@ -48,6 +49,7 @@ const CUSTOMER_CANCELLABLE = new Set(["CREATED", "AWAITING_CUSTOMER_CONFIRMATION
 const CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery takes too long", "Doctor changed my prescription", "Other"];
 
 export default function OrderTracking() {
+  useNoIndex();
   const [params] = useSearchParams();
   const { user } = useAuth();
   const [reference, setReference] = useState(params.get("reference") ?? "");

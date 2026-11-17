@@ -1,0 +1,14 @@
+# Private and transactional pages are also marked noindex in the app.
+User-agent: *
+Disallow: /admin
+Disallow: /platform
+Disallow: /account
+Disallow: /cart
+Disallow: /checkout
+Disallow: /track
+Disallow: /wishlist
+Disallow: /affiliate
+Disallow: /pay/
+
+# Generated from the live catalogue by the API (only sellable products).
+Sitemap: https://api.onetruedose.com/sitemap.xml

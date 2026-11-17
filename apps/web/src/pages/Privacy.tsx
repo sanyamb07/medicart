@@ -3,7 +3,7 @@ import PrivacySettings from "../components/PrivacySettings";
 
 export default function Privacy() {
   useEffect(() => {
-    document.title = "Privacy choices | OneTrueDose";
+    document.title = "Privacy choices | MediCart";
   }, []);
   return (
     <div className="page max-w-3xl py-8">

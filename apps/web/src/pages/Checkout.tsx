@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNoIndex } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, FileUp, Lock, MapPin, MessageCircle, Truck, User } from "lucide-react";
@@ -19,6 +20,7 @@ import { ProductImage } from "../components/product/bits";
 // The request body and endpoint are unchanged from the original checkout:
 // POST /api/v1/checkout with the address fields (+ silent affiliate code).
 export default function Checkout() {
+  useNoIndex();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [savedPin, setSavedPin] = useDeliveryPin();

@@ -38,10 +38,12 @@ type Config struct {
 	MFARequiredForStaff bool
 	// MalwareScanner is "clamd" or "none" (development only).
 	MalwareScanner string
-	ClamdAddress   string
-	SessionTTL     time.Duration
-	CookieDomain   string
-	CookieSecure   bool
+	// PublicSiteURL is the storefront origin used in the sitemap.
+	PublicSiteURL string
+	ClamdAddress  string
+	SessionTTL    time.Duration
+	CookieDomain  string
+	CookieSecure  bool
 
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
@@ -120,6 +122,7 @@ func Load() (*Config, error) {
 		MFAEncryptionKey:    str("MFA_ENCRYPTION_KEY", ""),
 		MFARequiredForStaff: boolean("MFA_REQUIRED_FOR_STAFF", false),
 		MalwareScanner:      str("MALWARE_SCANNER", "none"),
+		PublicSiteURL:       str("PUBLIC_SITE_URL", "http://localhost:5173"),
 		ClamdAddress:        str("CLAMD_ADDRESS", "127.0.0.1:3310"),
 		SessionTTL:          time.Duration(num("SESSION_TTL_HOURS", 720)) * time.Hour,
 		CookieDomain:        str("COOKIE_DOMAIN", ""),

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSeo } from "../lib/seo";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X } from "lucide-react";
@@ -85,9 +86,14 @@ export default function ProductListing() {
   const brandName = brands?.data.find((b) => b.slug === brand)?.name;
   const title = q ? `Results for “${q}”` : categoryName ?? (rx === "otc" ? "Everyday essentials" : rx === "rx" ? "Prescription medicines" : "All products");
 
-  useEffect(() => {
-    document.title = `${q ? `${q} – search` : title} | MediCart`;
-  }, [q, title]);
+  useSeo({
+    title: q ? `${q} – search` : title,
+    description: categoryName
+      ? `${categoryName}: compare brands and prices against MRP. Prescriptions are checked by a pharmacist.`
+      : undefined,
+    path: category ? `/products?category=${encodeURIComponent(category)}` : "/products",
+    noindex: !!q || !!brand || !!rx,
+  });
 
   function update(patch: Record<string, string>, resetPage = true) {
     const next = new URLSearchParams(params);

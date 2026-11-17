@@ -37,6 +37,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/platform/logger"
 	"github.com/sanyam/medicart/services/api/internal/prescriptions"
 	"github.com/sanyam/medicart/services/api/internal/privacy"
+	"github.com/sanyam/medicart/services/api/internal/seo"
 	"github.com/sanyam/medicart/services/api/internal/shipping"
 	"github.com/sanyam/medicart/services/api/internal/storage"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
@@ -188,6 +189,7 @@ func run() error {
 		httpx.BodyLimit(cfg.Storage.MaxUploadBytes), auth.SessionMiddleware(authSvc, auth.CookieName))
 
 	router.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
+	router.GET("/sitemap.xml", seo.Handler(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID))
 	registerFileServing(router, store)
 	router.GET("/readyz", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)

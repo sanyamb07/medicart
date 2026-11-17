@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useNoIndex } from "../lib/seo";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useWishlist } from "../lib/prefs";
@@ -8,6 +9,7 @@ import { useProductsBySlug } from "../components/ProductRail";
 // Wishlist is stored on this device (see lib/prefs) — prices and stock shown
 // here are fetched live, so a saved item never displays a stale price.
 export default function Wishlist() {
+  useNoIndex();
   const wishlist = useWishlist();
   const { products, loading } = useProductsBySlug(wishlist.slugs);
   useEffect(() => {

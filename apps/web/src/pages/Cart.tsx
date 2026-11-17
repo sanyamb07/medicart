@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useNoIndex } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Bookmark, FileText, FileUp, Lock, ShoppingCart, Trash2, Truck } from "lucide-react";
@@ -17,6 +18,7 @@ import PinSelector from "../components/PinSelector";
 import { useToast } from "../components/Toast";
 
 export default function Cart() {
+  useNoIndex();
   const navigate = useNavigate();
   const { cart, isLoading, isError } = useCart();
   const { area, eta } = useDeliveryEstimate();

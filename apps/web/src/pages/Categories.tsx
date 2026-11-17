@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useSeo } from "../lib/seo";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, FileUp, Leaf, Pill } from "lucide-react";
@@ -9,9 +9,7 @@ import { categoryLook } from "../lib/categories";
 // Full category directory. On phones this is the "Categories" tab of the
 // bottom navigation, so it is laid out as a tappable list.
 export default function Categories() {
-  useEffect(() => {
-    document.title = "All categories | MediCart";
-  }, []);
+  useSeo({ title: "All categories", description: "Browse medicines and health products by category.", path: "/categories" });
   const { data, isLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),

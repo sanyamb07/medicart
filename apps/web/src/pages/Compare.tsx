@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
+import { useSeo } from "../lib/seo";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Info, Plus, Scale } from "lucide-react";
@@ -84,9 +85,13 @@ export default function Compare() {
   const fromSlug = params.get("from") ?? "";
   const key = compositionKey(salt);
 
-  useEffect(() => {
-    document.title = salt ? `Compare ${titleCase(salt)} brands — MediCart` : "Compare medicines — MediCart";
-  }, [salt]);
+  useSeo({
+    title: salt ? `Compare ${titleCase(salt)} brands — MediCart` : "Compare medicines — MediCart",
+    description: salt
+      ? `Brands containing ${titleCase(salt)}, grouped by exact strength and form, with prices. Ask a pharmacist before switching a prescribed medicine.`
+      : undefined,
+    path: salt ? `/compare?salt=${encodeURIComponent(salt)}` : "/compare",
+  });
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["compare", key],

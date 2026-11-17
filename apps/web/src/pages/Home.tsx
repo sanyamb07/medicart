@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,9 +37,26 @@ function useProducts(key: string, qs: string, enabled = true) {
 }
 
 export default function Home() {
-  useEffect(() => {
-    document.title = "MediCart — Medicines & Health Products Delivered (Demo)";
-  }, []);
+  useSeo({
+    title: "MediCart — Medicines & Health Products Delivered (Demo)",
+    description:
+      "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
+    path: "/",
+    jsonLd: [
+      { "@context": "https://schema.org", "@type": "Organization", name: "MediCart", url: absoluteUrl("/") },
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "MediCart",
+        url: absoluteUrl("/"),
+        potentialAction: {
+          "@type": "SearchAction",
+          target: absoluteUrl("/products?q={search_term_string}"),
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  });
 
   const { data: categories, isLoading: loadingCats } = useQuery({
     queryKey: ["categories"],
