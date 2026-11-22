@@ -22,9 +22,12 @@ DOMAIN=onetruedose.com
 APPLY=0; [ "${1:-}" = "--apply" ] && APPLY=1
 
 cf() { # METHOD PATH [JSON]
-  local args=(-sS -m 20 -X "$1" -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") -H 'Content-Type: application/json')
-  [ $# -ge 3 ] && args+=(--data "$3")
-  curl "${args[@]}" "https://api.cloudflare.com/client/v4$2"
+  # The header file (process substitution) must be created in the SAME command
+  # as curl: one created earlier (e.g. while building an array) is already
+  # closed when curl runs, and the request would go out without the token.
+  local data=(); [ $# -ge 3 ] && data=(--data "$3")
+  curl -sS -m 20 -X "$1" -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
+    -H 'Content-Type: application/json' "${data[@]}" "${CF_API_BASE:-https://api.cloudflare.com/client/v4}$2"
 }
 py() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
 

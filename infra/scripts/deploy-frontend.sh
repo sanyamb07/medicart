@@ -59,6 +59,10 @@ echo "→ dist/_headers written (indexing: $SITE_INDEXING)"
 if [ "${1:-}" = "--build-only" ]; then
   echo "✓ built $(du -sh dist | cut -f1) in $WEB/dist (not deployed)"; exit 0
 fi
+# Credentials: the environment, else the local secure store (strict mode).
+. "$ROOT/infra/scripts/lib/env-file.sh"
+load_env_file "$HOME/.config/onetruedose/deploy.env" --strict
+export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
 REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo manual)"
