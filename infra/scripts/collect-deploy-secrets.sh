@@ -9,7 +9,7 @@
 # (literal parsing, strict permission checks). Nothing here prints a secret.
 #
 #   infra/scripts/collect-deploy-secrets.sh            # ask for everything
-#   infra/scripts/collect-deploy-secrets.sh cloudflare # only one group: cloudflare|r2|resend|oracle
+#   infra/scripts/collect-deploy-secrets.sh cloudflare # only one group: hostinger|cloudflare|r2|resend|oracle
 #
 # Press Enter to keep a value that is already stored. Type "-" to clear one.
 # When deployment is finished: rm ~/.config/onetruedose/deploy.env and revoke
@@ -31,7 +31,7 @@ set -euo pipefail
 DIR="$HOME/.config/onetruedose"
 FILE="$DIR/deploy.env"
 GROUP="${1:-all}"
-case "$GROUP" in all|cloudflare|r2|resend|oracle) ;; *) echo "usage: $0 [all|cloudflare|r2|resend|oracle]" >&2; exit 2 ;; esac
+case "$GROUP" in all|hostinger|cloudflare|r2|resend|oracle) ;; *) echo "usage: $0 [all|hostinger|cloudflare|r2|resend|oracle]" >&2; exit 2 ;; esac
 
 if [ ! -t 0 ] && [ "${COLLECT_ALLOW_NON_TTY:-0}" != 1 ]; then
   echo "Run this in an interactive terminal (secrets are typed with hidden input)." >&2
@@ -94,6 +94,18 @@ ask() {
   done
 }
 
+if [ "$GROUP" = all ] || [ "$GROUP" = hostinger ]; then
+cat <<'EOF'
+
+── Hostinger (read-only inspection of your VPS / plans) ───────────────────
+hPanel › profile icon › Account information › API › "New token":
+  Expiration: 7 days (or the shortest offered). Revoke it after deployment.
+The deployment tooling only ever sends GET requests with it (list plans and
+VPS details); it never buys, changes or deletes anything.
+EOF
+ask HOSTINGER_API_TOKEN "Hostinger API token" 1 '^[A-Za-z0-9._|~-]{20,256}$' "a Hostinger API token"
+fi
+
 if [ "$GROUP" = all ] || [ "$GROUP" = cloudflare ]; then
 cat <<'EOF'
 
@@ -155,7 +167,7 @@ fi
 
 echo
 echo "Stored in $FILE (mode $(stat -c %a "$FILE")):"
-for k in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY RESEND_SMTP_KEY ENQUIRY_NOTIFY_TO ORACLE_VM_IP ORACLE_SSH_USER; do
+for k in HOSTINGER_API_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY RESEND_SMTP_KEY ENQUIRY_NOTIFY_TO ORACLE_VM_IP ORACLE_SSH_USER; do
   if grep -qE "^$k=." "$FILE"; then echo "  ✓ $k"; else echo "  · $k (not set)"; fi
 done
 echo "Next: tell Claude \"secrets saved\" — it will verify them with infra/scripts/check-deploy-prereqs.sh"

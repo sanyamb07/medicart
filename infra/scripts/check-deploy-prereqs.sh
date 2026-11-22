@@ -38,13 +38,58 @@ else PEND "deploy.env not created yet (run infra/scripts/collect-deploy-secrets.
 if gpg --list-secret-keys "OneTrueDose backups" >/dev/null 2>&1; then OK "backup GPG key pair present on this machine (private key stays here)"; else PEND "backup GPG key not generated yet"; fi
 if [ -f "$ROOT/prod-seed/SHA256SUMS" ] && (cd "$ROOT/prod-seed" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then OK "catalogue seed built and checksums verify"; else PEND "catalogue seed missing (infra/scripts/prepare-production-data.sh)"; fi
 
+hdr "Hostinger (read-only)"
+if [ -z "${HOSTINGER_API_TOKEN:-}" ]; then PEND "HOSTINGER_API_TOKEN not set (needed only to inspect your plans/VPS without a browser)"
+else
+  hg() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$HOSTINGER_API_TOKEN") -H 'Accept: application/json' -w '\n%{http_code}' "https://developers.hostinger.com$1" 2>/dev/null; }
+  r="$(hg /api/billing/v1/subscriptions)"; c="$(printf '%s' "$r" | tail -1)"
+  if [ "$c" = 200 ]; then
+    OK "Hostinger API token works"
+    printf '%s' "$r" | sed '$d' | json "
+items=d if isinstance(d,list) else (d.get('data') or [])
+if not items: print('    (no subscriptions listed)')
+for s in items:
+    print('    subscription:', s.get('name') or s.get('product_name') or s.get('id'), '| status:', s.get('status'), '| renews/expires:', s.get('expires_at') or s.get('next_billing_at') or '-')"
+    r="$(hg /api/vps/v1/virtual-machines)"; c="$(printf '%s' "$r" | tail -1)"
+    if [ "$c" = 200 ]; then
+      vms="$(printf '%s' "$r" | sed '$d' | json "
+items=d if isinstance(d,list) else (d.get('data') or [])
+for v in items:
+    ip=[a.get('address') for a in (v.get('ipv4') or []) if isinstance(a,dict)]
+    tpl=(v.get('template') or {}).get('name') if isinstance(v.get('template'),dict) else v.get('template')
+    print('    VPS', v.get('id'), '|', v.get('hostname'), '| plan', v.get('plan'), '| state', v.get('state'),
+          '| CPUs', v.get('cpus'), '| RAM MB', v.get('memory'), '| disk MB', v.get('disk'), '| OS', tpl, '| IPv4', ','.join(ip) or '-')
+print('COUNT', len(items))")"
+      n="$(printf '%s\n' "$vms" | awk '/^COUNT/{print $2}')"; printf '%s\n' "$vms" | grep -v '^COUNT'
+      [ "${n:-0}" -gt 0 ] && OK "$n Hostinger VPS found (details above)" || OK "no Hostinger VPS on this account: use the Oracle free tier"
+    else WARN "VPS list not available (HTTP $c)"; fi
+  else FAIL "Hostinger API rejected the token (HTTP $c)"; fi
+fi
+
 hdr "Domain and DNS (public)"
-ns="$(dig +short NS $DOMAIN @1.1.1.1 | tr '\n' ' ')"
-if echo "$ns" | grep -q 'ns.cloudflare.com'; then OK "nameservers point to Cloudflare ($ns)"; else PEND "nameservers are still $ns(Hostinger) — switch after the Cloudflare zone shows the email records"; fi
-for r in "MX $DOMAIN" "TXT $DOMAIN" "CNAME hostingermail-a._domainkey.$DOMAIN" "CNAME autodiscover.$DOMAIN"; do
-  set -- $r; v="$(dig +short "$1" "$2" @1.1.1.1 | head -2 | tr '\n' ' ')"
-  [ -n "$v" ] && OK "live email record $1 $2 → $v" || WARN "no live $1 record for $2"
-done
+# Ask the .com registry directly: public resolvers may serve a cached answer for hours.
+ns="$(dig +norecurse NS $DOMAIN @a.gtld-servers.net | awk '/AUTHORITY SECTION/{f=1;next} f&&$4=="NS"{print $5}' | sort | tr '\n' ' ')"
+if echo "$ns" | grep -q 'ns.cloudflare.com'; then OK "registry delegates to Cloudflare ($ns)"
+  stale=""; for r in 1.1.1.1 8.8.8.8 9.9.9.9 208.67.222.222; do dig +short NS $DOMAIN @$r | grep -q cloudflare || stale="$stale $r"; done
+  [ -z "$stale" ] && OK "public resolvers agree" || PEND "some resolvers still cache the old nameservers:$stale (clears by itself)"
+  CFNS="$(echo "$ns" | awk '{print $1}')"
+  # Email records as Cloudflare serves them. A proxied (orange-cloud) CNAME
+  # answers with Cloudflare IPs instead of the Hostinger target, which breaks DKIM.
+  for spec in "hostingermail-a._domainkey hostingermail-a.dkim.mail.hostinger.com" "hostingermail-b._domainkey hostingermail-b.dkim.mail.hostinger.com" \
+              "hostingermail-c._domainkey hostingermail-c.dkim.mail.hostinger.com" "reach-a._domainkey reach-a.dkim.reach.hostinger.com" \
+              "reach-b._domainkey reach-b.dkim.reach.hostinger.com" "autodiscover autodiscover.mail.hostinger.com" "autoconfig autoconfig.mail.hostinger.com"; do
+    set -- $spec; c="$(dig +short CNAME "$1.$DOMAIN" @"$CFNS")"; a="$(dig +short A "$1.$DOMAIN" @"$CFNS" | head -1)"
+    if [ "$c" = "$2." ]; then OK "email record $1 → $2"
+    elif [ -n "$a" ]; then FAIL "email record $1 is PROXIED (orange cloud): set it to DNS only"
+    else FAIL "email record $1 is MISSING in Cloudflare (CNAME → $2, DNS only)"; fi
+  done
+  mx="$(dig +short MX $DOMAIN @"$CFNS" | sort | tr '\n' ' ')"; [ "$mx" = "10 mx2.hostinger.com. 5 mx1.hostinger.com. " ] && OK "MX → Hostinger mail" || FAIL "MX records differ: $mx"
+  dig +short TXT $DOMAIN @"$CFNS" | grep -q 'v=spf1 include:_spf.mail.hostinger.com' && OK "SPF present" || FAIL "SPF missing"
+  dig +short TXT _dmarc.$DOMAIN @"$CFNS" | grep -q 'v=DMARC1' && OK "DMARC present" || WARN "DMARC missing"
+  edge="$(dig +short A $DOMAIN @"$CFNS" | head -1)"
+  if [ -n "$edge" ] && curl -s -m 10 -o /dev/null --resolve "$DOMAIN:443:$edge" "https://$DOMAIN/cdn-cgi/trace"; then OK "Cloudflare edge HTTPS certificate is live"
+  else PEND "Cloudflare edge certificate not issued yet (HTTPS handshake fails) — normal for a few hours after activation"; fi
+else PEND "registry still delegates to $ns(Hostinger)"; fi
 
 hdr "Cloudflare API token"
 CF_OK=0; ZONE_ID=""
