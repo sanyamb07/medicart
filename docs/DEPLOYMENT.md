@@ -1,3 +1,5 @@
+> **Superseded (22 Nov 2026).** Use [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) together with [SERVER_ARCHITECTURE.md](SERVER_ARCHITECTURE.md), [PRODUCTION_RUNBOOK.md](PRODUCTION_RUNBOOK.md) and [DATABASE_BACKUP_RESTORE.md](DATABASE_BACKUP_RESTORE.md). This file is kept for history; some steps here (GHCR-only images, Let's Encrypt at the origin, prescription storage in R2 from day one) no longer match the current setup.
+
 # Deployment — OneTrueDose production plan
 
 **Status: planned, not provisioned.** Nothing in this document has been

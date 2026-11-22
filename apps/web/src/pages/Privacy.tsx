@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import { BRAND_NAME } from "../lib/brand";
 import PrivacySettings from "../components/PrivacySettings";
 
 export default function Privacy() {
   useEffect(() => {
-    document.title = "Privacy choices | MediCart";
+    document.title = `Privacy choices | ${BRAND_NAME}`;
   }, []);
   return (
     <div className="page max-w-3xl py-8">

@@ -5,6 +5,7 @@ import { ChevronRight, FileUp, Leaf, Pill } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { categoryLook } from "../lib/categories";
+import { CATALOGUE_ONLY } from "../lib/features";
 
 // Full category directory. On phones this is the "Categories" tab of the
 // bottom navigation, so it is laid out as a tappable list.
@@ -59,6 +60,7 @@ export default function Categories() {
         })}
       </ul>
 
+      {!CATALOGUE_ONLY && (
       <Link to="/upload-prescription" className="mt-6 flex items-center gap-4 rounded-2xl bg-brand-900 p-5 text-white">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10">
           <FileUp size={22} />
@@ -69,6 +71,7 @@ export default function Categories() {
         </span>
         <ChevronRight size={18} />
       </Link>
+      )}
     </div>
   );
 }

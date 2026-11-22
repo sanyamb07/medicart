@@ -1,20 +1,31 @@
-# MediCart / OneTrueDose production stack — runs on the Hetzner VPS.
+# OneTrueDose (MediCart) production stack: one host, Docker Compose.
 #
-# This is deliberately NOT the same file as the repo-root docker-compose.yml:
-# that one is a local dev convenience (includes a `web` service, publishes
-# the DB port to the host, no TLS). This file is what actually runs in
-# production: db + api + a Caddy reverse proxy for automatic HTTPS. There is
-# no `web` service here — the frontend is a static build deployed separately
-# to Cloudflare Pages, not a container on this box.
+# The same file runs on either kind of host. Pick the edge with a profile:
 #
-# Usage on the VPS (see docs/DEPLOYMENT.md for the full runbook):
-#   docker compose -f infra/deployment/docker-compose.prod.yml --env-file .env up -d
+#   --profile tunnel   Free tier / testing (Oracle Cloud Always Free, ARM).
+#                      `cloudflared` opens an outbound-only Cloudflare Tunnel.
+#                      The host needs NO inbound ports at all except SSH.
+#   --profile caddy    Paid VPS (Hetzner etc.). Caddy terminates TLS on 443
+#                      with a Cloudflare Origin CA certificate; the firewall
+#                      admits 80/443 from Cloudflare's IP ranges only.
 #
-# Requires on the host, before first run:
-#   - A .env file (copy from .env.production.example, fill in real secrets)
-#   - DNS: api.onetruedose.com -> this VPS's IP, proxied through Cloudflare
-#   - Port 80/443 open (Caddy needs 80 for the ACME HTTP challenge, and
-#     Cloudflare's edge terminates the public side; this is "Full" origin TLS)
+# Moving from one to the other is a profile switch plus a DNS change — the
+# database, API, scanner, volumes and .env are identical. See
+# docs/PRODUCTION_DEPLOYMENT.md.
+#
+# The frontend is not here: it is a static build on Cloudflare Pages.
+#
+#   cd /opt/medicart/infra/deployment
+#   docker compose -f docker-compose.prod.yml --env-file ../../.env --profile tunnel up -d --build
+#
+# PostgreSQL is never published to the host network; only `api` (on the
+# compose network) and `docker exec` (backups) reach it.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
 
 services:
   db:
@@ -23,25 +34,47 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: medicart
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: medicart
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
-    # Deliberately NOT published to the host network — only `api` (on the
-    # same compose network) and the backup script (run via `docker exec`)
-    # ever touch this database directly.
+    # Sized for a small host (the whole database is ~60 MB, so it lives in
+    # memory). Raise shared_buffers/effective_cache_size with the host.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - log_min_duration_statement=500
     volumes:
       - medicart_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U medicart -d medicart"]
-      interval: 3s
+      interval: 5s
       timeout: 5s
       retries: 20
+    shm_size: 256mb
+    logging: *logging
 
   api:
-    image: ${API_IMAGE:-ghcr.io/sanyam/medicart-api:latest}
+    # Built on the host by default, so it is native to whatever CPU the host
+    # has (ARM on Oracle Ampere, x86 on Hetzner) — no registry needed. CI can
+    # instead set API_IMAGE to a pushed multi-arch image and skip --build.
+    image: ${API_IMAGE:-medicart-api:local}
+    build:
+      context: ../../services/api
     container_name: medicart-api
     restart: unless-stopped
-    env_file: .env
+    env_file: ../../.env
     environment:
       DATABASE_URL: postgres://medicart:${POSTGRES_PASSWORD}@db:5432/medicart?sslmode=disable
       API_PORT: "8080"
@@ -49,8 +82,12 @@ services:
       MALWARE_SCANNER: clamd
       CLAMD_ADDRESS: clamav:3310
       MFA_REQUIRED_FOR_STAFF: "true"
-    # No ports published to the host — Caddy is the only thing that talks to
-    # this container, over the compose network, by service name.
+      STORAGE_LOCAL_DIR: /app/.localstorage
+    volumes:
+      # Product images (and, once enabled, prescription uploads). Without a
+      # volume these would be lost whenever the container is recreated.
+      - medicart_files:/app/.localstorage
+    # No ports published: the tunnel or Caddy reach it by service name.
     depends_on:
       db:
         condition: service_healthy
@@ -61,12 +98,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging: *logging
 
-  # Scans every prescription upload before it is stored. The API refuses
-  # uploads while this is unavailable (fail closed). Signatures update
-  # automatically (freshclam inside the image). Needs ~1.5 GB RAM.
+  # Scans every upload before it is stored; the API refuses uploads while it
+  # is unavailable (fail closed). The Debian image is used because it is
+  # published for both amd64 and arm64 (the Alpine image is amd64-only).
+  # Signatures update automatically (freshclam inside the image). ~1.2–1.5 GB RAM.
   clamav:
-    image: clamav/clamav:1.4.6
+    image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4.7}
     container_name: medicart-clamav
     restart: unless-stopped
     volumes:
@@ -77,27 +116,52 @@ services:
       timeout: 10s
       retries: 10
       start_period: 300s
+    logging: *logging
 
+  # ---- edge option 1: Cloudflare Tunnel (free tier / testing) -------------
+  # Outbound-only connection to Cloudflare; the public hostname
+  # (api.onetruedose.com → http://api:8080) is configured on the tunnel in the
+  # Cloudflare dashboard. The token is a secret in .env.
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    container_name: medicart-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  # ---- edge option 2: Caddy on 443 (paid VPS) -----------------------------
   caddy:
     image: caddy:2.8-alpine
     container_name: medicart-caddy
+    profiles: ["caddy"]
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Cloudflare Origin CA certificate + key (see docs/PRODUCTION_DEPLOYMENT.md).
+      - ./certs:/etc/caddy/certs:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       api:
         condition: service_healthy
+    logging: *logging
 
 volumes:
   clamav_db:
     name: medicart_clamav_db
   medicart_pgdata:
     name: medicart_pgdata
+  medicart_files:
+    name: medicart_files
   caddy_data:
     name: medicart_caddy_data
   caddy_config:

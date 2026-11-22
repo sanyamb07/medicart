@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BRAND_NAME } from "./brand";
 
 // Per-page metadata for search engines and link previews. The SPA renders
 // in the browser; Google executes JavaScript, but other crawlers and link
@@ -6,7 +7,7 @@ import { useEffect } from "react";
 // planned follow-up (docs/SEO.md).
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ?? window.location.origin;
-const BRAND = "MediCart";
+const BRAND = BRAND_NAME;
 
 function setMeta(attr: "name" | "property", key: string, content: string | null) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

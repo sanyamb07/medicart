@@ -32,6 +32,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/inventory"
 	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/markets"
+	"github.com/sanyam/medicart/services/api/internal/notifications"
 	"github.com/sanyam/medicart/services/api/internal/orders"
 	"github.com/sanyam/medicart/services/api/internal/payments"
 	"github.com/sanyam/medicart/services/api/internal/platform/logger"
@@ -114,7 +115,11 @@ func run() error {
 	crmHandlers := crm.NewHandlers(crmRepo)
 
 	enquiryRepo := enquiries.NewRepo(pool)
-	enquiryHandlers := enquiries.NewHandlers(enquiryRepo)
+	mailer := notifications.NewMailer(notifications.SMTPConfig{
+		Host: cfg.Email.SMTPHost, Port: cfg.Email.SMTPPort, Username: cfg.Email.SMTPUsername,
+		Password: cfg.Email.SMTPPassword, From: cfg.Email.From, TLS: cfg.Email.SMTPTLS,
+	}, log)
+	enquiryHandlers := enquiries.NewHandlers(enquiryRepo).WithEmailAlerts(mailer, cfg.Email.EnquiryTo, cfg.PublicSiteURL)
 
 	cartSvc := cart.NewService(pool)
 	cartHandlers := cart.NewHandlers(cartSvc, cfg.CookieDomain, cfg.CookieSecure)
@@ -186,7 +191,22 @@ func run() error {
 	router.TrustedPlatform = gin.PlatformCloudflare
 	router.Use(httpx.RequestID(), httpx.Logging(log), httpx.Recovery(),
 		httpx.SecurityHeaders(cfg.IsProduction()), httpx.CORS(cfg.CORSAllowedOrigins),
-		httpx.BodyLimit(cfg.Storage.MaxUploadBytes), auth.SessionMiddleware(authSvc, auth.CookieName))
+		httpx.BodyLimit(cfg.Storage.MaxUploadBytes), auth.SessionMiddleware(authSvc, auth.CookieName),
+		httpx.NoStoreByDefault(),
+		// Catalogue-only mode (FEATURE_ORDERING_ENABLED=false): every route
+		// that could start a sale, take a payment, accept a prescription or
+		// sign up a customer is refused here, in one place.
+		httpx.CatalogueOnly(cfg.OrderingEnabled, []string{
+			"/api/v1/cart",
+			"/api/v1/checkout",
+			"/api/v1/orders",
+			"/api/v1/me/orders",
+			"/api/v1/me/buy-again",
+			"/api/v1/me/prescriptions",
+			"/api/v1/payments",
+			"/api/v1/auth/otp",
+			"/api/v1/affiliate/apply",
+		}))
 
 	router.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
 	router.GET("/sitemap.xml", seo.Handler(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID))
@@ -215,9 +235,15 @@ func run() error {
 		authHandlers.RegisterStaffMFA(v1.Group("/staff", auth.SessionMiddleware(authSvc, auth.StaffCookieName), httpx.RequireAuth()))
 		affiliateHandlers.Register(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
 		affiliateHandlers.RegisterSessionReads(v1)
-		bizHandlers.Register(v1)
-		catalogHandlers.Register(v1)
-		enrichmentHandlers.Register(v1)
+		// Anonymous catalogue reads are identical for every visitor, so
+		// Cloudflare may serve them from its edge: browsers reuse them for a
+		// minute, the edge for five, and a stale copy is served for up to ten
+		// while it refreshes. See httpx.PublicCache.
+		publicCache := httpx.PublicCache(time.Minute, 5*time.Minute, 10*time.Minute)
+		bizHandlers.Register(v1.Group("", publicCache))
+		catalogHandlers.Register(v1.Group("", publicCache))
+		enrichmentHandlers.Register(v1.Group("", publicCache))
+		enquiryHandlers.RegisterPublic(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
 		cartHandlers.Register(v1)
 		orderHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		paymentHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
@@ -226,7 +252,7 @@ func run() error {
 		analyticsHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByIP)))
 		prescriptionHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		assistantHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
-		marketHandlers.Register(v1)
+		marketHandlers.Register(v1, publicCache)
 		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 
 		// A staff session always acts for exactly the business it belongs to
@@ -343,7 +369,7 @@ func registerFileServing(router *gin.Engine, store storage.Store) {
 	if !ok {
 		return
 	}
-	router.GET("/files/*filepath", func(c *gin.Context) {
+	serve := func(c *gin.Context) {
 		key := strings.TrimPrefix(c.Param("filepath"), "/")
 		if storage.IsPrivateKey(key) {
 			if err := local.VerifySignature(key, c.Query("expires"), c.Query("signature")); err != nil {
@@ -365,5 +391,9 @@ func registerFileServing(router *gin.Engine, store storage.Store) {
 			c.Header("Cache-Control", "public, max-age=604800, immutable")
 		}
 		io.Copy(c.Writer, rc)
-	})
+	}
+	router.GET("/files/*filepath", serve)
+	// HEAD answers with headers only (Go's server discards the body), so
+	// CDNs and link checkers can probe an image without a 404.
+	router.HEAD("/files/*filepath", serve)
 }

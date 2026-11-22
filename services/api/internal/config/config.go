@@ -48,13 +48,20 @@ type Config struct {
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
 
-	Storage      StorageConfig
-	WhatsApp     WhatsAppConfig
-	Payments     PaymentsConfig
-	AI           AIConfig
-	Commerce     CommerceConfig
-	RxSales      bool
-	DemoDataFlag bool
+	Storage  StorageConfig
+	WhatsApp WhatsAppConfig
+	Payments PaymentsConfig
+	AI       AIConfig
+	Email    EmailConfig
+	Commerce CommerceConfig
+	RxSales  bool
+	// OrderingEnabled=false puts the site in catalogue-only mode: products can
+	// be browsed and enquired about, but carts, checkout, payments, customer
+	// sign-up and prescription uploads are refused by the API
+	// (httpx.CatalogueOnly). It is the production setting until each target
+	// market's regulatory and licensing requirements are verified.
+	OrderingEnabled bool
+	DemoDataFlag    bool
 }
 
 type StorageConfig struct {
@@ -86,6 +93,19 @@ type PaymentsConfig struct {
 	RazorpayKeySecret string
 	WebhookSecret     string
 	CallbackBaseURL   string
+}
+
+// EmailConfig is the outgoing mail server for business alerts (enquiry
+// notifications). Optional: with no SMTP_HOST, alerts are off and enquiries
+// are only in the admin screen.
+type EmailConfig struct {
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	SMTPTLS      string // tls | starttls | none (none: local test servers only)
+	From         string
+	EnquiryTo    []string
 }
 
 type AIConfig struct {
@@ -159,6 +179,15 @@ func Load() (*Config, error) {
 			WebhookSecret:     str("RAZORPAY_WEBHOOK_SECRET", ""),
 			CallbackBaseURL:   str("PAYMENT_CALLBACK_BASE_URL", "http://localhost:5173"),
 		},
+		Email: EmailConfig{
+			SMTPHost:     str("SMTP_HOST", ""),
+			SMTPPort:     num("SMTP_PORT", 587),
+			SMTPUsername: str("SMTP_USERNAME", ""),
+			SMTPPassword: str("SMTP_PASSWORD", ""),
+			SMTPTLS:      str("SMTP_TLS", "starttls"),
+			From:         str("EMAIL_FROM", ""),
+			EnquiryTo:    list("ENQUIRY_NOTIFY_TO", ""),
+		},
 		AI: AIConfig{
 			Driver:            str("AI_DRIVER", "mock"),
 			Model:             str("AI_MODEL", "claude-sonnet-5"),
@@ -174,8 +203,9 @@ func Load() (*Config, error) {
 			MaxQtyPerItem:              num("MAX_QTY_PER_ITEM", 10),
 			ReservationTTL:             time.Duration(num("CART_RESERVATION_MINUTES", 30)) * time.Minute,
 		},
-		RxSales:      boolean("FEATURE_RX_SALES_ENABLED", false),
-		DemoDataFlag: boolean("FEATURE_DEMO_DATA_BANNER", true),
+		RxSales:         boolean("FEATURE_RX_SALES_ENABLED", false),
+		OrderingEnabled: boolean("FEATURE_ORDERING_ENABLED", true),
+		DemoDataFlag:    boolean("FEATURE_DEMO_DATA_BANNER", true),
 	}
 	return c, c.Validate()
 }
@@ -221,8 +251,16 @@ func (c *Config) Validate() error {
 	if !oneOf(c.WhatsApp.Driver, "link", "cloud") {
 		errs = append(errs, "WHATSAPP_DRIVER must be link or cloud")
 	}
-	if !oneOf(c.Payments.Driver, "mock", "razorpay") {
-		errs = append(errs, "PAYMENT_DRIVER must be mock or razorpay")
+	if !oneOf(c.Payments.Driver, "mock", "razorpay", "none") {
+		errs = append(errs, "PAYMENT_DRIVER must be mock, razorpay or none")
+	}
+	// "none" means no payment can ever be taken. It is only coherent when the
+	// routes that would need a payment are switched off too.
+	if c.Payments.Driver == "none" && c.OrderingEnabled {
+		errs = append(errs, "PAYMENT_DRIVER=none requires FEATURE_ORDERING_ENABLED=false")
+	}
+	if c.RxSales && !c.OrderingEnabled {
+		errs = append(errs, "FEATURE_RX_SALES_ENABLED=true contradicts FEATURE_ORDERING_ENABLED=false")
 	}
 	if !oneOf(c.AI.Driver, "mock", "anthropic") {
 		errs = append(errs, "AI_DRIVER must be mock or anthropic")
@@ -254,10 +292,23 @@ func (c *Config) Validate() error {
 			errs = append(errs, "WHATSAPP_DRIVER=cloud requires WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN")
 		}
 	}
+	if c.Email.SMTPHost != "" {
+		if c.Email.From == "" || len(c.Email.EnquiryTo) == 0 {
+			errs = append(errs, "SMTP_HOST requires EMAIL_FROM and ENQUIRY_NOTIFY_TO")
+		}
+		if !oneOf(c.Email.SMTPTLS, "tls", "starttls", "none") {
+			errs = append(errs, "SMTP_TLS must be tls, starttls or none")
+		}
+		if c.Email.SMTPPort < 1 || c.Email.SMTPPort > 65535 {
+			errs = append(errs, "SMTP_PORT must be 1-65535")
+		}
+	} else if len(c.Email.EnquiryTo) > 0 {
+		errs = append(errs, "ENQUIRY_NOTIFY_TO is set but SMTP_HOST is not (alerts would silently never send)")
+	}
 	if c.AI.Driver == "anthropic" && c.AI.AnthropicAPIKey == "" {
 		errs = append(errs, "AI_DRIVER=anthropic requires ANTHROPIC_API_KEY")
 	}
-	if c.WhatsApp.BusinessNumber == "" {
+	if c.WhatsApp.BusinessNumber == "" && c.OrderingEnabled {
 		errs = append(errs, "WHATSAPP_BUSINESS_NUMBER is required to build the order handoff link")
 	}
 
@@ -289,6 +340,9 @@ func (c *Config) Validate() error {
 				errs = append(errs, fmt.Sprintf("CORS origin %q must use https in production", o))
 			}
 		}
+		if c.Email.SMTPHost != "" && c.Email.SMTPTLS == "none" {
+			errs = append(errs, "SMTP_TLS=none is for local test servers only (credentials would cross the internet in clear text)")
+		}
 		if c.BootstrapAdminPassword != "" {
 			errs = append(errs, "BOOTSTRAP_ADMIN_PASSWORD must be removed from the environment after the first admin is created")
 		}
@@ -311,6 +365,8 @@ func (c *Config) Summary() []any {
 		"whatsapp_driver", c.WhatsApp.Driver,
 		"ai_driver", c.AI.Driver,
 		"rx_sales_enabled", c.RxSales,
+		"ordering_enabled", c.OrderingEnabled,
+		"enquiry_email_alerts", c.Email.SMTPHost != "",
 		"cors_origins", strings.Join(c.CORSAllowedOrigins, ","),
 		"razorpay_configured", c.Payments.RazorpayKeyID != "",
 		"anthropic_configured", c.AI.AnthropicAPIKey != "",

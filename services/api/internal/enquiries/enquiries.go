@@ -27,6 +27,8 @@ type Row struct {
 	ContactName       *string    `json:"contactName"`
 	ContactMobile     *string    `json:"contactMobile"`
 	ContactEmail      *string    `json:"contactEmail"`
+	Message           *string    `json:"message"`
+	CountryCode       *string    `json:"countryCode"`
 	FollowUpAt        *time.Time `json:"followUpAt"`
 	Notes             *string    `json:"notes"`
 	CreatedAt         time.Time  `json:"createdAt"`
@@ -128,17 +130,58 @@ func (r *Repo) RecordIntent(ctx context.Context, businessID, customerID, session
 	return nil
 }
 
+// PublicInput is one submission of the website enquiry form.
+type PublicInput struct {
+	Name        string
+	Email       string
+	Phone       string
+	CountryCode string
+	ProductSlug string
+	Message     string
+}
+
+// CreatePublic stores a website-form enquiry for the storefront's business.
+// A product slug is recorded only if it names a real product, so the admin
+// screen never shows a visitor-invented product name as if it were ours.
+// It returns the new enquiry's id and the resolved product name ("" if none).
+func (r *Repo) CreatePublic(ctx context.Context, businessID string, in PublicInput) (string, string, error) {
+	products := []string{}
+	if in.ProductSlug != "" {
+		var name string
+		err := r.pool.QueryRow(ctx, `SELECT name FROM products WHERE slug = $1`, in.ProductSlug).Scan(&name)
+		if err == nil {
+			products = append(products, name)
+		} else if !db.IsNoRows(err) {
+			return "", "", fmt.Errorf("look up enquiry product: %w", err)
+		}
+	}
+	var id string
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO enquiries (business_id, channel, products_discussed, intent, contact_name, contact_email, contact_mobile, message, country_code)
+		VALUES ($1, 'WEB_FORM', $2, 'website enquiry', $3, $4, NULLIF($5, ''), $6, NULLIF($7, ''))
+		RETURNING id::text`,
+		businessID, products, in.Name, in.Email, in.Phone, in.Message, in.CountryCode).Scan(&id)
+	if err != nil {
+		return "", "", fmt.Errorf("create web enquiry: %w", err)
+	}
+	productName := ""
+	if len(products) > 0 {
+		productName = products[0]
+	}
+	return id, productName, nil
+}
+
 // ---------------------------------------------------------------- business admin
 
 var rowColumns = `
 	e.id::text, e.customer_id::text, u.mobile, u.full_name, e.channel, e.products_discussed, e.search_queries,
-	e.intent, e.status, e.contact_name, e.contact_mobile, e.contact_email, e.follow_up_at, e.notes,
+	e.intent, e.status, e.contact_name, e.contact_mobile, e.contact_email, e.message, e.country_code, e.follow_up_at, e.notes,
 	e.created_at, e.updated_at`
 
 func scanRow(row interface{ Scan(...any) error }) (*Row, error) {
 	var r Row
 	if err := row.Scan(&r.ID, &r.CustomerID, &r.Mobile, &r.FullName, &r.Channel, &r.ProductsDiscussed, &r.SearchQueries,
-		&r.Intent, &r.Status, &r.ContactName, &r.ContactMobile, &r.ContactEmail, &r.FollowUpAt, &r.Notes,
+		&r.Intent, &r.Status, &r.ContactName, &r.ContactMobile, &r.ContactEmail, &r.Message, &r.CountryCode, &r.FollowUpAt, &r.Notes,
 		&r.CreatedAt, &r.UpdatedAt); err != nil {
 		return nil, err
 	}

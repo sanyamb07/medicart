@@ -1,16 +1,31 @@
 package enquiries
 
 import (
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/notifications"
 )
 
-type Handlers struct{ repo *Repo }
+type Handlers struct {
+	repo     *Repo
+	mailer   *notifications.Mailer
+	notifyTo []string
+	siteURL  string
+}
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
+
+// WithEmailAlerts makes every website enquiry also email the given
+// addresses (best-effort, after the enquiry is safely stored).
+func (h *Handlers) WithEmailAlerts(m *notifications.Mailer, to []string, siteURL string) *Handlers {
+	h.mailer, h.notifyTo, h.siteURL = m, to, strings.TrimRight(siteURL, "/")
+	return h
+}
 
 // Register mounts the business admin's "Enquiries" (AI leads) screen — the
 // caller must already require an ADMIN/ORDER_MANAGER/CUSTOMER_SUPPORT role
@@ -18,6 +33,113 @@ func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
 func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/enquiries", h.list)
 	r.PUT("/enquiries/:id", h.update)
+}
+
+// RegisterPublic mounts the website enquiry form endpoint. The caller wraps
+// it in a per-IP rate limit.
+func (h *Handlers) RegisterPublic(r gin.IRouter) {
+	r.POST("/enquiries", h.createPublic)
+}
+
+type publicReq struct {
+	Name        string `json:"name" binding:"required,min=1,max=120"`
+	Email       string `json:"email" binding:"required,email,max=254"`
+	Phone       string `json:"phone" binding:"max=20"`
+	CountryCode string `json:"countryCode" binding:"omitempty,len=2,alpha"`
+	ProductSlug string `json:"productSlug" binding:"max=200"`
+	Message     string `json:"message" binding:"required,min=5,max=2000"`
+	// Website is a honeypot: hidden from people, filled in by naive bots.
+	Website string `json:"website"`
+}
+
+func (h *Handlers) createPublic(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	var req publicReq
+	if err := httpx.Bind(c, &req); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if req.Website != "" {
+		// Pretend success so the bot learns nothing; store nothing.
+		httpx.Created(c, gin.H{"received": true})
+		return
+	}
+	in := PublicInput{
+		Name:        singleLine(req.Name),
+		Email:       strings.TrimSpace(req.Email),
+		Phone:       singleLine(req.Phone),
+		CountryCode: strings.ToUpper(req.CountryCode),
+		ProductSlug: req.ProductSlug,
+		Message:     strings.TrimSpace(stripControls(req.Message, true)),
+	}
+	if in.Name == "" {
+		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{"name": "Enter your name."}))
+		return
+	}
+	_, productName, err := h.repo.CreatePublic(c.Request.Context(), businessID, in)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	// Stored first, alerted second: a mail failure can never lose a lead.
+	if h.mailer.Enabled() && len(h.notifyTo) > 0 {
+		h.mailer.SendAsync(enquiryEmail(h.notifyTo, h.siteURL, in, productName))
+	}
+	httpx.Created(c, gin.H{"received": true})
+}
+
+// singleLine removes every control character (including CR/LF) from a
+// short field such as a name; stripControls keeps newlines/tabs for the
+// free-text message.
+func singleLine(s string) string { return strings.TrimSpace(stripControls(s, false)) }
+
+func stripControls(s string, keepNewlines bool) string {
+	return strings.Map(func(r rune) rune {
+		if keepNewlines && (r == '\n' || r == '\t') {
+			return r
+		}
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
+			if keepNewlines {
+				return -1
+			}
+			return ' '
+		}
+		return r
+	}, s)
+}
+
+func enquiryEmail(to []string, siteURL string, in PublicInput, productName string) notifications.Message {
+	subject := "New enquiry from " + in.Name
+	if productName != "" {
+		subject = "New enquiry: " + productName
+	}
+	or := func(v string) string {
+		if v == "" {
+			return "-"
+		}
+		return v
+	}
+	body := fmt.Sprintf(`A visitor sent an enquiry on the website.
+
+Name:     %s
+Email:    %s
+Phone:    %s
+Country:  %s
+Product:  %s
+
+Message:
+%s
+
+Reply to this email to answer them directly, and update the enquiry's
+status in the admin screen:
+%s/admin/enquiries
+
+(Automatic alert. The enquiry is stored whether or not this email arrives.)
+`, in.Name, in.Email, or(in.Phone), or(in.CountryCode), or(productName), in.Message, siteURL)
+	return notifications.Message{To: to, ReplyTo: in.Email, Subject: subject, Body: body}
 }
 
 func (h *Handlers) list(c *gin.Context) {

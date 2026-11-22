@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { BRAND_NAME } from "../lib/brand";
+import { CATALOGUE_ONLY } from "../lib/features";
 import { useNoIndex } from "../lib/seo";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
@@ -13,7 +15,7 @@ export default function Wishlist() {
   const wishlist = useWishlist();
   const { products, loading } = useProductsBySlug(wishlist.slugs);
   useEffect(() => {
-    document.title = "Wishlist | MediCart";
+    document.title = `Wishlist | ${BRAND_NAME}`;
   }, []);
 
   return (
@@ -29,7 +31,9 @@ export default function Wishlist() {
             <Heart size={28} />
           </span>
           <h2 className="mt-4 text-xl font-bold text-ink-900">Nothing saved yet</h2>
-          <p className="mt-2 text-ink-600">Tap the heart on any product to keep it here for later, with its current price and stock.</p>
+          <p className="mt-2 text-ink-600">{CATALOGUE_ONLY
+              ? "Tap the heart on any product to keep it here for later."
+              : "Tap the heart on any product to keep it here for later, with its current price and stock."}</p>
           <Link to="/products" className="btn btn-primary mt-6">
             Browse products
           </Link>

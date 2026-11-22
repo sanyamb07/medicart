@@ -1,6 +1,8 @@
 package integration_test
 
 import (
+	"time"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -340,7 +342,7 @@ func TestMarketListingAPIValidation(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	h := markets.NewHandlers(markets.NewRepo(pool, rec))
-	h.Register(r.Group("/public"))
+	h.Register(r.Group("/public"), httpx.PublicCache(time.Minute, 5*time.Minute, 10*time.Minute))
 	admin := r.Group("/admin", func(c *gin.Context) {
 		c.Set(httpx.CtxUserID, staffUserID)
 		c.Set(httpx.CtxUserRoles, []string{httpx.RolePlatformSuperAdmin})
@@ -398,7 +400,7 @@ func TestStorefrontAndSuggestEndpoints(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.Use(tenancy.ResolveStorefrontBusiness(bizRepo))
-	markets.NewHandlers(markets.NewRepo(pool, rec)).Register(r)
+	markets.NewHandlers(markets.NewRepo(pool, rec)).Register(r, httpx.PublicCache(time.Minute, 5*time.Minute, 10*time.Minute))
 
 	code, body := call(t, r, http.MethodGet, "/storefront", nil)
 	d, _ := body["data"].(map[string]any)

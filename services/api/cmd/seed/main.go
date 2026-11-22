@@ -21,15 +21,16 @@ import (
 
 func main() {
 	adminOnly := flag.Bool("admin-only", false, "only create the bootstrap admin user")
+	platform := flag.Bool("platform-admin", false, "with -admin-only: also make the bootstrap admin a platform admin (catalogue-wide management)")
 	flag.Parse()
 
-	if err := run(*adminOnly); err != nil {
+	if err := run(*adminOnly, *platform); err != nil {
 		fmt.Fprintln(os.Stderr, "seed: "+err.Error())
 		os.Exit(1)
 	}
 }
 
-func run(adminOnly bool) error {
+func run(adminOnly, platform bool) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -46,6 +47,15 @@ func run(adminOnly bool) error {
 		return err
 	}
 	if adminOnly {
+		if platform {
+			if _, err := pool.Exec(ctx, `
+				INSERT INTO platform_admins (user_id)
+				SELECT id FROM users WHERE email = $1
+				ON CONFLICT DO NOTHING`, cfg.BootstrapAdminEmail); err != nil {
+				return fmt.Errorf("grant platform admin: %w", err)
+			}
+			fmt.Println("platform admin granted:", cfg.BootstrapAdminEmail)
+		}
 		fmt.Println("admin user seeded")
 		return nil
 	}

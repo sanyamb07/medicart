@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Info,
   Lock,
+  MessageSquareText,
   Pill,
   ShieldAlert,
   ShoppingCart,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatPaise } from "../lib/money";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY } from "../lib/features";
 import type { MedicineInfo, Product } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
@@ -75,7 +77,11 @@ export default function ProductDetail() {
   useSeo({
     title: product ? `${seoName}${product.packSize ? ` (${product.packSize})` : ""}` : "Product",
     description: product
-      ? `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${formatPaise(product.pricePaise)}${
+      ? CATALOGUE_ONLY
+        ? `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. Product information.${
+            product.requiresPrescription ? " Prescription-only medicine." : ""
+          }`
+        : `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${formatPaise(product.pricePaise)}${
           product.discountPercent > 0 ? ` (${product.discountPercent}% off MRP)` : ""
         }.${product.requiresPrescription ? " Prescription required." : ""}`
       : undefined,
@@ -91,13 +97,15 @@ export default function ProductDetail() {
             ...(product.brandName ? { brand: { "@type": "Brand", name: product.brandName } } : {}),
             ...(product.genericName ? { description: `Contains ${product.genericName}.` } : {}),
             ...(realPhoto ? { image: [realPhoto] } : {}),
-            offers: {
+            // No Offer in catalogue-only mode: nothing is for sale, and
+            // structured data must not say otherwise.
+            ...(CATALOGUE_ONLY ? {} : { offers: {
               "@type": "Offer",
               url: absoluteUrl(`/products/${product.slug}`),
               priceCurrency: market.currency,
               price: (product.pricePaise / 10 ** market.currencyMinorUnits).toFixed(market.currencyMinorUnits),
               availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            },
+            } }),
           },
           {
             "@context": "https://schema.org",
@@ -248,6 +256,9 @@ export default function ProductDetail() {
                 ))}
             </dl>
 
+            {CATALOGUE_ONLY ? (
+              <EnquiryBox product={product} />
+            ) : (
             <div className="mt-6 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
               <Price pricePaise={product.pricePaise} mrpPaise={product.mrpPaise} discountPercent={product.discountPercent} size="lg" />
               <p className="mt-2 text-sm text-ink-500">
@@ -291,6 +302,7 @@ export default function ProductDetail() {
                 </li>
               </ul>
             </div>
+            )}
 
             {product.isDemoData && (
               <p className="mt-3 text-xs text-ink-500">This is a demonstration product listing with sample data.</p>
@@ -307,7 +319,7 @@ export default function ProductDetail() {
         <RecentlyViewed exclude={product.slug} />
       </div>
 
-      <MobileBuyBar product={product} qty={qty} name={name} />
+      {CATALOGUE_ONLY ? <MobileEnquiryBar product={product} /> : <MobileBuyBar product={product} qty={qty} name={name} />}
     </div>
   );
 }
@@ -422,6 +434,38 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
 
 // Label text arrives as plain paragraphs; " - " runs are list items and an
 // "Ingredient: …" prefix (multi-ingredient products) is shown as a heading.
+// Catalogue-only replacement for the price and buy box: no price, no cart,
+// one way to act — ask a question.
+function EnquiryBox({ product }: { product: Product }) {
+  return (
+    <div className="mt-6 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
+      {product.requiresPrescription && (
+        <div className="mb-4 flex gap-3 rounded-xl bg-rx-50 p-4 ring-1 ring-inset ring-rx-200">
+          <FileText size={20} className="mt-0.5 shrink-0 text-rx-600" aria-hidden />
+          <p className="text-sm font-semibold text-rx-800">Prescription-only medicine</p>
+        </div>
+      )}
+      <p className="text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
+      <Link
+        to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
+        className="btn btn-primary btn-lg mt-5 w-full"
+      >
+        <MessageSquareText size={18} aria-hidden /> Enquire about this product
+      </Link>
+    </div>
+  );
+}
+
+function MobileEnquiryBar({ product }: { product: Product }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
+      <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="btn btn-primary w-full">
+        <MessageSquareText size={18} aria-hidden /> Enquire about this product
+      </Link>
+    </div>
+  );
+}
+
 function Prose({ text }: { text: string }) {
   return (
     <div className="space-y-3">
@@ -577,11 +621,17 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
               <div>
                 <h2 className="font-sans font-semibold text-ink-900">Prescription requirement</h2>
                 <p className="mt-1 leading-relaxed text-ink-700">
+                  {CATALOGUE_ONLY ? (
+                    "This is a prescription-only medicine. It must only be supplied against a valid prescription by a pharmacy licensed where you live."
+                  ) : (
+                    <>
                   This is a prescription-only medicine. Orders containing it are held until a pharmacist has verified a valid prescription that
                   names this medicine.{" "}
                   <Link to="/help/prescriptions" className="font-semibold text-brand-700 hover:underline">
                     What counts as valid?
                   </Link>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -660,16 +710,19 @@ function Alternatives({ product }: { product: Product }) {
         <h2 id="alts-title" className="section-title">
           Other brands with {titleCase(salt)}
         </h2>
-        <Link
-          to={`/compare?salt=${encodeURIComponent(salt)}&from=${encodeURIComponent(product.slug)}`}
-          className="btn btn-sm btn-secondary"
-        >
-          Compare all brands
-        </Link>
+        {!CATALOGUE_ONLY && (
+          <Link
+            to={`/compare?salt=${encodeURIComponent(salt)}&from=${encodeURIComponent(product.slug)}`}
+            className="btn btn-sm btn-secondary"
+          >
+            Compare all brands
+          </Link>
+        )}
       </div>
       <p className="section-sub">
-        Same salt and form, sorted by price. Price differences are shown only where the strength matches. Ask your doctor or pharmacist
-        before switching.
+        {CATALOGUE_ONLY
+          ? "Same salt and form. Ask your doctor or pharmacist before switching."
+          : "Same salt and form, sorted by price. Price differences are shown only where the strength matches. Ask your doctor or pharmacist before switching."}
       </p>
       <ul className="mt-5 divide-y divide-ink-200 overflow-hidden rounded-2xl border border-ink-200/80 bg-white">
         <li className="flex items-center gap-4 bg-brand-50/60 p-4">
@@ -702,12 +755,14 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
         </span>
         <span className="block truncate text-sm text-ink-500">{[p.brandName, p.strength && titleCase(p.strength), p.dosageForm && titleCase(p.dosageForm), p.packSize].filter(Boolean).join(" · ")}</span>
       </span>
+      {!CATALOGUE_ONLY && (
       <span className="shrink-0 text-right">
         <span className="block font-bold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>
         {!current && diff > 0 && <span className="block text-xs font-semibold text-save-700">{diff}% lower price</span>}
         {!current && diff < 0 && <span className="block text-xs text-ink-500">{Math.abs(diff)}% higher</span>}
         {!current && !comparable && <span className="block text-xs text-ink-500">Different strength</span>}
       </span>
+      )}
     </>
   );
 }

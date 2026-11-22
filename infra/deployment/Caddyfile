@@ -1,25 +1,41 @@
-# Caddy automatically obtains and renews a Let's Encrypt certificate for this
-# domain — no manual cert management. This gives the VPS a real origin
-# certificate, so Cloudflare can run in "Full (strict)" SSL mode (the
-# public-facing hop AND the Cloudflare-to-origin hop are both genuinely
-# encrypted), rather than "Flexible" mode (which leaves that second hop
-# plaintext — don't use Flexible for anything handling prescriptions).
+# Paid-VPS edge (compose profile "caddy"). The free-tier deployment uses a
+# Cloudflare Tunnel instead and does not run Caddy at all.
 #
-# Prerequisite: DNS A/AAAA record for api.onetruedose.com pointing at this
-# VPS, proxied through Cloudflare (orange-clouded) so Caddy's ACME HTTP
-# challenge is reachable on port 80.
+# TLS: a Cloudflare Origin CA certificate (free, 15-year validity, no renewal
+# job) in ./certs. Cloudflare's SSL mode is "Full (strict)", so both hops are
+# encrypted and verified. Let's Encrypt's HTTP challenge is not used: the
+# firewall only admits Cloudflare's IP ranges, so the CA could not reach us.
+#
+# Prerequisite: DNS record api.onetruedose.com → this VPS, proxied (orange).
+{
+	# No ACME: the certificate is supplied explicitly below.
+	auto_https disable_redirects
+}
 
 api.onetruedose.com {
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+
+	# Prescription uploads are capped by the API (MAX_UPLOAD_BYTES, 10 MB);
+	# refuse anything larger before it reaches it.
+	request_body {
+		max_size 12MB
+	}
+
+	encode zstd gzip
+
+	# The API sets its own security headers (CSP, nosniff, frame-deny, HSTS
+	# in production) and Cache-Control; Caddy passes them through untouched.
+	# Caddy forwards CF-Connecting-IP unchanged; the API trusts it
+	# (gin.PlatformCloudflare) for the real client IP.
 	reverse_proxy api:8080
-
-	encode gzip
-
-	# Caddy passes CF-Connecting-IP through unchanged — it doesn't need to set
-	# or rewrite anything here. The API reads that header directly
-	# (gin.PlatformCloudflare in cmd/api/main.go) for the real client IP.
 
 	log {
 		output stdout
 		format json
 	}
+}
+
+# Anything else that reaches port 80 is redirected to HTTPS.
+http:// {
+	redir https://{host}{uri} permanent
 }

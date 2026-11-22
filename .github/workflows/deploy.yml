@@ -52,9 +52,14 @@ jobs:
         id: meta
         run: echo "image=ghcr.io/${{ github.repository_owner }}/medicart-api:${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
 
+      # Multi-arch: the free-tier host is ARM (Oracle Ampere), a paid VPS is x86.
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
       - uses: docker/build-push-action@v6
         with:
           context: services/api
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}
@@ -74,20 +79,13 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - name: Build (API base URL baked in at build time)
-        working-directory: apps/web
+      # Same script as a manual deploy: catalogue-only build, localhost guard,
+      # security headers (_headers), then `wrangler pages deploy`.
+      - name: Build and deploy to Cloudflare Pages
         env:
-          VITE_API_BASE_URL: https://api.onetruedose.com
-        run: |
-          npm ci
-          npm run build
-
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=onetruedose
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: infra/scripts/deploy-frontend.sh
 
   deploy-api:
     name: Deploy API to VPS
@@ -105,9 +103,9 @@ jobs:
             cd /opt/medicart
             echo "${{ needs.build-and-push-api.outputs.image }}" > .last-deployed-image
             export API_IMAGE="${{ needs.build-and-push-api.outputs.image }}"
-            docker compose -f infra/deployment/docker-compose.prod.yml pull api
-            docker compose -f infra/deployment/docker-compose.prod.yml up -d api
-            sleep 5
+            docker compose -f infra/deployment/docker-compose.prod.yml --env-file .env pull api
+            docker compose -f infra/deployment/docker-compose.prod.yml --env-file .env up -d --no-build api
+            for i in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' medicart-api)" = healthy ] && break; sleep 5; done
             curl -fsS https://api.onetruedose.com/healthz
 
       # If the health check above fails, the job fails — nothing marks this

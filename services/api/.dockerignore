@@ -1,0 +1,8 @@
+# Keep the build context small and free of local data/secrets.
+.localstorage
+bin
+coverage.out
+*.test
+test
+.env
+.env.*

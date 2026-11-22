@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { FileUp, Home, LayoutGrid, ShoppingCart, User } from "lucide-react";
+import { FileUp, Heart, Home, LayoutGrid, MessageSquareText, ShoppingCart, User } from "lucide-react";
+import { CATALOGUE_ONLY } from "../lib/features";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
 import { useMarket } from "../hooks/useMarket";
@@ -16,13 +17,21 @@ export default function MobileNav() {
   if (PAGES_WITH_ACTION_BAR.some((r) => r.test(pathname))) return null;
   const count = cart?.itemCount ?? 0;
 
-  const items = [
+  const items: { to: string; label: string; icon: typeof Home; end?: boolean; badge?: number }[] = CATALOGUE_ONLY
+    ? [
+        { to: "/", label: t("nav.home"), icon: Home, end: true },
+        { to: "/categories", label: t("nav.categories"), icon: LayoutGrid },
+        { to: "/products", label: "Products", icon: LayoutGrid },
+        { to: "/wishlist", label: "Saved", icon: Heart },
+        { to: "/enquiry", label: "Enquire", icon: MessageSquareText },
+      ]
+    : [
     { to: "/", label: t("nav.home"), icon: Home, end: true },
     { to: "/categories", label: t("nav.categories"), icon: LayoutGrid },
     { to: "/upload-prescription", label: t("nav.uploadRx"), icon: FileUp },
     { to: user ? "/account" : "/login", label: user ? t("nav.account") : t("nav.signIn"), icon: User },
     { to: "/cart", label: t("nav.cart"), icon: ShoppingCart, badge: count },
-  ];
+      ];
 
   return (
     <nav

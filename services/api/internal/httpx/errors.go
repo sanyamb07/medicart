@@ -73,6 +73,8 @@ var (
 	// Domain-specific codes the UI handles explicitly.
 	ErrOutOfStock = newErr(http.StatusConflict, "out_of_stock",
 		"One or more items are no longer available in the quantity requested.")
+	ErrOrderingDisabled = newErr(http.StatusForbidden, "ordering_disabled",
+		"Online ordering is not available. Please use the enquiry form and our team will get back to you.")
 	ErrPrescriptionRequired = newErr(http.StatusUnprocessableEntity, "prescription_required",
 		"This order contains prescription-only medicines and needs a valid prescription.")
 	ErrRxSalesDisabled = newErr(http.StatusForbidden, "rx_sales_disabled",

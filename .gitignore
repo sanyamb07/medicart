@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # go
 services/api/bin/
@@ -35,3 +36,6 @@ data/enrichment/*.dump.sha256
 
 # runtime logs (may contain customer phone numbers / OTP traces)
 data/enrichment/logs/api.log
+
+# production seed built by infra/scripts/prepare-production-data.sh
+prod-seed/

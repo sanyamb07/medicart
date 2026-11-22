@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { CATALOGUE_ONLY } from "./lib/features";
 import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
 import Header from "./components/Header";
@@ -11,9 +12,12 @@ import MobileNav from "./components/MobileNav";
 import Home from "./pages/Home";
 import ProductListing from "./pages/ProductListing";
 import ProductDetail from "./pages/ProductDetail";
-import Compare from "./pages/Compare";
-import Privacy from "./pages/Privacy";
-import Cart from "./pages/Cart";
+// Pages outside the main browse path are split into their own chunks so the
+// first visit downloads only what the home, listing and product pages need.
+const Compare = lazy(() => import("./pages/Compare"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Enquiry = lazy(() => import("./pages/Enquiry"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
 const OrderTracking = lazy(() => import("./pages/OrderTracking"));
@@ -82,6 +86,10 @@ export default function App() {
     );
   }
 
+  if (isAffiliate && CATALOGUE_ONLY) {
+    return <Navigate to="/" replace />;
+  }
+
   if (isAffiliate) {
     return (
       <Suspense fallback={<RouteFallback />}>
@@ -106,6 +114,20 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
+          <Route path="/enquiry" element={<Enquiry />} />
+          {CATALOGUE_ONLY ? (
+            <>
+              {/* Catalogue-only: shopping and customer-account pages lead to the enquiry form. */}
+              {["/compare", "/cart", "/checkout", "/orders/:reference/confirmation", "/track", "/login", "/account",
+                "/businesses", "/upload-prescription", "/help/:topic", "/pay/mock/:providerOrderId"].map((path) => (
+                <Route key={path} path={path} element={<Navigate to="/enquiry" replace />} />
+              ))}
+              <Route path="/wishlist" element={<Wishlist />} />
+              <Route path="/categories" element={<Categories />} />
+              <Route path="/privacy" element={<Privacy />} />
+            </>
+          ) : (
+            <>
           <Route path="/compare" element={<Compare />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
@@ -120,6 +142,8 @@ export default function App() {
           <Route path="/help/:topic" element={<Help />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/pay/mock/:providerOrderId" element={<MockCheckout />} />
+            </>
+          )}
 
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/orders" element={<AdminOrders />} />
@@ -135,7 +159,7 @@ export default function App() {
       </Suspense>
       </main>
       {!isFocused && <Footer />}
-      {!isAdmin && !isFocused && (
+      {!isAdmin && !isFocused && !CATALOGUE_ONLY && (
         <div className={chatOnPhones ? undefined : "hidden md:block"}>
           <AIChatWidget />
         </div>

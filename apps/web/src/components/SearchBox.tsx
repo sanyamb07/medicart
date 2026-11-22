@@ -5,6 +5,7 @@ import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Search, Trending
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { formatPaise } from "../lib/money";
+import { CATALOGUE_ONLY } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -385,7 +386,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
             </span>
           </span>
           <span className="shrink-0 text-right">
-            <span className="block text-sm font-semibold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>
+            {!CATALOGUE_ONLY && <span className="block text-sm font-semibold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>}
             {p.requiresPrescription ? (
               <span className="block text-xs font-medium text-rx-700">Rx required</span>
             ) : p.discountPercent > 0 ? (

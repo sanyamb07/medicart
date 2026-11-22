@@ -26,6 +26,8 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { formatPaise } from "../lib/money";
+import { CATALOGUE_ONLY } from "../lib/features";
+import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
   return useQuery({
@@ -38,16 +40,21 @@ function useProducts(key: string, qs: string, enabled = true) {
 
 export default function Home() {
   useSeo({
-    title: "MediCart — Medicines & Health Products Delivered (Demo)",
-    description:
-      "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
+    title: CATALOGUE_ONLY
+      ? `${BRAND_NAME} — Medicine Information Catalogue`
+      : BRAND_NAME === "MediCart"
+        ? "MediCart — Medicines & Health Products Delivered (Demo)"
+        : `${BRAND_NAME} — Medicines & Health Products`,
+    description: CATALOGUE_ONLY
+      ? "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
+      : "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
     path: "/",
     jsonLd: [
-      { "@context": "https://schema.org", "@type": "Organization", name: "MediCart", url: absoluteUrl("/") },
+      { "@context": "https://schema.org", "@type": "Organization", name: BRAND_NAME, url: absoluteUrl("/") },
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        name: "MediCart",
+        name: BRAND_NAME,
         url: absoluteUrl("/"),
         potentialAction: {
           "@type": "SearchAction",
@@ -147,7 +154,7 @@ export default function Home() {
         <ProductRail
           id="pain"
           title="Pain & fever relief"
-          subtitle="Compare brands by salt, strength and price"
+          subtitle={CATALOGUE_ONLY ? "Compare brands by salt and strength" : "Compare brands by salt, strength and price"}
           seeAllTo="/products?category=pain-relief"
           products={pain.data?.data}
           loading={pain.isLoading}
@@ -162,7 +169,7 @@ export default function Home() {
           loading={diabetes.isLoading}
         />
 
-        <PrescriptionBand />
+        {!CATALOGUE_ONLY && <PrescriptionBand />}
 
         <ProductRail
           id="skin"
@@ -195,9 +202,10 @@ export default function Home() {
 
         <SeasonalCollection />
 
-        <HealthGuides />
+        {/* The guides open help articles, which describe ordering; hidden while ordering is off. */}
+        {!CATALOGUE_ONLY && <HealthGuides />}
 
-        <FAQ />
+        {CATALOGUE_ONLY ? <CatalogueFAQ /> : <FAQ />}
       </div>
     </div>
   );
@@ -232,15 +240,25 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
-            Online pharmacy &amp; health store
+            {CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
-            Genuine medicines.
-            <span className="block text-brand-700">Honest prices.</span>
+            {CATALOGUE_ONLY ? (
+              <>
+                Know your medicine.
+                <span className="block text-brand-700">Brand by brand.</span>
+              </>
+            ) : (
+              <>
+                Genuine medicines.
+                <span className="block text-brand-700">Honest prices.</span>
+              </>
+            )}
           </h1>
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-ink-600 sm:block">
-            Search by brand or salt, compare every brand with the same composition, and see MRP next to our price.
-            Prescription items are checked by a pharmacist before they ship.
+            {CATALOGUE_ONLY
+              ? "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
+              : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
 
           <div className="mt-5 max-w-2xl sm:mt-7">
@@ -264,6 +282,7 @@ function Hero() {
           </div>
 
           {/* Phones: the prescription path as one tappable row, above the fold. */}
+          {!CATALOGUE_ONLY && (
           <Link
             to="/upload-prescription"
             className="mt-5 flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3.5 lg:hidden"
@@ -277,12 +296,24 @@ function Hero() {
             </span>
             <ChevronRight size={18} className="shrink-0 text-brand-700" />
           </Link>
+          )}
 
           <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-ink-700 sm:mt-8 sm:grid-cols-4 sm:text-sm">
+            {CATALOGUE_ONLY ? (
+              <>
+                <HeroPoint icon={FlaskConical}>Search by salt</HeroPoint>
+                <HeroPoint icon={ClipboardCheck}>Pack details shown</HeroPoint>
+                <HeroPoint icon={MessageCircle}>Ask us anything</HeroPoint>
+                <HeroPoint icon={Lock}>Private &amp; secure</HeroPoint>
+              </>
+            ) : (
+              <>
             <HeroPoint icon={ClipboardCheck}>Pharmacist-checked Rx</HeroPoint>
             <HeroPoint icon={BadgeIndianRupee}>Price vs MRP shown</HeroPoint>
             <HeroPoint icon={Truck}>{eta ? `${area?.city || pin}: ${eta}` : "Delivery time by PIN"}</HeroPoint>
             <HeroPoint icon={Lock}>Private &amp; secure</HeroPoint>
+              </>
+            )}
           </ul>
         </div>
 
@@ -335,7 +366,7 @@ function PackShowcase() {
                   </span>
                   <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
                     <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
-                    <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>
+                    {!CATALOGUE_ONLY && <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>}
                   </span>
                 </Link>
               </li>
@@ -343,6 +374,7 @@ function PackShowcase() {
           </ul>
         </>
       )}
+      {!CATALOGUE_ONLY && (
       <Link
         to="/upload-prescription"
         className={`flex items-center gap-3 rounded-2xl bg-brand-900 p-3.5 text-white transition-colors hover:bg-brand-800 ${
@@ -358,6 +390,7 @@ function PackShowcase() {
         </span>
         <ChevronRight size={18} className="shrink-0 text-brand-200" />
       </Link>
+      )}
     </div>
   );
 }
@@ -531,6 +564,40 @@ function HealthGuides() {
 }
 
 // ---------------------------------------------------------------- FAQ
+
+function CatalogueFAQ() {
+  const faqs = [
+    ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
+    ["Are these products approved in my country?", "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
+    ["How do I compare brands of the same medicine?", "Search by the salt name (for example \"atorvastatin\"), or open any product to see other brands with the same composition."],
+    ["How can I ask a question?", "Use the enquiry form. Tell us which product you are asking about and our team will reply by email."],
+  ];
+  return (
+    <section aria-labelledby="faq-title" className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+      <div>
+        <h2 id="faq-title" className="section-title">
+          Questions, answered
+        </h2>
+        <Link to="/enquiry" className="btn btn-secondary mt-5">
+          Make an enquiry
+        </Link>
+      </div>
+      <div className="divide-y divide-ink-200 rounded-2xl border border-ink-200/80 bg-white">
+        {faqs.map(([q, a]) => (
+          <details key={q} className="group px-5 py-1 sm:px-6">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
+              {q}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink-100 text-ink-500 transition-transform group-open:rotate-45" aria-hidden>
+                +
+              </span>
+            </summary>
+            <p className="-mt-1 pb-4 leading-relaxed text-ink-600">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function FAQ() {
   const faqs = [

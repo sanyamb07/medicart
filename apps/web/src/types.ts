@@ -271,6 +271,8 @@ export interface Enquiry {
   contactName: string | null;
   contactMobile: string | null;
   contactEmail: string | null;
+  message: string | null;
+  countryCode: string | null;
   followUpAt: string | null;
   notes: string | null;
   createdAt: string;

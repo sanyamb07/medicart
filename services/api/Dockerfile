@@ -11,13 +11,17 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+# The API, plus the seed tool used once to create the first staff account
+# (infra/scripts/create-admin.sh). GOOS only: the target CPU is whatever the
+# build host is, so the same Dockerfile builds natively on x86 and ARM.
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api && \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates && \
     adduser -D -H -u 10001 medicart
 WORKDIR /app
-COPY --from=build /out/api /app/api
+COPY --from=build /out/api /out/seed /app/
 RUN mkdir -p /app/.localstorage && chown -R medicart /app
 
 USER medicart

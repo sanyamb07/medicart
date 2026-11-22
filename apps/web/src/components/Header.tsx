@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, Package, ShoppingCart, User } from "lucide-react";
+import { FileUp, Heart, MessageSquareText, Package, ShoppingCart, User } from "lucide-react";
+import { CATALOGUE_ONLY } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { useAuth } from "../hooks/useAuth";
@@ -100,9 +101,11 @@ export default function Header() {
 
           {!focused && (
             <>
-              <div className="hidden lg:block shrink-0">
-                <PinSelector />
-              </div>
+              {!CATALOGUE_ONLY && (
+                <div className="hidden lg:block shrink-0">
+                  <PinSelector />
+                </div>
+              )}
 
               {isDesktop && (
                 <div
@@ -117,6 +120,12 @@ export default function Header() {
               )}
 
               <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
+                {CATALOGUE_ONLY ? (
+                  <Link to="/enquiry" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1">
+                    <MessageSquareText size={16} aria-hidden /> Enquire
+                  </Link>
+                ) : (
+                  <>
                 <Link
                   to="/upload-prescription"
                   className="hidden xl:inline-flex btn btn-sm btn-soft mr-1"
@@ -135,12 +144,15 @@ export default function Header() {
                   <span className="hidden lg:inline max-w-[7rem] truncate">{user ? firstName ?? t("nav.account") : t("nav.signIn")}</span>
                   <span className="sr-only lg:hidden">{user ? "Your account" : "Sign in"}</span>
                 </Link>
+                  </>
+                )}
                 <Link to="/wishlist" className="icon-btn relative" aria-label={`Wishlist, ${wishlist.slugs.length} items`}>
                   <Heart size={20} aria-hidden />
                   {wishlist.slugs.length > 0 && (
                     <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-white" aria-hidden />
                   )}
                 </Link>
+                {!CATALOGUE_ONLY && (
                 <Link
                   to="/cart"
                   className="relative inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-ink-800 hover:bg-ink-100 sm:bg-ink-900 sm:px-3.5 sm:text-white sm:hover:bg-ink-800"
@@ -159,6 +171,7 @@ export default function Header() {
                     </span>
                   )}
                 </Link>
+                )}
               </nav>
             </>
           )}
@@ -180,16 +193,18 @@ export default function Header() {
               <div className="pb-3">
                 <SearchBox />
                 {/* Collapses once the page scrolls so the sticky header stays slim. */}
-                {!scrolled && (
+                {!scrolled && !CATALOGUE_ONLY && (
                   <div className="mt-2.5">
                     <PinSelector compact />
                   </div>
                 )}
               </div>
             )}
-            <div className="hidden md:flex lg:hidden pb-2.5">
-              <PinSelector compact />
-            </div>
+            {!CATALOGUE_ONLY && (
+              <div className="hidden md:flex lg:hidden pb-2.5">
+                <PinSelector compact />
+              </div>
+            )}
 
             <nav aria-label="Shop by category" className="hidden md:block -mb-px">
               <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto">

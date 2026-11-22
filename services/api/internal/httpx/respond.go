@@ -36,13 +36,17 @@ func NewMeta(page, pageSize, total int) *Meta {
 }
 
 // OK writes 200 with the payload wrapped in an envelope.
-func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, Envelope{Data: data}) }
+func OK(c *gin.Context, data any) {
+	applyPublicCache(c)
+	c.JSON(http.StatusOK, Envelope{Data: data})
+}
 
 // Created writes 201.
 func Created(c *gin.Context, data any) { c.JSON(http.StatusCreated, Envelope{Data: data}) }
 
 // List writes 200 with pagination metadata.
 func List(c *gin.Context, data any, m *Meta) {
+	applyPublicCache(c)
 	c.JSON(http.StatusOK, Envelope{Data: data, Meta: m})
 }
 

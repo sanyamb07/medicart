@@ -9,15 +9,19 @@ import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 
+import { CATALOGUE_ONLY } from "../lib/features";
+
 const PAGE_SIZE = 24;
 
-const SORTS = [
+const ALL_SORTS = [
   ["relevance", "Relevance"],
   ["price_asc", "Price: low to high"],
   ["price_desc", "Price: high to low"],
   ["name_asc", "Name: A to Z"],
   ["newest", "Newest"],
 ] as const;
+// No prices are shown in catalogue-only mode, so sorting by them would look arbitrary.
+const SORTS = CATALOGUE_ONLY ? ALL_SORTS.filter(([v]) => !v.startsWith("price_")) : ALL_SORTS;
 
 const PRICE_BANDS = [
   { label: "Under ₹100", min: "", max: "100" },
@@ -187,12 +191,18 @@ export default function ProductListing() {
           </span>
           <p className="flex-1 text-sm text-ink-700">
             <strong className="text-ink-900">{saltMatch.n} brands contain {titleCase(saltMatch.salt)}.</strong>
-            <span className="hidden sm:inline"> Same salt can mean very different prices. Check strength and form match your prescription before switching.</span>
+            <span className="hidden sm:inline">
+              {CATALOGUE_ONLY
+                ? " Check strength and form with your doctor or pharmacist."
+                : " Same salt can mean very different prices. Check strength and form match your prescription before switching."}
+            </span>
           </p>
-          <Link to={`/compare?salt=${encodeURIComponent(saltMatch.salt)}`} className="btn btn-sm btn-secondary shrink-0">
-            Compare brands
-          </Link>
-          {sort !== "price_asc" && (
+          {!CATALOGUE_ONLY && (
+            <Link to={`/compare?salt=${encodeURIComponent(saltMatch.salt)}`} className="btn btn-sm btn-secondary shrink-0">
+              Compare brands
+            </Link>
+          )}
+          {!CATALOGUE_ONLY && sort !== "price_asc" && (
             <button onClick={() => update({ sort: "price_asc" })} className="btn btn-sm btn-primary shrink-0">
               <span className="sm:hidden">Cheapest first</span>
               <span className="hidden sm:inline">Show lowest price first</span>
@@ -361,12 +371,14 @@ function Filters({
         <Radio name="rx" checked={rx === "rx"} onChange={() => update({ rx: "rx" })} label="Prescription only (Rx)" />
       </FilterGroup>
 
+      {!CATALOGUE_ONLY && (
       <FilterGroup title="Price">
         <Radio name="price" checked={!min && !max} onChange={() => update({ min: "", max: "" })} label="Any price" />
         {PRICE_BANDS.map((b) => (
           <Radio key={b.label} name="price" checked={min === b.min && max === b.max} onChange={() => update({ min: b.min, max: b.max })} label={b.label} />
         ))}
       </FilterGroup>
+      )}
 
       {brands.length > 0 && (
         <FilterGroup title="Brand">

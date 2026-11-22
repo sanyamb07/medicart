@@ -79,10 +79,13 @@ export default function AdminEnquiries() {
                   <tr className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <span className="block font-medium text-slate-800">{row.fullName ?? row.contactName ?? "Unnamed"}</span>
-                      <span className="block text-xs text-slate-400">{row.mobile ?? row.contactMobile ?? "—"}</span>
+                      <span className="block text-xs text-slate-400">
+                        {[row.contactEmail, row.mobile ?? row.contactMobile, row.countryCode].filter(Boolean).join(" · ") || "—"}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {row.productsDiscussed.length > 0 ? row.productsDiscussed.join(", ") : "—"}
+                      {row.message && <span className="mt-1 block whitespace-pre-line text-slate-700">{row.message}</span>}
                       {row.status === "NEW" && (
                         <span className="ml-2 inline-flex items-center gap-1 text-amber-600">
                           <AlertTriangle size={11} /> Needs follow-up

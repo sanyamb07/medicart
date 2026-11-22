@@ -32,8 +32,18 @@ export class ApiError extends Error {
   }
 }
 
+// A non-default storefront's reads also carry its slug in the URL (`b=`).
+// Public catalogue responses are cached at the CDN edge, keyed by URL only;
+// without this, one storefront's catalogue could be served to another. The
+// API marks such a response cacheable only when `b` matches the header.
+function withStorefrontKey(path: string, method: string): string {
+  if (!currentBusinessSlug || method !== "GET") return path;
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}b=${encodeURIComponent(currentBusinessSlug)}`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${BASE_URL}${withStorefrontKey(path, init?.method ?? "GET")}`, {
     ...init,
     credentials: "include",
     headers: {

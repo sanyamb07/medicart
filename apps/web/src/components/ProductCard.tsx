@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { FileText, Plus, Truck } from "lucide-react";
+import { FileText, MessageSquareText, Plus, Truck } from "lucide-react";
+import { CATALOGUE_ONLY } from "../lib/features";
 import type { Product } from "../types";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
@@ -77,6 +78,17 @@ export default function ProductCard({ product, eager = false }: { product: Produ
           )}
         </p>
 
+        {CATALOGUE_ONLY ? (
+          <div className="relative z-10 mt-auto pt-3">
+            <Link
+              to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
+              className="btn btn-sm w-full bg-brand-50 text-brand-800 hover:bg-brand-600 hover:text-white"
+              aria-label={`Enquire about ${name}`}
+            >
+              <MessageSquareText size={15} aria-hidden /> Enquire
+            </Link>
+          </div>
+        ) : (
         <div className="mt-auto pt-3">
           {/* Fixed two-line price block so every card in a row lines up. */}
           <div className="flex items-center gap-2 whitespace-nowrap tabular">
@@ -132,6 +144,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
             )}
           </div>
         </div>
+        )}
       </div>
     </article>
   );

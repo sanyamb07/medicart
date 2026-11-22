@@ -13,11 +13,14 @@ type Handlers struct{ repo *Repo }
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
 
-// Register mounts the public market list (country selector data).
-func (h *Handlers) Register(r gin.IRouter) {
-	r.GET("/markets", h.listLive)
+// Register mounts the public market list (country selector data). The list
+// and the storefront payload are the same for every visitor and take the
+// shared-cache middleware; /markets/suggest reads the visitor's country and
+// language, so it must never be cached and does not.
+func (h *Handlers) Register(r gin.IRouter, publicCache gin.HandlerFunc) {
+	r.GET("/markets", publicCache, h.listLive)
 	r.GET("/markets/suggest", h.suggest)
-	r.GET("/storefront", h.storefront)
+	r.GET("/storefront", publicCache, h.storefront)
 }
 
 // RegisterPlatformAdmin mounts market and eligibility management; the group

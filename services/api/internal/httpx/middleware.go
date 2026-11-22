@@ -86,8 +86,25 @@ func CORS(allowed []string) gin.HandlerFunc {
 	for _, o := range allowed {
 		set[strings.TrimRight(strings.TrimSpace(o), "/")] = true
 	}
+	// With exactly one allowed origin (production: the canonical site), the
+	// CORS headers are emitted on every response, whatever Origin the request
+	// carried. Public catalogue responses are cached at Cloudflare's edge, and
+	// the cached copy must carry them for every later visitor: if the first
+	// request to reach an edge had no Origin (a crawler, curl) or a foreign
+	// one, a response without these headers would otherwise be cached and
+	// break the site for real browsers. A foreign origin is still blocked —
+	// the browser compares this value with its own origin.
+	single := ""
+	if len(set) == 1 {
+		for o := range set {
+			single = o
+		}
+	}
 	return func(c *gin.Context) {
 		origin := strings.TrimRight(c.GetHeader("Origin"), "/")
+		if single != "" {
+			origin = single
+		}
 		if origin != "" && set[origin] {
 			h := c.Writer.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
