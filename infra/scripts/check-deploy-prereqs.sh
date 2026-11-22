@@ -103,6 +103,15 @@ else
   exp="$(printf '%s' "$r" | body_of | json 'print((d.get("result") or {}).get("expires_on") or "no expiry")')"
   why="$(printf '%s' "$r" | body_of | json 'print("; ".join(e.get("message","") for e in (d.get("errors") or []))[:120])')"
   if [ "$st" = active ]; then OK "token is active (expires: $exp)"; CF_OK=1; else FAIL "token not valid (status: ${st:-unknown}${why:+; $why})"; fi
+  if [ $CF_OK = 1 ]; then
+    # /user/tokens/verify ignores the token's IP filter; real endpoints do not.
+    probe="$(cf "/zones?per_page=1")"; pc="$(printf '%s' "$probe" | code_of)"
+    perr="$(printf '%s' "$probe" | body_of | json 'print(";".join(str(e.get("code"))+" "+e.get("message","") for e in (d.get("errors") or [])))')"
+    case "$perr" in
+      *10502*) FAIL "Cloudflare is rate-limiting this token after repeated auth failures: wait ~10 min"; CF_OK=0 ;;
+      *"Invalid access token"*) FAIL "token verifies but is refused for real requests: almost always its Client IP Address Filtering (remove it, or add every IP this machine uses)"; CF_OK=0 ;;
+    esac
+  fi
 fi
 if [ $CF_OK = 1 ]; then
   r="$(cf "/zones?per_page=50")"
@@ -148,8 +157,9 @@ print(len(rs),'|',', '.join(miss))")"
     else FAIL "Cloudflare Tunnel not accessible (HTTP $c) — needs Account › Cloudflare Tunnel › Edit"; fi
     c="$(cf "$A/pages/projects/$PAGES_PROJECT" | code_of)"
     case "$c" in 200) OK "Pages project '$PAGES_PROJECT' exists" ;; 404) OK "Pages access works (project created on first deploy)" ;; *) FAIL "Pages not accessible (HTTP $c) — needs Account › Cloudflare Pages › Edit" ;; esac
-    c="$(cf "$A/r2/buckets" | code_of)"; [ "$c" = 403 ] && OK "least privilege: token cannot manage R2" || WARN "token can manage R2 (HTTP $c) — not needed; remove Workers R2 Storage"
-    c="$(cf "$A/workers/scripts" | code_of)"; [ "$c" = 403 ] && OK "least privilege: token cannot manage Workers" || WARN "token can access Workers (HTTP $c) — not needed"
+    # 401/403 = refused = what least privilege wants; only 200 means the token has the right.
+    c="$(cf "$A/r2/buckets" | code_of)"; case "$c" in 401|403) OK "least privilege: token cannot manage R2" ;; 200) WARN "token can manage R2: not needed, remove Workers R2 Storage" ;; *) WARN "R2 probe answered HTTP $c" ;; esac
+    c="$(cf "$A/workers/scripts" | code_of)"; case "$c" in 401|403) OK "least privilege: token cannot manage Workers" ;; 200) WARN "token can access Workers: not needed" ;; *) WARN "Workers probe answered HTTP $c" ;; esac
   fi
 fi
 
