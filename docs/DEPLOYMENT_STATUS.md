@@ -21,10 +21,12 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | TLS | Cloudflare edge certificate | Done | Let's Encrypt (via Cloudflare), `onetruedose.com` + `*.onetruedose.com`, valid until 20 Feb 2027 (auto-renewed); HTTPS 200, verified |
 | TLS | HTTP → HTTPS redirect | Pending | HTTP answers 200; "Always Use HTTPS" to be enabled with the Cloudflare token |
 | Site | Current content | Info | Hostinger's parked page (served through Cloudflare) until the frontend is deployed |
-| Hosting | Hostinger VPS? | Unknown | needs the read-only Hostinger API token (or browser access) |
+| Hosting | Hostinger inventory | Done | Hostinger API (read-only), 22 Nov: Premium Web Hosting (shared, in trial to 16 Nov 2027), Reach 100 (trial), Starter Business Email (active), .COM and .IN domains. **No VPS** |
+| Hosting | **Decision: Oracle Cloud Always Free** | Decided | Shared hosting cannot run Docker/PostgreSQL/ClamAV. A Hostinger VPS would be a new purchase (≈ ₹16,964 for 24 months, KVM 1); Oracle A1 1 OCPU / 4 GB is ₹0 and fits the measured ~1.1 GB stack |
 | Cloudflare | **API token exposed** | **Action needed** | 22 Nov: the `OneTrueDose-Deployment` token was pasted into the chat. Verified still **active** and with **no expiry**. It must be rolled; it is not used by any tooling |
 | Cloudflare | Configuration as code | Ready | `infra/scripts/configure-cloudflare.py` + `fix-email-dns.sh`, both tested against a mock API |
-| Cloudflare | API token (stored), R2, Pages, Tunnel, cache rules | Not started | no token saved in `deploy.env` yet; one valid token unblocks all Cloudflare steps |
+| Cloudflare | API token (stored) | **Blocked** | New token stored (active, expires 6 Dec 2026), but every real request is refused with "Invalid access token" over IPv4 and IPv6. That is the signature of its Client IP Address Filtering. Repeated failures then triggered Cloudflare's auth rate limit (10502); paused |
+| Cloudflare | R2, Pages, Tunnel, cache rules | Not started | waiting for a usable token |
 | Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
 | Backups | GPG key | Not generated | generate locally with a passphrase |
 | Server | Provisioned | Not started | depends on the hosting decision |
@@ -50,6 +52,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 - 22 Nov: re-verified everything above; confirmed the edge certificate is issued.
 - 22 Nov: checked the token pasted in chat: still active, no expiry. Not used further; rolling it is required.
 - 22 Nov: `configure-cloudflare.py` covers the whole Cloudflare setup as code (dry-run by default, idempotent): zone settings, www→apex redirect, cache rules, Tunnel + ingress, Pages project, approval-gated go-live DNS, and tunnel token to the server over SSH (never printed). Strict SSL is withheld while email CNAMEs are proxied, because it would break autodiscover/DKIM. 20 mock-API tests.
+- 22 Nov: Hostinger inspected through its API: no VPS, so hosting goes to Oracle Always Free.
 - 22 Nov: **bug fixed in `fix-email-dns.sh`**: the auth header was never sent (process-substitution file closed before curl ran), so it would have failed against the real API. 7 mock-API tests now cover preview, apply, idempotency, MX/SPF/DMARC untouched, no deletes, no token output.
 
 ## Costs so far
