@@ -39,3 +39,7 @@ data/enrichment/logs/api.log
 
 # production seed built by infra/scripts/prepare-production-data.sh
 prod-seed/
+
+# python bytecode
+__pycache__/
+*.pyc
