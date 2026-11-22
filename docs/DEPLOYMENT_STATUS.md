@@ -22,7 +22,8 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | TLS | HTTP → HTTPS redirect | Pending | HTTP answers 200; "Always Use HTTPS" to be enabled with the Cloudflare token |
 | Site | Current content | Info | Hostinger's parked page (served through Cloudflare) until the frontend is deployed |
 | Hosting | Hostinger VPS? | Unknown | needs the read-only Hostinger API token (or browser access) |
-| Cloudflare | API token, R2, Pages, Tunnel, cache rules | Not started | needs credentials |
+| Cloudflare | **API token exposed** | **Action needed** | 22 Nov: the `OneTrueDose-Deployment` token was pasted into the chat. Verified still **active** and with **no expiry**. It must be rolled; it is not used by any tooling |
+| Cloudflare | API token (stored), R2, Pages, Tunnel, cache rules | Not started | no token saved in `deploy.env` yet |
 | Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
 | Backups | GPG key | Not generated | generate locally with a passphrase |
 | Server | Provisioned | Not started | depends on the hosting decision |
@@ -46,6 +47,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 - 22 Nov: least-privilege credential intake + read-only checker (`033aa23`, `78de2c7`).
 - 22 Nov: Hostinger read-only API inspection, registry-based DNS checks, email-record diagnosis, `fix-email-dns.sh` (`c0e26c8`).
 - 22 Nov: re-verified everything above; confirmed the edge certificate is issued.
+- 22 Nov: checked the token pasted in chat: still active, no expiry. Not used further; rolling it is required.
 
 ## Costs so far
 
