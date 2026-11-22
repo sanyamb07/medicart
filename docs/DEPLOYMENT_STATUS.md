@@ -1,0 +1,52 @@
+# OneTrueDose: Deployment Status
+
+Live record of what is done, verified, blocked or awaiting approval. Every "Done" line was verified independently at the time shown. Nothing here is an estimate.
+
+**Last updated:** 22 Nov 2026 · branch `deployment/onetruedose-production`
+
+**Overall:** **not deployed.** The application is ready and tested locally. Infrastructure is waiting on credentials and approvals (see "Waiting on you").
+
+## Verified state
+
+| Area | Item | Status | Evidence |
+|---|---|---|---|
+| Repo | Branch, clean tree | Done | latest commits `c0e26c8` → `78de2c7` → `033aa23` → `2345340`; `master` untouched at `92e17be` |
+| Repo | Go tests | Done | 99 passed, 0 failed (unit + integration) |
+| Repo | Production frontend build | Done | builds; no dev-server URLs; `_headers` written with noindex + CSP |
+| Repo | Catalogue seed | Done | `prod-seed/` checksums OK. 3,312 products / 3,228 visible, all flagged demo, no customer data, image URLs rebased to `https://api.onetruedose.com/files` |
+| Sandbox | Full production stack | Done | 63/63 browser checks, ClamAV EICAR detection, Caddy edge, persistence, encrypted backup + restore drill, email alerts over STARTTLS |
+| DNS | Nameservers → Cloudflare | Done | `.com` registry delegates to `elias`/`savanna.ns.cloudflare.com`. Some public resolvers still cache the old answer; this clears by itself |
+| DNS | Incoming mail (MX), SPF, DMARC | Done | served correctly by Cloudflare |
+| DNS | **DKIM / autodiscover / autoconfig** | **Broken** | `hostingermail-a/b/c._domainkey`, `autodiscover` and `autoconfig` are proxied (orange cloud); `reach-a/b._domainkey` are missing. Outgoing mail from @onetruedose.com may fail DKIM. Fix ready: `infra/scripts/fix-email-dns.sh` (preview first) |
+| TLS | Cloudflare edge certificate | Done | Let's Encrypt (via Cloudflare), `onetruedose.com` + `*.onetruedose.com`, valid until 20 Feb 2027 (auto-renewed); HTTPS 200, verified |
+| TLS | HTTP → HTTPS redirect | Pending | HTTP answers 200; "Always Use HTTPS" to be enabled with the Cloudflare token |
+| Site | Current content | Info | Hostinger's parked page (served through Cloudflare) until the frontend is deployed |
+| Hosting | Hostinger VPS? | Unknown | needs the read-only Hostinger API token (or browser access) |
+| Cloudflare | API token, R2, Pages, Tunnel, cache rules | Not started | needs credentials |
+| Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
+| Backups | GPG key | Not generated | generate locally with a passphrase |
+| Server | Provisioned | Not started | depends on the hosting decision |
+
+## Waiting on you
+
+| # | What | How | Why I can't do it |
+|---|---|---|---|
+| 1 | Hostinger API token (7-day expiry) | hPanel › Account › API › New token, then in **your terminal**: `~/medicart/infra/scripts/collect-deploy-secrets.sh hostinger` | Account credential; no browser in this session |
+| 2 | Cloudflare API token + account ID | The script prints the exact least-privilege permissions: `collect-deploy-secrets.sh cloudflare` | Same |
+| 3 | **Approve the email DNS fix** | After item 2, I run the preview and show the exact 7 changes; you reply "approve" | You asked to approve email DNS changes |
+| 4 | R2 bucket `onetruedose-backups` + bucket-scoped key | Cloudflare › R2 (the token deliberately has no R2 rights), then `collect-deploy-secrets.sh r2` | Least privilege |
+| 5 | Resend account, domain `notify.onetruedose.com`, **Sending access** key | Resend dashboard, then `collect-deploy-secrets.sh resend` | Account creation |
+| 6 | Backup GPG key with a passphrase | `gpg --quick-gen-key "OneTrueDose backups" rsa4096 encr never` | The passphrase must be yours alone |
+| 7 | Server | Hostinger VPS (if item 1 shows one with ≥ 4 GB) **or** Oracle Always Free (`docs/PRODUCTION_DEPLOYMENT.md`, Step 1) | Account and identity |
+| 8 | **Approve going public** | After the full test run | Your rule |
+
+## Done by Claude (log)
+
+- 22 Nov: production stack, catalogue-only mode, enquiry form + email alerts, deployment/backup/restore scripts, docs; sandbox-verified (`2345340`).
+- 22 Nov: least-privilege credential intake + read-only checker (`033aa23`, `78de2c7`).
+- 22 Nov: Hostinger read-only API inspection, registry-based DNS checks, email-record diagnosis, `fix-email-dns.sh` (`c0e26c8`).
+- 22 Nov: re-verified everything above; confirmed the edge certificate is issued.
+
+## Costs so far
+
+₹0. Nothing purchased or upgraded.
