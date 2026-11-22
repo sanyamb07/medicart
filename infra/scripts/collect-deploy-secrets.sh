@@ -1,56 +1,162 @@
 #!/usr/bin/env bash
-# Run this YOURSELF in a terminal (not through a chat). It asks for the
-# deployment credentials with hidden input and stores them in
-#   ~/.config/onetruedose/deploy.env   (directory 700, file 600, outside the repo)
-# so deployment tooling on this machine can use them without anyone ever
-# typing or pasting a secret into a conversation. Re-run to change a value;
-# press Enter to keep the current one. Delete the file when deployment is done
-# (rm ~/.config/onetruedose/deploy.env) and revoke the tokens you no longer need.
+# Run this YOURSELF in a terminal (never paste secrets into a chat). It asks
+# for the deployment credentials with hidden input, validates their format,
+# and stores them in
+#
+#   ~/.config/onetruedose/deploy.env     (directory 700, file 600, outside the repo)
+#
+# Deployment tooling reads that file with infra/scripts/lib/env-file.sh
+# (literal parsing, strict permission checks). Nothing here prints a secret.
+#
+#   infra/scripts/collect-deploy-secrets.sh            # ask for everything
+#   infra/scripts/collect-deploy-secrets.sh cloudflare # only one group: cloudflare|r2|resend|oracle
+#
+# Press Enter to keep a value that is already stored. Type "-" to clear one.
+# When deployment is finished: rm ~/.config/onetruedose/deploy.env and revoke
+# the Cloudflare token (it is only needed for deployment, not for running).
+#
+# Least privilege, by design:
+#   Cloudflare API token  only: Account › Cloudflare Tunnel › Edit, Account ›
+#                         Cloudflare Pages › Edit, and for zone onetruedose.com
+#                         only: Zone › Read, DNS › Edit, Zone Settings › Edit,
+#                         Cache Rules › Edit, Single Redirect › Edit.
+#                         No R2, Workers, user or billing permissions.
+#   R2 API token          Object Read & Write, bucket onetruedose-backups only.
+#   Resend API key        "Sending access", domain notify.onetruedose.com only.
+#                         (No full-access key: the domain is added in Resend's
+#                         dashboard, and its public DNS records are added to
+#                         Cloudflare with the Cloudflare token.)
 set -euo pipefail
-DIR="$HOME/.config/onetruedose"; FILE="$DIR/deploy.env"
-umask 077; mkdir -p "$DIR"; chmod 700 "$DIR"; touch "$FILE"; chmod 600 "$FILE"
 
-current() { grep -E "^$1=" "$FILE" 2>/dev/null | head -1 | cut -d= -f2- || true; }
-ask() { # name, prompt, secret(0/1)
-  local name="$1" prompt="$2" secret="$3" cur val
-  cur="$(current "$name")"
-  if [ "$secret" = 1 ]; then
-    read -r -s -p "$prompt${cur:+ [set — Enter keeps it]}: " val; echo
-  else
-    read -r -p "$prompt${cur:+ [$cur]}: " val
-  fi
-  val="${val:-$cur}"
-  grep -vE "^$name=" "$FILE" > "$FILE.tmp" || true
-  [ -n "$val" ] && printf '%s=%s\n' "$name" "$val" >> "$FILE.tmp"
-  mv "$FILE.tmp" "$FILE"; chmod 600 "$FILE"
+DIR="$HOME/.config/onetruedose"
+FILE="$DIR/deploy.env"
+GROUP="${1:-all}"
+case "$GROUP" in all|cloudflare|r2|resend|oracle) ;; *) echo "usage: $0 [all|cloudflare|r2|resend|oracle]" >&2; exit 2 ;; esac
+
+if [ ! -t 0 ] && [ "${COLLECT_ALLOW_NON_TTY:-0}" != 1 ]; then
+  echo "Run this in an interactive terminal (secrets are typed with hidden input)." >&2
+  exit 1
+fi
+
+umask 077
+# The directory and file must be ours and private; refuse symlinks (another
+# user could otherwise redirect where secrets are written).
+for p in "$DIR" "$FILE"; do
+  if [ -L "$p" ]; then echo "refusing: $p is a symlink" >&2; exit 1; fi
+done
+mkdir -p "$DIR"
+[ "$(stat -c %u "$DIR")" = "$(id -u)" ] || { echo "refusing: $DIR is not owned by you" >&2; exit 1; }
+chmod 700 "$DIR"
+[ -e "$FILE" ] || : > "$FILE"
+[ -f "$FILE" ] && [ "$(stat -c %u "$FILE")" = "$(id -u)" ] || { echo "refusing: $FILE is not your regular file" >&2; exit 1; }
+chmod 600 "$FILE"
+
+TMP=""
+cleanup() { [ -n "$TMP" ] && rm -f "$TMP"; }
+trap cleanup EXIT INT TERM
+
+current() { local line; line="$(grep -E "^$1=" "$FILE" | tail -1 || true)"; printf '%s' "${line#*=}"; }
+
+store() { # name value ("" deletes)
+  TMP="$(mktemp "$DIR/.deploy.env.XXXXXX")"
+  grep -vE "^$1=" "$FILE" > "$TMP" || true
+  [ -n "$2" ] && printf '%s=%s\n' "$1" "$2" >> "$TMP"
+  chmod 600 "$TMP"; mv -f "$TMP" "$FILE"; TMP=""
 }
 
+# ask NAME "prompt" secret(0/1) REGEX "format hint"
+ask() {
+  local name="$1" prompt="$2" secret="$3" re="$4" hint="$5" cur val tries=0
+  cur="$(current "$name")"
+  # A stored value that no longer validates (e.g. blank) is treated as unset.
+  [[ "$cur" =~ $re ]] || cur=""
+  while :; do
+    if [ "$secret" = 1 ]; then
+      IFS= read -r -s -p "$prompt${cur:+ [stored — Enter keeps it]}: " val; echo
+    else
+      IFS= read -r -p "$prompt${cur:+ [$cur]}: " val
+    fi
+    # trim surrounding whitespace (pasted tokens often carry a newline/space)
+    val="${val#"${val%%[![:space:]]*}"}"; val="${val%"${val##*[![:space:]]}"}"
+    if [ "$val" = "-" ]; then store "$name" ""; echo "  cleared $name"; return; fi
+    if [ -z "$val" ]; then
+      if [ -n "$cur" ]; then store "$name" "$cur"; echo "  kept $name"; return; fi
+      echo "  skipped $name (not set)"; store "$name" ""; return
+    fi
+    if [[ "$val" =~ $re ]]; then store "$name" "$val"; echo "  saved $name (${#val} characters)"; return; fi
+    tries=$((tries + 1))
+    echo "  that doesn't look like $hint — try again (Enter to skip)"
+    if [ $tries -ge 3 ]; then
+      # keep a previously valid value; never leave an invalid one behind
+      if [ -n "$cur" ]; then store "$name" "$cur"; echo "  kept the stored $name"; else store "$name" ""; echo "  skipped $name (not set)"; fi
+      return
+    fi
+  done
+}
+
+if [ "$GROUP" = all ] || [ "$GROUP" = cloudflare ]; then
 cat <<'EOF'
-OneTrueDose deployment credentials (input for secrets is hidden).
 
-Cloudflare API token: My Profile › API Tokens › Create Token › Custom token, with
-  Account › Cloudflare Tunnel › Edit
-  Account › Cloudflare Pages › Edit
-  Account › Workers R2 Storage › Edit
-  Zone › Zone › Read · Zone › DNS › Edit · Zone › Zone Settings › Edit
-  Zone › Cache Rules › Edit · Zone › Single Redirect › Edit (or "Dynamic URL Redirects")
-  Zone resources: Include › Specific zone › onetruedose.com
+── Cloudflare ─────────────────────────────────────────────────────────────
+Dashboard › My Profile › API Tokens › Create Token › Custom token:
+  Permissions:
+    Account │ Cloudflare Tunnel │ Edit
+    Account │ Cloudflare Pages  │ Edit
+    Zone    │ Zone              │ Read
+    Zone    │ DNS               │ Edit
+    Zone    │ Zone Settings     │ Edit
+    Zone    │ Cache Rules       │ Edit
+    Zone    │ Single Redirect   │ Edit      (may be called "Dynamic URL Redirects")
+  Account resources: Include › your account
+  Zone resources:    Include › Specific zone › onetruedose.com
+  Recommended: Client IP filtering = this computer's IP; TTL = 14 days.
+The account ID is on the right-hand side of the domain's Overview page.
 EOF
-ask CLOUDFLARE_API_TOKEN   "Cloudflare API token" 1
-ask CLOUDFLARE_ACCOUNT_ID  "Cloudflare account ID (dashboard › right sidebar)" 0
-echo
-echo "R2 backup credentials: R2 › Manage API tokens › Create › Object Read & Write, bucket onetruedose-backups only."
-echo "(Create the bucket 'onetruedose-backups' first, or leave these empty and I'll create the bucket and ask again.)"
-ask R2_ACCESS_KEY_ID       "R2 Access Key ID" 0
-ask R2_SECRET_ACCESS_KEY   "R2 Secret Access Key" 1
-echo
-echo "Resend: API Keys › Create › Full access (used here only to add notify.onetruedose.com and mint a sending-only key for the server)."
-ask RESEND_API_KEY         "Resend API key" 1
-ask ENQUIRY_NOTIFY_TO      "Inbox that should receive enquiry alerts" 0
-echo
-echo "Oracle VM (after you create it): its public IPv4."
-ask ORACLE_VM_IP           "Oracle VM public IP" 0
+ask CLOUDFLARE_API_TOKEN  "Cloudflare API token" 1 '^[A-Za-z0-9_-]{40,60}$' "a Cloudflare API token (40+ letters/digits)"
+ask CLOUDFLARE_ACCOUNT_ID "Cloudflare account ID" 0 '^[0-9a-f]{32}$' "a 32-character hex account ID"
+fi
+
+if [ "$GROUP" = all ] || [ "$GROUP" = r2 ]; then
+cat <<'EOF'
+
+── Cloudflare R2 (encrypted backups) ──────────────────────────────────────
+R2 › Create bucket: name "onetruedose-backups", location Automatic, Standard class.
+R2 › Manage API tokens › Create Account API token:
+  Permission: Object Read & Write · Specify bucket: onetruedose-backups only · TTL: forever
+Copy the "Access Key ID" and "Secret Access Key" (S3 credentials).
+EOF
+ask R2_ACCESS_KEY_ID     "R2 Access Key ID" 0 '^[0-9a-f]{32}$' "a 32-character hex key ID"
+ask R2_SECRET_ACCESS_KEY "R2 Secret Access Key" 1 '^[0-9a-f]{64}$' "a 64-character hex secret"
+fi
+
+if [ "$GROUP" = all ] || [ "$GROUP" = resend ]; then
+cat <<'EOF'
+
+── Resend (enquiry alert emails) ──────────────────────────────────────────
+1. Domains › Add domain › notify.onetruedose.com (region of your choice).
+   Its DNS records are public values; I add them to Cloudflare for you.
+2. API Keys › Create API key: Permission "Sending access",
+   Domain "notify.onetruedose.com". (Not Full access.)
+EOF
+ask RESEND_SMTP_KEY   "Resend sending-only API key" 1 '^re_[A-Za-z0-9_]{20,}$' "a Resend key (starts with re_)"
+ask ENQUIRY_NOTIFY_TO "Inbox that should receive enquiry alerts" 0 '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' "an email address"
+fi
+
+if [ "$GROUP" = all ] || [ "$GROUP" = oracle ]; then
+cat <<'EOF'
+
+── Oracle Cloud VM ────────────────────────────────────────────────────────
+After creating the instance (see docs/PRODUCTION_DEPLOYMENT.md, Step 1),
+copy its Public IPv4 address from the instance page.
+EOF
+ask ORACLE_VM_IP   "Oracle VM public IPv4" 0 '^([0-9]{1,3}\.){3}[0-9]{1,3}$' "an IPv4 address"
+ask ORACLE_SSH_USER "SSH user on the VM" 0 '^[a-z_][a-z0-9_-]{0,31}$' "a Linux user name (Ubuntu images: ubuntu)"
+fi
 
 echo
-echo "Saved to $FILE (mode $(stat -c %a "$FILE")). Variables set:"
-cut -d= -f1 "$FILE" | sed 's/^/  - /'
+echo "Stored in $FILE (mode $(stat -c %a "$FILE")):"
+for k in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY RESEND_SMTP_KEY ENQUIRY_NOTIFY_TO ORACLE_VM_IP ORACLE_SSH_USER; do
+  if grep -qE "^$k=." "$FILE"; then echo "  ✓ $k"; else echo "  · $k (not set)"; fi
+done
+echo "Next: tell Claude \"secrets saved\" — it will verify them with infra/scripts/check-deploy-prereqs.sh"
+echo "(the check prints only OK / missing / wrong scope, never a value)."

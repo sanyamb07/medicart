@@ -67,17 +67,21 @@ The registration and ownership **stay at Hostinger**. Only the nameservers chang
 2. **Home region (permanent):** choose **US West (San Jose)**, or **US West (Phoenix)** if San Jose isn't offered.
 3. Create the VM exactly as specified below and send me **only its public IP**.
 
-#### 3. Cloudflare (after the domain is Active)
+#### 3. Credentials, least privilege, entered by you in a terminal
 
-- **Tunnel** (Step 3 below): paste its token into the server's `.env` yourself.
-- **R2:** enable it (it may ask for a payment method even for free use). Create bucket `onetruedose-backups`, then **R2 › Manage API tokens › Create**: Object Read & Write, **this bucket only**. Put the key pair into the server's `.env`.
-- **Pages token:** **My Profile › API Tokens › Create › Custom**: Account › Cloudflare Pages › Edit. In *your own* terminal run `export CLOUDFLARE_API_TOKEN=…` and `export CLOUDFLARE_ACCOUNT_ID=…`. If you want me to run the deploy from this session, type them with the `!` prefix so they go into the shell, not the chat.
+Run `infra/scripts/collect-deploy-secrets.sh` in your own terminal. It shows exactly what to create at each provider, takes every secret with hidden input, validates the format, and stores it in `~/.config/onetruedose/deploy.env` (directory 700, file 600, outside the repo). Re-run it with `cloudflare`, `r2`, `resend` or `oracle` to fill in one group at a time.
 
-#### 4. Resend (enquiry email alerts; free: 3,000/month, 100/day)
+| Credential | Scope (nothing more) |
+|---|---|
+| Cloudflare API token | Account: Cloudflare Tunnel Edit, Cloudflare Pages Edit. Zone **onetruedose.com only**: Zone Read, DNS Edit, Zone Settings Edit, Cache Rules Edit, Single Redirect Edit. Recommended: IP filter + 14-day TTL. No R2, Workers, user or billing rights. Revoke it after deployment |
+| R2 token | Object Read & Write on bucket `onetruedose-backups` only. Create the bucket yourself in the dashboard first |
+| Resend key | **Sending access**, domain `notify.onetruedose.com` only. Add the domain in Resend's dashboard; its DNS records are public values that the deployment adds to Cloudflare. No full-access key is used |
 
-1. Sign up at resend.com › **Domains › Add** `notify.onetruedose.com`. A subdomain keeps it separate from any mailbox you have on the main domain.
-2. Add the DNS records Resend shows (SPF/DKIM TXT and MX on `notify`) in **Cloudflare DNS**, set to **DNS only** (grey cloud). Wait for "Verified".
-3. **API Keys › Create**, permission **Sending access**, domain `notify.onetruedose.com`. Put it in the server's `.env` as `SMTP_PASSWORD`, and set `ENQUIRY_NOTIFY_TO` to your inbox.
+Then `infra/scripts/check-deploy-prereqs.sh` verifies each credential **and its scope**. For example, it confirms the Cloudflare token can't touch R2 or Workers, the R2 key can't list other buckets, and the Resend key is sending-only. It also reports which resources already exist. It prints only OK / pending / warning / fail, never a value.
+
+#### 4. Resend domain
+
+In Resend, go to **Domains › Add** and enter `notify.onetruedose.com`. Leave the DNS records it shows for the deployment to add to Cloudflare. They're public; you can paste them into the chat or leave the Resend page open.
 
 #### 5. Backup key
 

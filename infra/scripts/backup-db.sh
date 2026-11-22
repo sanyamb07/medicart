@@ -20,22 +20,12 @@ DB="${DB_CONTAINER:-medicart-db}"
 FILES_VOLUME="${FILES_VOLUME:-medicart_files}"
 
 ENV_FILE="${ENV_FILE:-$(cd "$(dirname "$0")/../.." && pwd)/.env}"
-# Read KEY=VALUE lines literally — never `source` the file: values may contain
-# spaces or shell metacharacters, and a secrets file must not be executed.
-# Inline " # comments" and surrounding quotes are stripped (as Docker Compose
-# does); variables already set in the environment win.
-load_env() {
-  local line key val
-  while IFS= read -r line || [ -n "$line" ]; do
-    case "$line" in ''|'#'*) continue ;; esac
-    key="${line%%=*}"; val="${line#*=}"
-    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-    val="$(printf '%s' "$val" | sed -E 's/[[:space:]]+#.*$//; s/[[:space:]]+$//')"
-    case "$val" in \"*\") val="${val:1:${#val}-2}" ;; \'*\') val="${val:1:${#val}-2}" ;; esac
-    [ -n "${!key+x}" ] || export "$key=$val"
-  done < "$1"
-}
-if [ -f "$ENV_FILE" ]; then load_env "$ENV_FILE"; fi
+# Settings are read literally by the shared parser (never sourced): values
+# may contain spaces or shell metacharacters, and a secrets file must not be
+# executed. Variables already set in the environment win.
+# shellcheck source=lib/env-file.sh
+. "$(dirname "$0")/lib/env-file.sh"
+load_env_file "$ENV_FILE"
 
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/medicart/backups}"
