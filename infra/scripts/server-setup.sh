@@ -14,7 +14,29 @@ set -euo pipefail
 EDGE="${1:?usage: server-setup.sh tunnel|caddy}"
 [ "$EDGE" = tunnel ] || [ "$EDGE" = caddy ] || { echo "edge must be tunnel or caddy"; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
-DEPLOY_USER="${SUDO_USER:-ubuntu}"
+# The non-root account that owns /opt/medicart and runs deployments:
+#  - run via sudo (Oracle "ubuntu", etc.): that user;
+#  - run as root (Hostinger VPS logs in as root): an existing "ubuntu" user,
+#    else a new "deploy" user is created with root's SSH keys and
+#    passwordless sudo, so root login can be disabled without lock-out.
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then DEPLOY_USER="$SUDO_USER"
+elif id ubuntu >/dev/null 2>&1; then DEPLOY_USER=ubuntu
+else DEPLOY_USER=deploy; fi
+if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
+  echo "→ creating user $DEPLOY_USER (SSH keys copied from root, passwordless sudo)"
+  useradd -m -s /bin/bash "$DEPLOY_USER"
+fi
+home="$(getent passwd "$DEPLOY_USER" | cut -d: -f6)"
+if [ ! -s "$home/.ssh/authorized_keys" ]; then
+  [ -s /root/.ssh/authorized_keys ] || { echo "✗ no SSH key for $DEPLOY_USER or root: refusing to continue (would lock you out)"; exit 1; }
+  install -d -m 700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$home/.ssh"
+  install -m 600 -o "$DEPLOY_USER" -g "$DEPLOY_USER" /root/.ssh/authorized_keys "$home/.ssh/authorized_keys"
+fi
+if ! sudo -l -U "$DEPLOY_USER" 2>/dev/null | grep -q NOPASSWD; then
+  echo "$DEPLOY_USER ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/90-$DEPLOY_USER"
+  chmod 440 "/etc/sudoers.d/90-$DEPLOY_USER"; visudo -cf "/etc/sudoers.d/90-$DEPLOY_USER" >/dev/null
+fi
+echo "→ deploy user: $DEPLOY_USER"
 export DEBIAN_FRONTEND=noninteractive
 
 echo "→ OS packages and automatic security updates"
@@ -37,6 +59,8 @@ systemctl enable --now docker
 usermod -aG docker "$DEPLOY_USER"
 
 echo "→ SSH: keys only, no root login, no passwords"
+# Never disable root/password login unless the deploy user can log in with a key.
+[ -s "$home/.ssh/authorized_keys" ] || { echo "✗ $DEPLOY_USER has no SSH key: not hardening SSH"; exit 1; }
 cat > /etc/ssh/sshd_config.d/10-medicart-hardening.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
@@ -45,7 +69,7 @@ PubkeyAuthentication yes
 MaxAuthTries 3
 X11Forwarding no
 EOF
-sshd -t && systemctl reload ssh
+sshd -t && (systemctl reload ssh 2>/dev/null || systemctl reload sshd)
 
 echo "→ fail2ban (sshd jail)"
 cat > /etc/fail2ban/jail.d/sshd.local <<'EOF'
