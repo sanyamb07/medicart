@@ -117,6 +117,8 @@ All containers in the stack are published for ARM64 and were verified on 22 Nov 
 | API | Built on the host from `golang:1.26.11-alpine` + `alpine:3.20` (both multi-arch). The Go binary was also cross-compiled for arm64 in testing |
 | `amazon/aws-cli:2.22.0` (backup uploads) | amd64, arm64 |
 
+**Optional, saves Step 2:** paste `prod-seed/cloud-init.yaml` (generate it with `infra/scripts/make-cloud-init.sh tunnel > prod-seed/cloud-init.yaml`) into **Show advanced options › Management › Paste cloud-init script**. The server then runs `server-setup.sh tunnel` on its first boot. Watch progress with `sudo tail -f /var/log/medicart-setup.log`; it's finished when `/var/lib/medicart-setup.done` exists.
+
 If creating the instance fails with **"Out of host capacity"**, try another availability domain, or retry later. Oracle doesn't guarantee free capacity.
 
 ### Step 2: Prepare the host (once)
