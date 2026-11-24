@@ -4,7 +4,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 
 **Last updated:** 22 Nov 2026 · branch `deployment/onetruedose-production`
 
-**Overall:** production stack **running and tested on the owner's computer** (decision 24 Nov: ₹0 option); frontend deployed to Cloudflare Pages. **The public DNS switch is the last step.** It was blocked by the Claude Code session's safety classifier, so the owner runs one command (see Waiting on you). Backups (R2 + GPG) and email alerts (Resend) are not yet configured.
+**Overall:** **LIVE since 25 Nov 2026 at https://onetruedose.com** (catalogue-only, noindex). Hosted on the owner's computer through a Cloudflare Tunnel, so the site is only fully working while that computer is on and online. Not yet configured: encrypted backups (R2 + GPG) and enquiry email alerts (Resend).
 
 ## Verified state
 
@@ -46,7 +46,21 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | Persistence | Pass | restart of all containers: products, enquiries, staff and images identical; restart policy unless-stopped |
 | Staff | `admin@onetruedose.com` (staff + platform admin); password in `~/.config/onetruedose/admin-credentials` (600, never displayed); TOTP enrolment forced at first sign-in | seed run in a one-off container; running API has no bootstrap variables |
 | Frontend | Deployed to Pages: https://onetruedose.pages.dev (catalogue-only, noindex, CSP, HSTS) | HTTP 200, deep links 200 |
-| Public DNS | **Pending**: preview shown (apex + www → Pages, api → tunnel, 11 email/TXT records untouched). Apply was refused by the session's safety classifier | owner to run `infra/scripts/configure-cloudflare.py golive-dns --apply` |
+| Public DNS | Done (25 Nov, run by the owner) | apex + www → Pages (custom domains attached), api → tunnel; 11 email/TXT records untouched |
+
+## Live verification (25 Nov)
+
+| Check | Result |
+|---|---|
+| HTTPS / redirects | https 200; http→301 https; www→301 apex (path+query kept); TLS 1.0/1.1 refused |
+| API through tunnel | /healthz and /readyz 200 (GET and HEAD); catalogue 3,228; search; images |
+| Browser, desktop + mobile (from India) | all checks pass: catalogue, cards+photos (24/24, 0 broken), pagination, search, product page enquiry box, no price/cart/Offer, transactional routes → /enquiry, no commerce wording, 404 page, no horizontal overflow, no CSP violations or console errors after the fixes. Desktop LCP 1.2–1.7 s, CLS 0.018 |
+| Enquiry | one labelled test enquiry submitted on the live site and stored |
+| Staff auth + MFA | correct password → mfaEnrollmentRequired, no session before MFA; wrong password → 401 |
+| Security | no host ports published; Postgres only on the Docker network; commerce/sign-up/upload routes 403; Cloudflare Browser Integrity Check active |
+| Persistence | full container restart: data and images identical; restart policy unless-stopped; Docker enabled at boot |
+| Geography (independent probes: Globalping, check-host.net) | homepage: London 105–162 ms, LA 163 ms, Buffalo 338 ms, Sydney 487 ms, Mumbai/Bengaluru 360–404 ms. Catalogue repeat (edge cache HIT): London 60–73 ms, LA 80 ms, Sydney 34–37 ms. First request at an edge / uncached: 0.3–2.5 s (Sydney cold 2.5 s): the origin is this computer on a home connection |
+| Fixes from live testing | Cloudflare Web Analytics beacon blocked by CSP → allowed; country banner caused mobile CLS 0.169 → hidden in catalogue mode; health endpoints answered HEAD with 404 → fixed |
 
 ## Waiting on you
 
@@ -76,4 +90,4 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 
 ## Costs so far
 
-₹0. Nothing purchased or upgraded.
+₹0/month. Nothing purchased or upgraded (hosting on the owner's computer; Cloudflare Free; Pages free).
