@@ -208,10 +208,13 @@ func run() error {
 			"/api/v1/affiliate/apply",
 		}))
 
-	router.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
+	healthz := func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) }
+	router.GET("/healthz", healthz)
+	// Uptime monitors often probe with HEAD; answer it instead of 404.
+	router.HEAD("/healthz", healthz)
 	router.GET("/sitemap.xml", seo.Handler(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID))
 	registerFileServing(router, store)
-	router.GET("/readyz", func(c *gin.Context) {
+	readyz := func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 		defer cancel()
 		if err := pool.Ping(ctx); err != nil {
@@ -219,7 +222,9 @@ func run() error {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"status": "ready"})
-	})
+	}
+	router.GET("/readyz", readyz)
+	router.HEAD("/readyz", readyz)
 
 	authLimiter := httpx.NewRateLimiter(10, time.Minute)
 	writeLimiter := httpx.NewRateLimiter(30, time.Minute)

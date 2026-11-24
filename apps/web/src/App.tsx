@@ -106,7 +106,8 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {!isAdmin && <DemoBanner />}
-      {!isAdmin && <CountrySuggestion />}
+      {/* Store-switch suggestions only make sense when there are stores to switch to. */}
+      {!isAdmin && !CATALOGUE_ONLY && <CountrySuggestion />}
       <Header />
       <main id="main" className="flex-1">
         <Suspense fallback={<RouteFallback />}>

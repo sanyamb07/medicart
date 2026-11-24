@@ -37,7 +37,9 @@ API_ORIGIN="$(echo "$API_URL" | grep -oE '^https://[^/]+')"
 ROBOTS_LINE=""
 [ "$SITE_INDEXING" = noindex ] && ROBOTS_LINE="  X-Robots-Tag: noindex"
 
-# Cloudflare Pages response headers.
+# Cloudflare Pages response headers. static.cloudflareinsights.com /
+# cloudflareinsights.com: Cloudflare Web Analytics (cookieless), which
+# Cloudflare injects at the edge when enabled for the zone.
 cat > dist/_headers <<EOF
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -45,7 +47,7 @@ cat > dist/_headers <<EOF
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 $ROBOTS_LINE
 
 /assets/*
