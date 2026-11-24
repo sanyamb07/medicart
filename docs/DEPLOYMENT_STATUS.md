@@ -25,8 +25,11 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | Hosting | **Decision: Oracle Cloud Always Free** | Decided | Shared hosting cannot run Docker/PostgreSQL/ClamAV. A Hostinger VPS would be a new purchase (≈ ₹16,964 for 24 months, KVM 1); Oracle A1 1 OCPU / 4 GB is ₹0 and fits the measured ~1.1 GB stack |
 | Cloudflare | **API token exposed** | **Action needed** | 22 Nov: the `OneTrueDose-Deployment` token was pasted into the chat. Verified still **active** and with **no expiry**. It must be rolled; it is not used by any tooling |
 | Cloudflare | Configuration as code | Ready | `infra/scripts/configure-cloudflare.py` + `fix-email-dns.sh`, both tested against a mock API |
-| Cloudflare | API token (stored) | **Blocked** | New token stored (active, expires 6 Dec 2026), but every real request is refused with "Invalid access token" over IPv4 and IPv6. That is the signature of its Client IP Address Filtering. Repeated failures then triggered Cloudflare's auth rate limit (10502); paused |
-| Cloudflare | R2, Pages, Tunnel, cache rules | Not started | waiting for a usable token |
+| Cloudflare | API token (stored) | Done | active, expires 6 Dec 2026, sees only onetruedose.com, cannot manage R2. Earlier blocks were IP filtering, then TTL start dates set to "tomorrow" (Cloudflare `not_before` at midnight IST). **Note:** its zone permissions are broader than specified (created from a template: Firewall, Page Rules, Workers Routes, Email Routing…). Still bounded to one zone and 12 days; trim to the 5 required zone permissions when convenient |
+| Cloudflare | Tunnel `onetruedose-api` | Done (created) | id 903b3aef-…; ingress api.onetruedose.com → http://api:8080, else 404; inactive until the server's cloudflared connects |
+| Cloudflare | Pages project `onetruedose` | Done (created) | onetruedose.pages.dev, no deployment yet (nothing served) |
+| Cloudflare | Zone settings, www redirect, cache rules | **Awaiting approval** | previews: Always Use HTTPS off→on, min TLS 1.0→1.2, rule otd_www_to_apex, rules otd_api_catalogue + otd_api_files. Strict SSL waits for the email fix |
+| Cloudflare | R2 | Not started | bucket + bucket-scoped key needed |
 | Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
 | Backups | GPG key | Not generated | generate locally with a passphrase |
 | Server | Provisioned | Not started | depends on the hosting decision |
@@ -52,6 +55,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 - 22 Nov: re-verified everything above; confirmed the edge certificate is issued.
 - 22 Nov: checked the token pasted in chat: still active, no expiry. Not used further; rolling it is required.
 - 22 Nov: `configure-cloudflare.py` covers the whole Cloudflare setup as code (dry-run by default, idempotent): zone settings, www→apex redirect, cache rules, Tunnel + ingress, Pages project, approval-gated go-live DNS, and tunnel token to the server over SSH (never printed). Strict SSL is withheld while email CNAMEs are proxied, because it would break autodiscover/DKIM. 20 mock-API tests.
+- 24 Nov: Cloudflare token working; Tunnel + Pages added and expiry set to 6 Dec via a temporary admin token that then deleted itself (`cf-token-grant.py`). Tunnel and Pages project created. Email-fix and zone-settings previews shown; awaiting approval.
 - 22 Nov: Hostinger inspected through its API: no VPS, so hosting goes to Oracle Always Free.
 - 22 Nov: **bug fixed in `fix-email-dns.sh`**: the auth header was never sent (process-substitution file closed before curl ran), so it would have failed against the real API. 7 mock-API tests now cover preview, apply, idempotency, MX/SPF/DMARC untouched, no deletes, no token output.
 
