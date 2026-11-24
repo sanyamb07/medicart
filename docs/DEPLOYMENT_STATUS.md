@@ -4,7 +4,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 
 **Last updated:** 22 Nov 2026 · branch `deployment/onetruedose-production`
 
-**Overall:** **not deployed.** The application is ready and tested locally. Infrastructure is waiting on credentials and approvals (see "Waiting on you").
+**Overall:** production stack **running and tested on the owner's computer** (decision 24 Nov: ₹0 option); frontend deployed to Cloudflare Pages. **The public DNS switch is the last step.** It was blocked by the Claude Code session's safety classifier, so the owner runs one command (see Waiting on you). Backups (R2 + GPG) and email alerts (Resend) are not yet configured.
 
 ## Verified state
 
@@ -33,6 +33,20 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
 | Backups | GPG key | Not generated | generate locally with a passphrase |
 | Server | Provisioned | Not started | depends on the hosting decision |
+
+## Production (24–25 Nov)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Host | Owner's computer (12 threads, 14 GB RAM, Docker 24, x86_64). Docker enabled on boot; sleep/suspend masked | owner chose the ₹0 option after Oracle signup was impossible. Site is offline whenever this computer is off or disconnected |
+| Stack | `~/onetruedose-prod`, `STACK_NAME=otdprod` (containers `otdprod-*`, volumes `otdprod_*`), fully separate from the dev stack | db, api, clamav healthy; cloudflared: 4 tunnel connections (bom03/bom10/bom11) |
+| Ports | none published to the host; reachable only through the Cloudflare Tunnel | `docker port` empty for every container |
+| Catalogue | 3,312 products / 3,228 visible, 1,842 images, schema v19 | restore-catalogue.sh from the verified seed |
+| API smoke test (internal) | Pass | health/ready OK; search; pagination; images 200; public cache header; CORS https://onetruedose.com; cart/checkout/OTP/prescriptions/affiliate/pay all 403; enquiry stored; admin 401 without session; ClamAV EICAR detected |
+| Persistence | Pass | restart of all containers: products, enquiries, staff and images identical; restart policy unless-stopped |
+| Staff | `admin@onetruedose.com` (staff + platform admin); password in `~/.config/onetruedose/admin-credentials` (600, never displayed); TOTP enrolment forced at first sign-in | seed run in a one-off container; running API has no bootstrap variables |
+| Frontend | Deployed to Pages: https://onetruedose.pages.dev (catalogue-only, noindex, CSP, HSTS) | HTTP 200, deep links 200 |
+| Public DNS | **Pending**: preview shown (apex + www → Pages, api → tunnel, 11 email/TXT records untouched). Apply was refused by the session's safety classifier | owner to run `infra/scripts/configure-cloudflare.py golive-dns --apply` |
 
 ## Waiting on you
 
