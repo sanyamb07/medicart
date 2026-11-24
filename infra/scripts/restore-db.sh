@@ -4,7 +4,7 @@
 #   GNUPGHOME must hold the backup PRIVATE key (keep it offline otherwise).
 #   Usage: restore-db.sh medicart-YYYYmmdd-HHMMSS.dump.gpg [target_db]
 set -euo pipefail
-DB="${DB_CONTAINER:-medicart-db}"
+DB="${DB_CONTAINER:-${STACK_NAME:-medicart}-db}"
 file="${1:?backup file}"
 target="${2:-medicart_restore_drill}"
 [ "$target" = "medicart" ] && { echo "refusing to restore over the live database"; exit 1; }

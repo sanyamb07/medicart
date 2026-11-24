@@ -18,6 +18,10 @@
 #   cd /opt/medicart/infra/deployment
 #   docker compose -f docker-compose.prod.yml --env-file ../../.env --profile tunnel up -d --build
 #
+# STACK_NAME (default "medicart") prefixes every container and volume name.
+# Set it when another stack with the default names runs on the same host
+# (e.g. a developer machine whose dev database volume is medicart_pgdata).
+#
 # PostgreSQL is never published to the host network; only `api` (on the
 # compose network) and `docker exec` (backups) reach it.
 
@@ -30,7 +34,7 @@ x-logging: &logging
 services:
   db:
     image: postgres:16.4-alpine
-    container_name: medicart-db
+    container_name: ${STACK_NAME:-medicart}-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: medicart
@@ -72,7 +76,7 @@ services:
     image: ${API_IMAGE:-medicart-api:local}
     build:
       context: ../../services/api
-    container_name: medicart-api
+    container_name: ${STACK_NAME:-medicart}-api
     restart: unless-stopped
     env_file: ../../.env
     environment:
@@ -106,7 +110,7 @@ services:
   # Signatures update automatically (freshclam inside the image). ~1.2–1.5 GB RAM.
   clamav:
     image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4.7}
-    container_name: medicart-clamav
+    container_name: ${STACK_NAME:-medicart}-clamav
     restart: unless-stopped
     volumes:
       - clamav_db:/var/lib/clamav
@@ -124,7 +128,7 @@ services:
   # Cloudflare dashboard. The token is a secret in .env.
   cloudflared:
     image: cloudflare/cloudflared:2025.11.1
-    container_name: medicart-cloudflared
+    container_name: ${STACK_NAME:-medicart}-cloudflared
     profiles: ["tunnel"]
     restart: unless-stopped
     command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
@@ -138,7 +142,7 @@ services:
   # ---- edge option 2: Caddy on 443 (paid VPS) -----------------------------
   caddy:
     image: caddy:2.8-alpine
-    container_name: medicart-caddy
+    container_name: ${STACK_NAME:-medicart}-caddy
     profiles: ["caddy"]
     restart: unless-stopped
     ports:
@@ -157,12 +161,12 @@ services:
 
 volumes:
   clamav_db:
-    name: medicart_clamav_db
+    name: ${STACK_NAME:-medicart}_clamav_db
   medicart_pgdata:
-    name: medicart_pgdata
+    name: ${STACK_NAME:-medicart}_pgdata
   medicart_files:
-    name: medicart_files
+    name: ${STACK_NAME:-medicart}_files
   caddy_data:
-    name: medicart_caddy_data
+    name: ${STACK_NAME:-medicart}_caddy_data
   caddy_config:
-    name: medicart_caddy_config
+    name: ${STACK_NAME:-medicart}_caddy_config

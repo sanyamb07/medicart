@@ -16,8 +16,6 @@
 # Also backs up the files volume (product images and, once enabled, uploads),
 # encrypted the same way, under files-backups/.
 set -euo pipefail
-DB="${DB_CONTAINER:-medicart-db}"
-FILES_VOLUME="${FILES_VOLUME:-medicart_files}"
 
 ENV_FILE="${ENV_FILE:-$(cd "$(dirname "$0")/../.." && pwd)/.env}"
 # Settings are read literally by the shared parser (never sourced): values
@@ -26,6 +24,8 @@ ENV_FILE="${ENV_FILE:-$(cd "$(dirname "$0")/../.." && pwd)/.env}"
 # shellcheck source=lib/env-file.sh
 . "$(dirname "$0")/lib/env-file.sh"
 load_env_file "$ENV_FILE"
+DB="${DB_CONTAINER:-${STACK_NAME:-medicart}-db}"
+FILES_VOLUME="${FILES_VOLUME:-${STACK_NAME:-medicart}_files}"
 
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/medicart/backups}"
