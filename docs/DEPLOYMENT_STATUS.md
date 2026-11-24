@@ -17,9 +17,9 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | Sandbox | Full production stack | Done | 63/63 browser checks, ClamAV EICAR detection, Caddy edge, persistence, encrypted backup + restore drill, email alerts over STARTTLS |
 | DNS | Nameservers → Cloudflare | Done | `.com` registry delegates to `elias`/`savanna.ns.cloudflare.com`. Some public resolvers still cache the old answer; this clears by itself |
 | DNS | Incoming mail (MX), SPF, DMARC | Done | served correctly by Cloudflare |
-| DNS | **DKIM / autodiscover / autoconfig** | **Broken** | `hostingermail-a/b/c._domainkey`, `autodiscover` and `autoconfig` are proxied (orange cloud); `reach-a/b._domainkey` are missing. Outgoing mail from @onetruedose.com may fail DKIM. Fix ready: `infra/scripts/fix-email-dns.sh` (preview first) |
+| DNS | DKIM / autodiscover / autoconfig | Done (approved 24 Nov) | 5 records set DNS only, 2 Reach DKIM created; verified on Cloudflare + 1.1.1.1, 8.8.8.8, 9.9.9.9, OpenDNS (7/7 CNAMEs, MX 2, SPF, DMARC); DKIM keys resolve end to end |
 | TLS | Cloudflare edge certificate | Done | Let's Encrypt (via Cloudflare), `onetruedose.com` + `*.onetruedose.com`, valid until 20 Feb 2027 (auto-renewed); HTTPS 200, verified |
-| TLS | HTTP → HTTPS redirect | Pending | HTTP answers 200; "Always Use HTTPS" to be enabled with the Cloudflare token |
+| TLS | HTTP → HTTPS, www → apex, TLS ≥ 1.2, SSL Full (strict) | Done (approved 24 Nov) | verified externally: http→301 https, www→301 apex (path+query kept), TLS 1.0/1.1 refused, 1.2/1.3 OK |
 | Site | Current content | Info | Hostinger's parked page (served through Cloudflare) until the frontend is deployed |
 | Hosting | Hostinger inventory | Done | Hostinger API (read-only), 22 Nov: Premium Web Hosting (shared, in trial to 16 Nov 2027), Reach 100 (trial), Starter Business Email (active), .COM and .IN domains. **No VPS** |
 | Hosting | **Decision: Oracle Cloud Always Free** | Decided | Shared hosting cannot run Docker/PostgreSQL/ClamAV. A Hostinger VPS would be a new purchase (≈ ₹16,964 for 24 months, KVM 1); Oracle A1 1 OCPU / 4 GB is ₹0 and fits the measured ~1.1 GB stack |
@@ -28,7 +28,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 | Cloudflare | API token (stored) | Done | active, expires 6 Dec 2026, sees only onetruedose.com, cannot manage R2. Earlier blocks were IP filtering, then TTL start dates set to "tomorrow" (Cloudflare `not_before` at midnight IST). **Note:** its zone permissions are broader than specified (created from a template: Firewall, Page Rules, Workers Routes, Email Routing…). Still bounded to one zone and 12 days; trim to the 5 required zone permissions when convenient |
 | Cloudflare | Tunnel `onetruedose-api` | Done (created) | id 903b3aef-…; ingress api.onetruedose.com → http://api:8080, else 404; inactive until the server's cloudflared connects |
 | Cloudflare | Pages project `onetruedose` | Done (created) | onetruedose.pages.dev, no deployment yet (nothing served) |
-| Cloudflare | Zone settings, www redirect, cache rules | **Awaiting approval** | previews: Always Use HTTPS off→on, min TLS 1.0→1.2, rule otd_www_to_apex, rules otd_api_catalogue + otd_api_files. Strict SSL waits for the email fix |
+| Cloudflare | Cache rules | Done | otd_api_catalogue + otd_api_files (origin Cache-Control decides); an existing rule in that phase kept |
 | Cloudflare | R2 | Not started | bucket + bucket-scoped key needed |
 | Resend | `notify.onetruedose.com`, sending-only key | Not started | needs account + domain |
 | Backups | GPG key | Not generated | generate locally with a passphrase |
@@ -55,6 +55,7 @@ Live record of what is done, verified, blocked or awaiting approval. Every "Done
 - 22 Nov: re-verified everything above; confirmed the edge certificate is issued.
 - 22 Nov: checked the token pasted in chat: still active, no expiry. Not used further; rolling it is required.
 - 22 Nov: `configure-cloudflare.py` covers the whole Cloudflare setup as code (dry-run by default, idempotent): zone settings, www→apex redirect, cache rules, Tunnel + ingress, Pages project, approval-gated go-live DNS, and tunnel token to the server over SSH (never printed). Strict SSL is withheld while email CNAMEs are proxied, because it would break autodiscover/DKIM. 20 mock-API tests.
+- 24 Nov: approved and applied: email DNS fix (7 records) and zone settings/redirect/cache rules; all verified externally.
 - 24 Nov: Cloudflare token working; Tunnel + Pages added and expiry set to 6 Dec via a temporary admin token that then deleted itself (`cf-token-grant.py`). Tunnel and Pages project created. Email-fix and zone-settings previews shown; awaiting approval.
 - 22 Nov: Hostinger inspected through its API: no VPS, so hosting goes to Oracle Always Free.
 - 22 Nov: **bug fixed in `fix-email-dns.sh`**: the auth header was never sent (process-substitution file closed before curl ran), so it would have failed against the real API. 7 mock-API tests now cover preview, apply, idempotency, MX/SPF/DMARC untouched, no deletes, no token output.
