@@ -31,7 +31,7 @@ set -euo pipefail
 DIR="$HOME/.config/onetruedose"
 FILE="$DIR/deploy.env"
 GROUP="${1:-all}"
-case "$GROUP" in all|hostinger|cloudflare|r2|resend|oracle) ;; *) echo "usage: $0 [all|hostinger|cloudflare|r2|resend|oracle]" >&2; exit 2 ;; esac
+case "$GROUP" in all|hostinger|cloudflare|cloudflare-admin|r2|resend|oracle) ;; *) echo "usage: $0 [all|hostinger|cloudflare|cloudflare-admin|r2|resend|oracle]" >&2; exit 2 ;; esac
 
 if [ ! -t 0 ] && [ "${COLLECT_ALLOW_NON_TTY:-0}" != 1 ]; then
   echo "Run this in an interactive terminal (secrets are typed with hidden input)." >&2
@@ -126,6 +126,21 @@ The account ID is on the right-hand side of the domain's Overview page.
 EOF
 ask CLOUDFLARE_API_TOKEN  "Cloudflare API token" 1 '^[A-Za-z0-9_-]{40,60}$' "a Cloudflare API token (40+ letters/digits)"
 ask CLOUDFLARE_ACCOUNT_ID "Cloudflare account ID" 0 '^[0-9a-f]{32}$' "a 32-character hex account ID"
+fi
+
+if [ "$GROUP" = cloudflare-admin ]; then
+cat <<'EOF'
+
+── Cloudflare: TEMPORARY token-admin token (one-time use) ─────────────────
+Only used by infra/scripts/cf-token-grant.py to add Tunnel + Pages to the
+OneTrueDose-Deployment token. That script deletes this admin token itself
+when it finishes and removes it from this file.
+My Profile › API Tokens › Create Token › Custom token:
+  Name: OneTrueDose-TEMP-token-admin
+  Permissions:  User │ API Tokens │ Edit      (nothing else)
+  TTL: end date = tomorrow
+EOF
+ask CLOUDFLARE_TOKEN_ADMIN "Temporary Cloudflare token-admin token" 1 '^[A-Za-z0-9_-]{40,60}$' "a Cloudflare API token"
 fi
 
 if [ "$GROUP" = all ] || [ "$GROUP" = r2 ]; then
