@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { LIMITED_ORDERING } from "../lib/features";
+import { BRAND_NAME } from "../lib/brand";
 
 // Help centre and short health guides. These pages previously 404'd from the
 // footer. Content describes how this storefront works (from the order and
@@ -78,12 +80,58 @@ const TOPICS: Record<string, Topic> = {
   },
 };
 
+// The live shop sells a short list of non-medicine items to guests, confirmed
+// and paid for on WhatsApp. Only what that shop really does is described here.
+const LIMITED_TOPICS: Record<string, Topic> = {
+  delivery: {
+    title: "Delivery",
+    group: "Help",
+    intro: "Delivery time and fee depend on your PIN code. You'll always see them before you place an order.",
+    sections: [
+      { h: "Checking your area", p: ["Set your PIN code at the top of any page, or enter it at checkout. If we don't deliver there yet, we tell you before you order."] },
+      { h: "When the clock starts", p: ["Delivery times count from when we confirm your order with you on WhatsApp."] },
+      { h: "Tracking", p: ["Open Track order and enter your order reference and the mobile number you used at checkout."] },
+    ],
+  },
+  returns: {
+    title: "Cancellations & problems",
+    group: "Help",
+    intro: "You can cancel an order yourself at any time before you pay.",
+    sections: [
+      { h: "Cancelling before payment", p: ["Open Track order, enter your reference and mobile number, and choose cancel. Nothing has been charged."] },
+      { h: "After payment", p: ["Message us in the WhatsApp chat for your order as soon as you can, and we'll tell you what is possible."] },
+      { h: "Damaged or wrong items", p: ["Message us in the same WhatsApp chat with your order reference and a photo of the item and its label."] },
+    ],
+  },
+  payments: {
+    title: "Payments",
+    group: "Help",
+    intro: "No payment is taken on this website. You pay only after we confirm your order.",
+    sections: [
+      { h: "How it works", p: ["When you place an order, WhatsApp opens with your order written out. Send the message. We check price and stock, confirm the order, and agree how you will pay."] },
+      { h: "Prices", p: ["Prices on the site are shown in US dollars. We confirm the final amount with you before you pay."] },
+      { h: "Stay safe", p: ["We never ask for a card PIN, a one-time password or your WhatsApp code."] },
+    ],
+  },
+  generics: {
+    ...TOPICS.generics,
+    intro: "The 'salt' is the active ingredient in a medicine. Different companies can sell the same salt, at the same strength, under different brand names.",
+    sections: [
+      { h: "Same salt, different brand", p: ["Medicines with the same salt, strength and dosage form are intended to have the same effect, but they are not always interchangeable for every person."] },
+      { h: `Comparing on ${BRAND_NAME}`, p: ["Search by salt name (for example 'atorvastatin') to see the brands that contain it, or open any medicine and choose Compare all brands. Medicines are shown for information only."] },
+      TOPICS.generics.sections[2],
+    ],
+  },
+  storage: TOPICS.storage,
+};
+const SHOWN = LIMITED_ORDERING ? LIMITED_TOPICS : TOPICS;
+
 export default function Help() {
   const { topic = "delivery" } = useParams();
-  const t = TOPICS[topic];
+  const t = SHOWN[topic];
 
   useEffect(() => {
-    document.title = `${t?.title ?? "Help"} | MediCart`;
+    document.title = `${t?.title ?? "Help"} | ${BRAND_NAME}`;
   }, [t]);
 
   if (!t) {
@@ -100,12 +148,12 @@ export default function Help() {
   return (
     <div className="page py-8 sm:py-12">
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr] lg:gap-14">
-        <nav aria-label="Help topics" className="lg:sticky lg:top-36 lg:self-start">
+        <nav aria-label="Help topics" className="min-w-0 lg:sticky lg:top-36 lg:self-start">
           {(["Help", "Guides"] as const).map((g) => (
             <div key={g} className="mb-6">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-400">{g === "Help" ? "Help centre" : "Health guides"}</p>
               <ul className="no-scrollbar flex gap-2 overflow-x-auto lg:block lg:space-y-0.5">
-                {Object.entries(TOPICS)
+                {Object.entries(SHOWN)
                   .filter(([, v]) => v.group === g)
                   .map(([slug, v]) => (
                     <li key={slug}>
@@ -124,7 +172,7 @@ export default function Help() {
           ))}
         </nav>
 
-        <article className="max-w-2xl">
+        <article className="min-w-0 max-w-2xl">
           <Link to="/" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-500 hover:text-ink-800 lg:hidden">
             <ArrowLeft size={15} /> Home
           </Link>

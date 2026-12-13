@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, MessageSquareText, Package, ShoppingCart, User } from "lucide-react";
-import { CAN_ORDER, CATALOGUE_ONLY } from "../lib/features";
+import { FileUp, Heart, MessageSquareText, Package, ShoppingCart, User, ShoppingBag } from "lucide-react";
+import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { useAuth } from "../hooks/useAuth";
@@ -101,7 +101,7 @@ export default function Header() {
 
           {!focused && (
             <>
-              {!CATALOGUE_ONLY && (
+              {CAN_ORDER && (
                 <div className="hidden lg:block shrink-0">
                   <PinSelector />
                 </div>
@@ -126,8 +126,8 @@ export default function Header() {
                     <MessageSquareText size={16} aria-hidden /> Enquire
                   </Link>
                   {CAN_ORDER && (
-                    <Link to="/track" className="icon-btn" aria-label={t("nav.trackOrder")} title={t("nav.trackOrder")}>
-                      <Package size={19} aria-hidden />
+                    <Link to="/track" className="icon-btn xl:w-auto xl:gap-1.5 xl:px-2.5 xl:text-sm xl:font-medium" aria-label={t("nav.trackOrder")} title={t("nav.trackOrder")}>
+                      <Package size={19} aria-hidden /> <span className="hidden xl:inline">Track order</span>
                     </Link>
                   )}
                   </>
@@ -200,14 +200,14 @@ export default function Header() {
               <div className="pb-3">
                 <SearchBox />
                 {/* Collapses once the page scrolls so the sticky header stays slim. */}
-                {!scrolled && !CATALOGUE_ONLY && (
+                {!scrolled && CAN_ORDER && (
                   <div className="mt-2.5">
                     <PinSelector compact />
                   </div>
                 )}
               </div>
             )}
-            {!CATALOGUE_ONLY && (
+            {CAN_ORDER && !LIMITED_ORDERING && (
               <div className="hidden md:flex lg:hidden pb-2.5">
                 <PinSelector compact />
               </div>
@@ -215,6 +215,20 @@ export default function Header() {
 
             <nav aria-label="Shop by category" className="hidden md:block -mb-px">
               <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                {LIMITED_ORDERING && (
+                  <li>
+                    <Link
+                      to="/products?order=1"
+                      className={`mr-1.5 flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                        location.pathname === "/products" && new URLSearchParams(location.search).get("order") === "1"
+                          ? "bg-brand-600 text-white"
+                          : "bg-brand-50 text-brand-800 hover:bg-brand-100"
+                      }`}
+                    >
+                      <ShoppingBag size={15} aria-hidden /> Order online
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <NavLink
                     to="/products"

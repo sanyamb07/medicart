@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs>
+<linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe7ea"/></linearGradient>
+<linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f8f9"/><stop offset=".45" stop-color="#cfd9de"/><stop offset=".6" stop-color="#eef3f5"/><stop offset="1" stop-color="#b9c6cc"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fa491"/><stop offset="1" stop-color="#0f5f54"/></linearGradient>
+<linearGradient id="cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cbd6da"/><stop offset=".25" stop-color="#fff"/><stop offset=".7" stop-color="#eef3f4"/><stop offset="1" stop-color="#b8c5ca"/></linearGradient>
+<linearGradient id="tc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f5f54"/><stop offset=".3" stop-color="#3fb39f"/><stop offset="1" stop-color="#0d5148"/></linearGradient>
+<linearGradient id="am" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a3d0c"/><stop offset=".28" stop-color="#d98a3a"/><stop offset=".7" stop-color="#a9591a"/><stop offset="1" stop-color="#5f2d08"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d3da" stop-opacity=".9"/><stop offset=".3" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#a5c3cc" stop-opacity=".9"/></linearGradient>
+<radialGradient id="p" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#edf2f3"/><stop offset="1" stop-color="#c3cfd3"/></radialGradient>
+<radialGradient id="sh"><stop offset="0" stop-color="#0f2a2a" stop-opacity=".28"/><stop offset="1" stop-color="#0f2a2a" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="200" cy="346" rx="130" ry="16" fill="url(#sh)"/>
+<path d="M196 300h138c14 0 14-26 0-26H230z" fill="#ead2b4"/><ellipse cx="176" cy="206" rx="116" ry="112" fill="#dcbd97"/><ellipse cx="164" cy="202" rx="112" ry="108" fill="#f0dcc2"/><ellipse cx="164" cy="202" rx="84" ry="81" fill="none" stroke="#d6b68e" stroke-width="5"/><ellipse cx="164" cy="202" rx="58" ry="56" fill="none" stroke="#d6b68e" stroke-width="5"/><ellipse cx="164" cy="202" rx="32" ry="31" fill="#c9a57a"/><rect x="262" y="270" width="44" height="16" rx="4" fill="url(#foil)" stroke="#a9b9bf" stroke-width="2"/>
+</svg>

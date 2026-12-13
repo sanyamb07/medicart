@@ -1,10 +1,11 @@
+import { productImage } from "../lib/illustration";
 import { useEffect } from "react";
 import { useNoIndex } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Bookmark, FileText, FileUp, Lock, ShoppingCart, Trash2, Truck } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
-import { flatUsdCents, formatUsd, pillUsdCents, usdFlat, usdItemTotals, usdLine, usdUnit } from "../lib/usdPrice";
+import { flatUsdCents, formatUsd, SHOW_MRP, usdDiscountPercent, usdFlat, usdItemTotals, usdLine, usdUnit } from "../lib/usdPrice";
 import { describePacks, unitWord } from "../lib/bulk";
 import type { CartLine, CartSummary, Product } from "../types";
 import { track } from "../lib/analytics";
@@ -91,7 +92,7 @@ export default function Cart() {
             <div className="rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
               <h2 className="font-sans text-lg font-semibold text-ink-900">Price details</h2>
               <dl className="mt-4 space-y-3 text-[15px]">
-                <Row label={`Item total (MRP)`} value={formatUsd(mrp)} />
+                <Row label={SHOW_MRP ? "Item total (MRP)" : "Item total"} value={formatUsd(mrp)} />
                 {discount > 0 && <Row label="Discount on MRP" value={`−${formatUsd(discount)}`} valueClass="text-save-700" />}
                 <Row
                   label="Delivery fee"
@@ -128,10 +129,10 @@ export default function Cart() {
                 Proceed to checkout <ArrowRight size={18} />
               </button>
               <p className="mt-3 hidden items-center justify-center gap-1.5 text-xs text-ink-500 md:flex">
-                <Lock size={13} /> Secure checkout · Prices include taxes
+                <Lock size={13} /> {LIMITED_ORDERING ? "No payment now. We confirm on WhatsApp first" : "Secure checkout · Prices include taxes"}
               </p>
             </div>
-            <Link to="/products" className="block text-center text-sm font-semibold text-brand-700 hover:underline">
+            <Link to={LIMITED_ORDERING ? "/products?order=1" : "/products"} className="block text-center text-sm font-semibold text-brand-700 hover:underline">
               Continue shopping
             </Link>
           </aside>
@@ -180,7 +181,7 @@ function CartRow({ line }: { line: CartLine }) {
   return (
     <li className={`flex gap-4 p-4 sm:p-5 ${setQty.isPending ? "opacity-70" : ""} transition-opacity`}>
       <Link to={`/products/${line.productSlug}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-50 sm:h-24 sm:w-24" tabIndex={-1} aria-hidden>
-        <ProductImage src={line.imageUrl} alt="" pad="p-2" />
+        <ProductImage src={productImage({ ...line, name: line.productName })} alt="" pad="p-2" />
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -202,7 +203,7 @@ function CartRow({ line }: { line: CartLine }) {
           </div>
           <div className="shrink-0 text-right tabular">
             <p className="font-bold text-ink-900">{usdLine(line.unitPricePaise, line.qty)}</p>
-            {pillUsdCents(line.unitMrpPaise) > pillUsdCents(line.unitPricePaise) && (
+            {usdDiscountPercent(line.unitPricePaise, line.unitMrpPaise) > 0 && (
               <p className="text-xs text-ink-400 line-through">{usdLine(line.unitMrpPaise, line.qty)}</p>
             )}
           </div>
@@ -270,7 +271,7 @@ function SavedForLater() {
         {products.map((p) => (
           <li key={p.id} className="flex items-center gap-4 p-4 sm:px-5">
             <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink-50">
-              <ProductImage src={p.imageUrl} alt="" pad="p-1.5" />
+              <ProductImage src={productImage(p)} alt="" pad="p-1.5" />
             </span>
             <div className="min-w-0 flex-1">
               <Link to={`/products/${p.slug}`} className="block truncate font-medium text-ink-900 hover:text-brand-700">

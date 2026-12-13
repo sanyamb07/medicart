@@ -1,7 +1,8 @@
+import { productImage } from "../lib/illustration";
 import { useEffect, useState } from "react";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { useMarket } from "../hooks/useMarket";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -151,7 +152,7 @@ export default function ProductDetail() {
   // is labelled as one, so nobody mistakes it for the product they'll receive.
   const isIllustration = !product.imageUrl || product.imageUrl.startsWith("/img/") || (info ? info.imageStatus !== "verified" : false);
   const images = [
-    { src: product.imageUrl ?? (FORM_IMAGES.has(form) ? `/img/forms/${form}.svg` : null), label: "Product" },
+    { src: productImage(product) ?? (FORM_IMAGES.has(form) ? `/img/forms/${form}.svg` : null), label: "Product" },
   ];
   const category = product.categories?.[0];
 
@@ -275,7 +276,7 @@ export default function ProductDetail() {
                     MRP {usdUnit(product.mrpPaise)} · <span className="font-semibold text-save-700">You save {formatUsd(pillUsdCents(product.mrpPaise) - pillUsdCents(product.pricePaise))}</span> ·{" "}
                   </>
                 ) : null}
-                Inclusive of all taxes
+                {LIMITED_ORDERING ? "We confirm the final price with you before you pay" : "Inclusive of all taxes"}
               </p>
 
               {product.requiresPrescription && (
@@ -303,7 +304,8 @@ export default function ProductDetail() {
                   <ClipboardCheck size={18} className="text-brand-600" /> {LIMITED_ORDERING ? "Confirmed on WhatsApp" : "Pharmacist reviewed"}
                 </li>
                 <li className="flex flex-col items-center gap-1.5">
-                  <BadgeIndianRupee size={18} className="text-brand-600" /> Price vs MRP shown
+                  {LIMITED_ORDERING ? <Truck size={18} className="text-brand-600" /> : <BadgeIndianRupee size={18} className="text-brand-600" />}{" "}
+                  {LIMITED_ORDERING ? "Delivered to your door" : "Price vs MRP shown"}
                 </li>
                 <li className="flex flex-col items-center gap-1.5">
                   <Lock size={18} className="text-brand-600" /> {LIMITED_ORDERING ? "Pay after confirmation" : "Secure checkout"}
@@ -312,11 +314,9 @@ export default function ProductDetail() {
             </div>
             )}
 
-            {product.isDemoData && (
+            {product.isDemoData && !(LIMITED_ORDERING && canOrder(product)) && (
               <p className="mt-3 text-xs text-ink-500">{LIMITED_ORDERING
-                  ? canOrder(product)
-                    ? "We confirm price and stock with you on WhatsApp before you pay."
-                    : "Sample listing: details have not been verified with the manufacturer."
+                  ? "Sample listing: details have not been verified with the manufacturer."
                   : "This is a demonstration product listing with sample data."}</p>
             )}
           </div>
@@ -366,6 +366,7 @@ function Availability({ product }: { product: Product }) {
 }
 
 function BuyActions({ product, qty, setQty, name }: { product: Product; qty: number; setQty: (n: number) => void; name: string }) {
+  const navigate = useNavigate();
   const add = useAddToCart();
   const { qtyOf } = useCart();
   const inCart = qtyOf(product.id);
@@ -430,6 +431,21 @@ function BuyActions({ product, qty, setQty, name }: { product: Product; qty: num
                   ? "Add more to cart"
                   : "Add to cart"}
         </button>
+        {!bulk && product.inStock && (
+          <button
+            type="button"
+            disabled={add.isPending}
+            onClick={() =>
+              // Already in the cart: go straight to checkout, don't add twice.
+              inCart > 0
+                ? navigate("/checkout")
+                : add.mutate({ productId: product.id, qty: units, pricePaise: product.pricePaise, name }, { onSuccess: () => navigate("/checkout") })
+            }
+            className="btn btn-lg min-w-[9rem] bg-ink-900 text-white hover:bg-ink-800"
+          >
+            Buy now
+          </button>
+        )}
       </div>
       <p className="mt-2.5 text-xs text-ink-500">
         {bulk
@@ -817,7 +833,7 @@ function Alternatives({ product }: { product: Product }) {
         <h2 id="alts-title" className="section-title">
           Other brands with {titleCase(salt)}
         </h2>
-        {!CATALOGUE_ONLY && (
+        {!product.genericName ? null : (
           <Link
             to={`/compare?salt=${encodeURIComponent(salt)}&from=${encodeURIComponent(product.slug)}`}
             className="btn btn-sm btn-secondary"
@@ -854,7 +870,7 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
   return (
     <>
       <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink-50">
-        <ProductImage src={p.imageUrl} alt="" pad="p-1.5" />
+        <ProductImage src={productImage(p)} alt="" pad="p-1.5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-ink-900">
@@ -862,11 +878,11 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
         </span>
         <span className="block truncate text-sm text-ink-500">{[p.brandName, p.strength && titleCase(p.strength), p.dosageForm && titleCase(p.dosageForm), p.packSize].filter(Boolean).join(" · ")}</span>
       </span>
-      {!CATALOGUE_ONLY && (
+      {canOrder(p) && (
       <span className="shrink-0 text-right">
         <span className="block font-bold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>
-        {!current && diff > 0 && <span className="block text-xs font-semibold text-save-700">{diff}% lower price</span>}
-        {!current && diff < 0 && <span className="block text-xs text-ink-500">{Math.abs(diff)}% higher</span>}
+        {!current && canOrder(reference) && diff > 0 && <span className="block text-xs font-semibold text-save-700">{diff}% lower price</span>}
+        {!current && canOrder(reference) && diff < 0 && <span className="block text-xs text-ink-500">{Math.abs(diff)}% higher</span>}
         {!current && !comparable && <span className="block text-xs text-ink-500">Different strength</span>}
       </span>
       )}

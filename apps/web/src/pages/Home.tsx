@@ -1,3 +1,4 @@
+import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -12,12 +13,15 @@ import {
   MessageCircle,
   PackageCheck,
   ShieldCheck,
+  ShoppingCart,
   Thermometer,
   Truck,
 } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { rankEssentials } from "../lib/catalog";
+import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
+import { illustrationTint } from "../lib/tint";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -41,7 +45,9 @@ function useProducts(key: string, qs: string, enabled = true) {
 export default function Home() {
   useSeo({
     title: CATALOGUE_ONLY
-      ? `${BRAND_NAME} — Medicine Information Catalogue`
+      ? LIMITED_ORDERING
+        ? `${BRAND_NAME} — Health Devices & Supplies Online`
+        : `${BRAND_NAME} — Medicine Information Catalogue`
       : BRAND_NAME === "MediCart"
         ? "MediCart — Medicines & Health Products Delivered (Demo)"
         : `${BRAND_NAME} — Medicines & Health Products`,
@@ -114,9 +120,12 @@ export default function Home() {
 
   return (
     <div>
-      <Hero />
+      <Hero orderable={orderNow.data?.data} />
 
       <div className="page space-y-14 py-10 sm:space-y-16 sm:py-14">
+        {LIMITED_ORDERING && <OrderOnline products={orderNow.data?.data} loading={orderNow.isLoading} total={orderNow.data?.meta?.totalItems} />}
+        {LIMITED_ORDERING && <HowItWorks />}
+
         {(buyAgainSlugs?.data.length ?? 0) > 0 && (
           <ProductRail
             id="buy-again"
@@ -143,16 +152,6 @@ export default function Home() {
           />
         )}
 
-        {LIMITED_ORDERING && (
-          <ProductRail
-            id="order-online"
-            title="Order online"
-            subtitle="Health devices and supplies. Order here, confirm on WhatsApp"
-            seeAllTo="/products?order=1"
-            products={orderNow.data?.data}
-            loading={orderNow.isLoading}
-          />
-        )}
 
         <CategoryGrid categories={categories?.data} loading={loadingCats} />
 
@@ -216,8 +215,8 @@ export default function Home() {
 
         <SeasonalCollection />
 
-        {/* The guides open help articles, which describe ordering; hidden while ordering is off. */}
-        {!CATALOGUE_ONLY && <HealthGuides />}
+        {/* The guides open help articles; hidden while the site has no ordering at all. */}
+        {(!CATALOGUE_ONLY || LIMITED_ORDERING) && <HealthGuides />}
 
         {CATALOGUE_ONLY ? <CatalogueFAQ /> : <FAQ />}
       </div>
@@ -227,7 +226,7 @@ export default function Home() {
 
 // ---------------------------------------------------------------- hero
 
-function Hero() {
+function Hero({ orderable }: { orderable?: Product[] }) {
   const navigate = useNavigate();
   const history = useSearchHistory();
   const { eta, area, pin } = useDeliveryEstimate();
@@ -254,10 +253,15 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2 !text-brand-200">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
-            {CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {LIMITED_ORDERING ? "Health devices & supplies, delivered in India" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
-            {CATALOGUE_ONLY ? (
+            {LIMITED_ORDERING ? (
+              <>
+                Health essentials,
+                <span className="block text-[#f2c879]">ordered in minutes.</span>
+              </>
+            ) : CATALOGUE_ONLY ? (
               <>
                 Know your medicine.
                 <span className="block text-[#f2c879]">Brand by brand.</span>
@@ -272,7 +276,7 @@ function Hero() {
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
               ? LIMITED_ORDERING
-                ? "Order selected health devices and supplies and confirm on WhatsApp. Look up any medicine by brand or salt; medicines are shown for information only."
+                ? "Syringes, monitors, masks and skin care. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
@@ -297,6 +301,17 @@ function Hero() {
             </div>
           </div>
 
+          {LIMITED_ORDERING && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link to="/products?order=1" className="btn btn-lg bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
+                <ShoppingCart size={18} aria-hidden /> Shop now
+              </Link>
+              <a href="#how-it-works" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">
+                How it works
+              </a>
+            </div>
+          )}
+
           {/* Phones: the prescription path as one tappable row, above the fold. */}
           {!CATALOGUE_ONLY && (
           <Link
@@ -315,7 +330,14 @@ function Hero() {
           )}
 
           <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-brand-50 sm:mt-8 sm:grid-cols-4 sm:text-sm">
-            {CATALOGUE_ONLY ? (
+            {LIMITED_ORDERING ? (
+              <>
+                <HeroPoint icon={MessageCircle}>Confirm on WhatsApp</HeroPoint>
+                <HeroPoint icon={BadgeIndianRupee}>Pay after confirmation</HeroPoint>
+                <HeroPoint icon={Truck}>{eta ? `${area?.city || pin}: ${eta}` : "Delivery time by PIN"}</HeroPoint>
+                <HeroPoint icon={Lock}>No account needed</HeroPoint>
+              </>
+            ) : CATALOGUE_ONLY ? (
               <>
                 <HeroPoint icon={FlaskConical}>Search by salt</HeroPoint>
                 <HeroPoint icon={ClipboardCheck}>Pack details shown</HeroPoint>
@@ -334,9 +356,108 @@ function Hero() {
         </div>
 
         <div className="hidden lg:block">
-          <PackShowcase />
+          {LIMITED_ORDERING ? <OrderShowcase products={orderable} /> : <PackShowcase />}
         </div>
       </div>
+    </section>
+  );
+}
+
+// One of each kind of product, so the first screen shows the range and price.
+function OrderShowcase({ products }: { products?: Product[] }) {
+  const seen = new Set<string>();
+  const items = (products ?? []).filter((p) => {
+    const art = productImage(p) ?? p.id;
+    if (seen.has(art)) return false;
+    seen.add(art);
+    return true;
+  });
+  return (
+    <div className="rounded-3xl bg-white p-5 text-ink-900 shadow-pop">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <p className="text-sm font-semibold text-ink-900">Order online</p>
+        <Link to="/products?order=1" className="text-xs font-semibold text-brand-700 hover:text-brand-800">
+          See all
+        </Link>
+      </div>
+      <ul className="mt-3 grid grid-cols-2 gap-3">
+        {!products && Array.from({ length: 4 }).map((_, i) => <li key={i} className="skeleton aspect-square rounded-2xl" />)}
+        {items.slice(0, 4).map((p) => (
+          <li key={p.id}>
+            <Link to={`/products/${p.slug}`} className="group block rounded-2xl border border-ink-100 p-2 transition-[box-shadow,border-color] hover:border-ink-200 hover:shadow-cardHover">
+              <span className={`block aspect-[5/4] rounded-xl ${illustrationTint(p.genericName ?? p.name)}`}>
+                <ProductImage src={productImage(p)} alt="" pad="p-3" eager />
+              </span>
+              <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
+                <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
+                <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 px-1 text-2xs text-ink-500">Pictures are illustrations. The item you receive may look different.</p>
+    </div>
+  );
+}
+
+function OrderOnline({ products, loading, total }: { products?: Product[]; loading: boolean; total?: number }) {
+  return (
+    <section aria-labelledby="order-online-title">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <h2 id="order-online-title" className="section-title">
+            Order online
+          </h2>
+          <p className="section-sub">Health devices, supplies and skin care you can add to your cart now</p>
+        </div>
+        <Link to="/products?order=1" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
+          See all{total ? ` ${total}` : ""}
+        </Link>
+      </div>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+        {loading
+          ? Array.from({ length: 10 }).map((_, i) => (
+              <li key={i}>
+                <ProductCardSkeleton />
+              </li>
+            ))
+          : (products ?? []).slice(0, 10).map((p) => (
+              <li key={p.id}>
+                <ProductCard product={p} />
+              </li>
+            ))}
+      </ul>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  const steps = [
+    { icon: ShoppingCart, title: "Add to cart", body: "Choose your items and check out as a guest with your address and PIN code." },
+    { icon: MessageCircle, title: "Confirm on WhatsApp", body: "WhatsApp opens with your order written out. Send it, and we confirm price and stock." },
+    { icon: PackageCheck, title: "Pay, then we deliver", body: "Agree payment with us after confirmation and follow your order on the Track order page." },
+  ];
+  return (
+    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-40 rounded-3xl bg-brand-900 p-6 text-white sm:p-8">
+      <h2 id="how-title" className="font-display text-xl font-bold sm:text-2xl">
+        How ordering works
+      </h2>
+      <ol className="mt-5 grid gap-5 sm:grid-cols-3 sm:gap-8">
+        {steps.map(({ icon: Icon, title, body }, i) => (
+          <li key={title} className="flex gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-200">
+              <Icon size={21} aria-hidden />
+            </span>
+            <span>
+              <span className="block font-semibold">
+                {i + 1}. {title}
+              </span>
+              <span className="mt-1 block text-sm leading-relaxed text-brand-100">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -382,7 +503,7 @@ function PackShowcase() {
                   className="group block rounded-2xl border border-ink-100 bg-white p-2 transition-[box-shadow,border-color] hover:border-ink-200 hover:shadow-cardHover"
                 >
                   <span className="block aspect-[5/4]">
-                    <ProductImage src={p.imageUrl} alt={titleCase(p.name)} pad="p-1" eager />
+                    <ProductImage src={productImage(p)} alt={titleCase(p.name)} pad="p-1" eager />
                   </span>
                   <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
                     <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
@@ -553,9 +674,11 @@ function SeasonalCollection() {
 
 function HealthGuides() {
   const guides = [
-    { to: "/help/generics", tag: "Save smarter", title: "Branded vs generic: what's the difference?", body: "Why medicines with the same salt can cost very different amounts." },
+    { to: "/help/generics", tag: "Medicine basics", title: "Branded vs generic: what's the difference?", body: "What a salt is, and what to check before changing brand." },
     { to: "/help/storage", tag: "Medicine safety", title: "How to store medicines at home", body: "Heat, humidity and light: simple rules that keep medicines effective." },
-    { to: "/help/prescriptions", tag: "Ordering", title: "What makes a prescription valid?", body: "The details a pharmacist checks before dispensing Rx medicines." },
+    LIMITED_ORDERING
+      ? { to: "/help/delivery", tag: "Ordering", title: "Delivery: how it works", body: "Where we deliver, what it costs and when the clock starts." }
+      : { to: "/help/prescriptions", tag: "Ordering", title: "What makes a prescription valid?", body: "The details a pharmacist checks before dispensing Rx medicines." },
   ];
   return (
     <section aria-labelledby="guides-title">

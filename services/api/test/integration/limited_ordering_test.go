@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sanyam/medicart/services/api/internal/cart"
+	"github.com/sanyam/medicart/services/api/internal/catalog"
 	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/orders"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
@@ -61,5 +62,32 @@ func TestLimitedOrderingAndManualPayment(t *testing.T) {
 	}
 	if o.Status != orders.StatusProcessing {
 		t.Fatalf("status %s", o.Status)
+	}
+}
+
+// Products sold online lead the default listing; counts, filters and explicit
+// sorts are unaffected, and a listed prescription product is never promoted.
+func TestOrderableProductsLeadTheListing(t *testing.T) {
+	ctx := context.Background()
+	insertProduct(t, "Lead Device", "LEAD-OK-1", "lead-device", 1000, 1200, false)
+	insertProduct(t, "Lead Rx", "LEAD-RX-1", "lead-rx", 1000, 1200, true)
+	insertProduct(t, "Lead Newer", "LEAD-NO-1", "lead-newer", 900, 1200, false)
+	repo := catalog.NewRepo(pool)
+	_, before, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{PageSize: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo.SetOrderPolicy(orderpolicy.New([]string{"LEAD-OK-1", "LEAD-RX-1"}))
+	got, total, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{PageSize: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != before || got[0].SKU != "LEAD-OK-1" || !got[0].Orderable || got[1].SKU == "LEAD-RX-1" && got[1].Orderable {
+		t.Fatalf("total %d (want %d), first %s", total, before, got[0].SKU)
+	}
+	for _, f := range []catalog.ListFilter{{PageSize: 5, Sort: "price_asc"}, {PageSize: 5, Query: "lead"}} {
+		if _, _, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, f); err != nil {
+			t.Fatalf("%+v: %v", f, err)
+		}
 	}
 }

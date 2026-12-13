@@ -123,6 +123,13 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		return nil, 0, fmt.Errorf("count business products: %w", err)
 	}
 
+	// When only part of the catalogue is sold online, that part leads the
+	// default listing; a search keeps its own relevance order. Added after the
+	// count query, which must not receive an argument it does not use.
+	if skus := r.policy.SKUs(); len(skus) > 0 && q == "" && (f.Sort == "" || f.Sort == "relevance") {
+		orderBy = fmt.Sprintf("(p.sku = ANY(%s) AND NOT bp.requires_prescription) DESC, ", addArg(skus)) + orderBy
+	}
+
 	limitPH := addArg(f.PageSize)
 	offsetPH := addArg((f.Page - 1) * f.PageSize)
 	listSQL := fmt.Sprintf(`

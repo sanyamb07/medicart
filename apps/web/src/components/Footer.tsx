@@ -63,6 +63,14 @@ export default function Footer() {
               <FooterLink to="/help/payments">{t("footer.payments")}</FooterLink>
             </>
           )}
+          {LIMITED_ORDERING && (
+            <>
+              <FooterLink to="/help/delivery">{t("footer.delivery")}</FooterLink>
+              <FooterLink to="/help/returns">{t("footer.returns")}</FooterLink>
+              <FooterLink to="/help/payments">{t("footer.payments")}</FooterLink>
+              <FooterLink to="/help/generics">Health guides</FooterLink>
+            </>
+          )}
           <FooterLink to="/privacy">{t("footer.privacy")}</FooterLink>
           {!CATALOGUE_ONLY && <FooterLink to="/businesses">{t("footer.storefronts")}</FooterLink>}
           <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>

@@ -119,8 +119,8 @@ export default function App() {
           {CATALOGUE_ONLY ? (
             <>
               {/* Catalogue-only: shopping and customer-account pages lead to the enquiry form. */}
-              {["/compare", ...(LIMITED_ORDERING ? [] : ["/cart", "/checkout", "/orders/:reference/confirmation", "/track"]), "/login", "/account",
-                "/businesses", "/upload-prescription", "/help/:topic", "/pay/mock/:providerOrderId"].map((path) => (
+              {[...(LIMITED_ORDERING ? [] : ["/cart", "/checkout", "/orders/:reference/confirmation", "/track"]), "/login", "/account",
+                "/businesses", "/upload-prescription", ...(LIMITED_ORDERING ? [] : ["/help/:topic"]), "/pay/mock/:providerOrderId"].map((path) => (
                 <Route key={path} path={path} element={<Navigate to="/enquiry" replace />} />
               ))}
               {LIMITED_ORDERING && (
@@ -129,8 +129,10 @@ export default function App() {
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/orders/:reference/confirmation" element={<OrderConfirmation />} />
                   <Route path="/track" element={<OrderTracking />} />
+                  <Route path="/help/:topic" element={<Help />} />
                 </>
               )}
+              <Route path="/compare" element={<Compare />} />
               <Route path="/wishlist" element={<Wishlist />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/privacy" element={<Privacy />} />

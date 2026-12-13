@@ -1,3 +1,4 @@
+import { productImage } from "../lib/illustration";
 import { useMemo } from "react";
 import { useSeo } from "../lib/seo";
 import { Link, useSearchParams } from "react-router-dom";
@@ -9,6 +10,7 @@ import { titleCase } from "../lib/categories";
 import { compositionKey, marketerShort } from "../lib/catalog";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { packStep } from "../lib/bulk";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, canOrder } from "../lib/features";
 import { ProductImage, QtyStepper } from "../components/product/bits";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 
@@ -67,7 +69,8 @@ function groupProducts(products: Product[]): Group[] {
     g.items.push(p);
     map.set(key, g);
   }
-  for (const g of map.values()) g.items.sort((a, b) => a.pricePaise - b.pricePaise);
+  // Sorting by a price that is not shown would hint at it, so use the name.
+  for (const g of map.values()) g.items.sort((a, b) => (CATALOGUE_ONLY ? a.name.localeCompare(b.name) : a.pricePaise - b.pricePaise));
   return [...map.values()];
 }
 
@@ -87,9 +90,9 @@ export default function Compare() {
   const key = compositionKey(salt);
 
   useSeo({
-    title: salt ? `Compare ${titleCase(salt)} brands — MediCart` : "Compare medicines — MediCart",
+    title: salt ? `Compare ${titleCase(salt)} brands` : "Compare medicines",
     description: salt
-      ? `Brands containing ${titleCase(salt)}, grouped by exact strength and form, with prices. Ask a pharmacist before switching a prescribed medicine.`
+      ? `Brands containing ${titleCase(salt)}, grouped by exact strength and form. Ask a pharmacist before switching a prescribed medicine.`
       : undefined,
     path: salt ? `/compare?salt=${encodeURIComponent(salt)}` : "/compare",
   });
@@ -143,7 +146,7 @@ export default function Compare() {
         <div className="flex max-w-md gap-3 rounded-2xl border border-rx-200 bg-rx-50 p-4 text-sm text-rx-800">
           <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
           <p>
-            Prices are compared only within a group. Brands in one group share composition, strength, form and release type, but your
+            {!CATALOGUE_ONLY && "Prices are compared only within a group. "}Brands in one group share composition, strength, form and release type, but your
             doctor or pharmacist should confirm any switch of a prescribed medicine.
           </p>
         </div>
@@ -185,7 +188,8 @@ export default function Compare() {
 // ---------------------------------------------------------------- group table
 
 function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null }) {
-  const comparable = !!group.strength && group.items.length > 1;
+  const priced = group.items.every(canOrder);
+  const comparable = priced && !!group.strength && group.items.length > 1;
   const lowest = group.items[0]?.pricePaise ?? 0;
   const highest = group.items[group.items.length - 1]?.pricePaise ?? 0;
   return (
@@ -233,7 +237,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
               <td className="px-5 py-3">
                 <Link to={`/products/${p.slug}`} className="flex items-center gap-3">
                   <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-inset ring-ink-100">
-                    <ProductImage src={p.imageUrl} alt="" pad="p-1" />
+                    <ProductImage src={productImage(p)} alt="" pad="p-1" />
                   </span>
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink-900 hover:text-brand-700">
@@ -253,11 +257,11 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
               <td className="truncate px-3 py-3 text-ink-700">{p.brandName ?? marketerShort(p.manufacturerInfo) ?? <span className="text-ink-400">Not confirmed</span>}</td>
               <td className="px-3 py-3 text-ink-700">{p.packSize ?? <span className="text-ink-400">—</span>}</td>
               <td className="px-3 py-3 text-right tabular">
-                <span className="block font-bold text-ink-900">{usdUnit(p.pricePaise)}</span>
+                <span className="block font-bold text-ink-900">{canOrder(p) ? usdUnit(p.pricePaise) : <span className="font-normal text-ink-500">On enquiry</span>}</span>
                 {usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 && <span className="block text-xs text-ink-500 line-through">{usdUnit(p.mrpPaise)}</span>}
               </td>
               <td className="px-3 py-3">
-                {p.inStock ? <span className="font-medium text-save-700">In stock</span> : <span className="font-medium text-red-700">Unavailable</span>}
+                {!canOrder(p) ? <span className="text-ink-500">Information only</span> : p.inStock ? <span className="font-medium text-save-700">{LIMITED_ORDERING ? "Order online" : "In stock"}</span> : <span className="font-medium text-red-700">Unavailable</span>}
               </td>
               <td className="px-5 py-3 text-right">
                 <AddButton product={p} />
@@ -273,7 +277,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
           <li key={p.id} className={`p-4 ${p.id === anchorId ? "bg-brand-50/50" : ""}`}>
             <div className="flex gap-3">
               <Link to={`/products/${p.slug}`} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-inset ring-ink-100">
-                <ProductImage src={p.imageUrl} alt="" pad="p-1" />
+                <ProductImage src={productImage(p)} alt="" pad="p-1" />
               </Link>
               <div className="min-w-0 flex-1">
                 <Link to={`/products/${p.slug}`} className="block font-semibold leading-snug text-ink-900">
@@ -287,7 +291,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
                 )}
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <span className="tabular">
-                    <span className="font-bold text-ink-900">{usdUnit(p.pricePaise)}</span>
+                    <span className="font-bold text-ink-900">{canOrder(p) ? usdUnit(p.pricePaise) : <span className="text-sm font-normal text-ink-500">Price on enquiry</span>}</span>
                     {usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 && <span className="ml-1.5 text-xs text-ink-500 line-through">{usdUnit(p.mrpPaise)}</span>}
                   </span>
                   <AddButton product={p} />
@@ -307,6 +311,13 @@ function AddButton({ product }: { product: Product }) {
   const setQty = useSetCartQty();
   const inCart = qtyOf(product.id);
   const name = titleCase(product.name);
+  if (!canOrder(product)) {
+    return (
+      <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="btn btn-sm btn-secondary" aria-label={`Enquire about ${name}`}>
+        Enquire
+      </Link>
+    );
+  }
   if (inCart > 0) {
     return (
       <QtyStepper

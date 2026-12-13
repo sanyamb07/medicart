@@ -12,6 +12,13 @@
 // A band's upper bound belongs to that band (₹2 exactly → $0.10).
 // Delivery fees are not per-pill, so they use the flat ÷50 rate.
 
+import { LIMITED_ORDERING } from "./features";
+
+// The MRPs in the catalogue are placeholders (price + 25%), not the figures
+// printed on the packs. A live store must not advertise a discount against
+// them, so it shows no MRP and no "% off" until real MRPs are loaded.
+export const SHOW_MRP = !LIMITED_ORDERING;
+
 const BANDS: [maxPaise: number, cents: number][] = [
   [200, 10],
   [400, 15],
@@ -58,7 +65,7 @@ interface PricedLine {
 /** Item totals in US cents: what the customer pays for items, the MRP total, and the saving. */
 export function usdItemTotals(lines: PricedLine[]) {
   const subtotal = lines.reduce((s, l) => s + pillUsdCents(l.unitPricePaise) * l.qty, 0);
-  const mrp = lines.reduce((s, l) => s + pillUsdCents(l.unitMrpPaise ?? l.unitPricePaise) * l.qty, 0);
+  const mrp = lines.reduce((s, l) => s + pillUsdCents((SHOW_MRP && l.unitMrpPaise) || l.unitPricePaise) * l.qty, 0);
   return { subtotal, mrp, discount: Math.max(0, mrp - subtotal) };
 }
 
@@ -69,6 +76,7 @@ export function usdOrderTotal(o: { items: PricedLine[]; deliveryFeePaise: number
 
 /** "% off" in dollars (rupee bands can collapse MRP and price into the same $ amount). */
 export function usdDiscountPercent(pricePaise: number, mrpPaise: number): number {
+  if (!SHOW_MRP) return 0;
   const p = pillUsdCents(pricePaise), m = pillUsdCents(mrpPaise);
   return m > p ? Math.round(((m - p) / m) * 100) : 0;
 }

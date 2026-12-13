@@ -9,7 +9,7 @@ import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 
-import { CATALOGUE_ONLY } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 
 const PAGE_SIZE = 24;
 
@@ -20,8 +20,8 @@ const ALL_SORTS = [
   ["name_asc", "Name: A to Z"],
   ["newest", "Newest"],
 ] as const;
-// No prices are shown in catalogue-only mode, so sorting by them would look arbitrary.
-const SORTS = CATALOGUE_ONLY ? ALL_SORTS.filter(([v]) => !v.startsWith("price_")) : ALL_SORTS;
+// Products without a visible price cannot be sorted by it: the order would look arbitrary.
+const UNPRICED_SORTS = ALL_SORTS.filter(([v]) => !v.startsWith("price_"));
 
 const PRICE_BANDS = [
   { label: "Under $2", min: "", max: "100" },
@@ -95,7 +95,9 @@ export default function ProductListing() {
   useSeo({
     title: q ? `${q} – search` : title,
     description: categoryName
-      ? `${categoryName}: compare brands and prices against MRP. Prescriptions are checked by a pharmacist.`
+      ? CATALOGUE_ONLY
+        ? `${categoryName}: compare brands by composition, strength and form.`
+        : `${categoryName}: compare brands and prices against MRP. Prescriptions are checked by a pharmacist.`
       : undefined,
     path: category ? `/products?category=${encodeURIComponent(category)}` : "/products",
     noindex: !!q || !!brand || !!rx || !!order,
@@ -186,6 +188,24 @@ export default function ProductListing() {
         </div>
       </div>
 
+      {LIMITED_ORDERING && !q && (
+        <div className="mt-5 flex gap-2" role="group" aria-label="What to show">
+          {[
+            { on: !!order, label: "Order online", go: () => setParams({ order: "1" }) },
+            { on: !order, label: "All products & medicines", go: () => setParams({}) },
+          ].map((tab) => (
+            <button key={tab.label} type="button" aria-pressed={tab.on} onClick={tab.go} className={`chip ${tab.on ? "chip-active" : ""}`}>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {order && (
+        <p className="mt-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
+          Add to cart, check out as a guest, then confirm on WhatsApp. <strong>You pay only after we confirm your order.</strong>
+        </p>
+      )}
+
       {saltMatch && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 sm:p-4">
           <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-brand-200 sm:flex">
@@ -199,11 +219,9 @@ export default function ProductListing() {
                 : " Same salt can mean very different prices. Check strength and form match your prescription before switching."}
             </span>
           </p>
-          {!CATALOGUE_ONLY && (
-            <Link to={`/compare?salt=${encodeURIComponent(saltMatch.salt)}`} className="btn btn-sm btn-secondary shrink-0">
-              Compare brands
-            </Link>
-          )}
+          <Link to={`/compare?salt=${encodeURIComponent(saltMatch.salt)}`} className="btn btn-sm btn-secondary shrink-0">
+            Compare brands
+          </Link>
           {!CATALOGUE_ONLY && sort !== "price_asc" && (
             <button onClick={() => update({ sort: "price_asc" })} className="btn btn-sm btn-primary shrink-0">
               <span className="sm:hidden">Cheapest first</span>
@@ -213,15 +231,16 @@ export default function ProductListing() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[15.5rem_1fr]">
-        <aside className="hidden lg:block" aria-label="Filters">
+      <div className={`mt-6 grid gap-8 ${order ? "" : "lg:grid-cols-[15.5rem_1fr]"}`}>
+        {/* The online range is one short page: filters would only empty it. */}
+        <aside className={order ? "hidden" : "hidden lg:block"} aria-label="Filters">
           <div className="sticky top-36">{filters}</div>
         </aside>
 
         <div className="min-w-0">
           {/* Toolbar */}
           <div className="sticky top-[var(--header-h,7.5rem)] lg:static z-20 -mx-4 mb-4 flex items-center gap-2 border-b border-ink-200/70 bg-canvas/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            <button onClick={() => setSheetOpen(true)} className="btn btn-sm btn-secondary lg:hidden">
+            <button onClick={() => setSheetOpen(true)} className={`btn btn-sm btn-secondary lg:hidden ${order ? "!hidden" : ""}`}>
               <SlidersHorizontal size={15} /> Filters
               {activeChips.length > 0 && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs text-white">
@@ -254,7 +273,7 @@ export default function ProductListing() {
                 onChange={(e) => update({ sort: e.target.value === "relevance" ? "" : e.target.value })}
                 className="h-9 rounded-lg border border-ink-200 bg-white pl-3 pr-8 text-sm font-medium text-ink-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none"
               >
-                {SORTS.map(([v, l]) => (
+                {(CATALOGUE_ONLY && !order ? UNPRICED_SORTS : ALL_SORTS).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -287,7 +306,7 @@ export default function ProductListing() {
 
           {!isLoading && !isError && products.length > 0 && (
             <>
-              <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+              <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 ${order ? "lg:grid-cols-4 xl:grid-cols-5" : "xl:grid-cols-4"} transition-opacity ${isFetching ? "opacity-60" : ""}`}>
                 {products.map((p, i) => (
                   <li key={p.id}>
                     <ProductCard product={p} eager={i < 4} />

@@ -1,5 +1,6 @@
+import { productImage } from "../lib/illustration";
 import { Link } from "react-router-dom";
-import { FileText, MessageSquareText, Plus, Truck } from "lucide-react";
+import { FileText, MessageSquareText, ShoppingCart, Truck } from "lucide-react";
 import { LIMITED_ORDERING, canOrder } from "../lib/features";
 import type { Product } from "../types";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
@@ -43,7 +44,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
           }`}
         >
           <ProductImage
-            src={product.imageUrl}
+            src={productImage(product)}
             alt=""
             eager={eager}
             pad={isIllustration ? "px-6 pb-7 pt-5" : "p-1.5"}
@@ -86,7 +87,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
           <div className="relative z-10 mt-auto pt-3">
             <Link
               to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
-              className="btn btn-sm w-full bg-brand-50 text-brand-800 hover:bg-brand-600 hover:text-white"
+              className="btn btn-sm btn-secondary w-full"
               aria-label={`Enquire about ${name}`}
             >
               <MessageSquareText size={15} aria-hidden /> Enquire
@@ -107,6 +108,8 @@ export default function ProductCard({ product, eager = false }: { product: Produ
                 </span>
                 <span className="badge badge-save">{usdDiscountPercent(product.pricePaise, product.mrpPaise)}% off</span>
               </>
+            ) : LIMITED_ORDERING ? (
+              "Pay after we confirm"
             ) : (
               "MRP, incl. taxes"
             )}
@@ -141,11 +144,11 @@ export default function ProductCard({ product, eager = false }: { product: Produ
                 onClick={() => add.mutate({ productId: product.id, qty: packStep(product.dosageForm), pricePaise: product.pricePaise, name })}
                 disabled={!product.inStock || add.isPending}
                 aria-label={`Add ${name} to cart`}
-                className="btn btn-sm w-full bg-brand-50 text-brand-800 hover:bg-brand-600 hover:text-white disabled:text-ink-400 disabled:bg-ink-50"
+                className="btn btn-sm btn-primary w-full"
               >
                 {!product.inStock ? "Out of stock" : add.isPending ? "Adding…" : (
                   <>
-                    <Plus size={15} strokeWidth={2.5} /> Add to cart
+                    <ShoppingCart size={15} /> Add to cart
                   </>
                 )}
               </button>

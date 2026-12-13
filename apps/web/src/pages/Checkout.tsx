@@ -1,3 +1,4 @@
+import { productImage } from "../lib/illustration";
 import { useEffect, useRef, useState } from "react";
 import { useNoIndex } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
@@ -357,7 +358,7 @@ export default function Checkout() {
                 {cart.lines.map((l) => (
                   <li key={l.productId} className="flex items-center gap-3">
                     <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-                      <ProductImage src={l.imageUrl} alt="" pad="p-1" />
+                      <ProductImage src={productImage({ ...l, name: l.productName })} alt="" pad="p-1" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink-900">{titleCase(l.productName)}</span>

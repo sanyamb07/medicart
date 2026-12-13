@@ -1,3 +1,4 @@
+import { productImage } from "../lib/illustration";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,7 @@ import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Search, Trending
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { canOrder } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -375,7 +376,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
       return (
         <>
           <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-            <ProductImage src={p.imageUrl} alt="" pad="p-1" />
+            <ProductImage src={productImage(p)} alt="" pad="p-1" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-medium text-ink-900">
@@ -386,7 +387,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
             </span>
           </span>
           <span className="shrink-0 text-right">
-            {!CATALOGUE_ONLY && <span className="block text-sm font-semibold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>}
+            {canOrder(p) && <span className="block text-sm font-semibold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>}
             {p.requiresPrescription ? (
               <span className="block text-xs font-medium text-rx-700">Rx required</span>
             ) : usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 ? (
