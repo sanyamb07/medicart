@@ -74,3 +74,27 @@ func TestEmailAlertConfig(t *testing.T) {
 		t.Fatalf("alerts-off rejected: %v", err)
 	}
 }
+
+// Ordering for an approved product list, paid for outside the site.
+func TestLimitedOrdering(t *testing.T) {
+	limited := func() *Config {
+		c := prodConfig()
+		c.Payments.Driver, c.OrderingEnabled = "manual", true
+		c.OrderingAllowedSKUs = []string{"DEV-1"}
+		return c
+	}
+	if err := limited().Validate(); err != nil {
+		t.Fatalf("limited ordering rejected: %v", err)
+	}
+	for name, mutate := range map[string]func(*Config){
+		"no product list":    func(c *Config) { c.OrderingAllowedSKUs = nil },
+		"rx sales":           func(c *Config) { c.RxSales = true },
+		"no whatsapp number": func(c *Config) { c.WhatsApp.BusinessNumber = "" },
+	} {
+		c := limited()
+		mutate(c)
+		if err := c.Validate(); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

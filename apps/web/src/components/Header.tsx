@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FileUp, Heart, MessageSquareText, Package, ShoppingCart, User } from "lucide-react";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { CAN_ORDER, CATALOGUE_ONLY } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { useAuth } from "../hooks/useAuth";
@@ -121,9 +121,16 @@ export default function Header() {
 
               <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
                 {CATALOGUE_ONLY ? (
+                  <>
                   <Link to="/enquiry" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1">
                     <MessageSquareText size={16} aria-hidden /> Enquire
                   </Link>
+                  {CAN_ORDER && (
+                    <Link to="/track" className="icon-btn" aria-label={t("nav.trackOrder")} title={t("nav.trackOrder")}>
+                      <Package size={19} aria-hidden />
+                    </Link>
+                  )}
+                  </>
                 ) : (
                   <>
                 <Link
@@ -152,7 +159,7 @@ export default function Header() {
                     <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-white" aria-hidden />
                   )}
                 </Link>
-                {!CATALOGUE_ONLY && (
+                {CAN_ORDER && (
                 <Link
                   to="/cart"
                   className="relative inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-ink-800 hover:bg-ink-100 sm:bg-ink-900 sm:px-3.5 sm:text-white sm:hover:bg-ink-800"

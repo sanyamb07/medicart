@@ -43,3 +43,6 @@ prod-seed/
 # python bytecode
 __pycache__/
 *.pyc
+
+# Cloudflare deploy tool cache
+.wrangler/

@@ -14,29 +14,35 @@ import (
 	"fmt"
 
 	"github.com/sanyam/medicart/services/api/internal/db"
+	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/platform/idgen"
 )
 
 var ErrLineNotFound = errors.New("cart: item not in cart")
 
+// ErrNotOrderable: the product is listed but not sold online here.
+var ErrNotOrderable = errors.New("cart: product cannot be ordered online")
+
 // Line is one priced cart line.
 type Line struct {
-	ProductID      string  `json:"productId"`
-	ProductSlug    string  `json:"productSlug"`
-	ProductName    string  `json:"productName"`
-	ProductSKU     string  `json:"productSku"`
-	BrandName      *string `json:"brandName"`
-	ImageURL       *string `json:"imageUrl"`
-	PackSize       *string `json:"packSize"`
-	Strength       *string `json:"strength"`
-	DosageForm     *string `json:"dosageForm"`
-	Qty            int     `json:"qty"`
-	UnitMRPPaise   int64   `json:"unitMrpPaise"`
-	UnitPricePaise int64   `json:"unitPricePaise"`
-	LineTotalPaise int64   `json:"lineTotalPaise"`
-	RequiresRx     bool    `json:"requiresPrescription"`
-	AvailableQty   int     `json:"availableQty"`
-	MaxQtyPerOrder int     `json:"maxQtyPerOrder"`
+	ProductID   string  `json:"productId"`
+	ProductSlug string  `json:"productSlug"`
+	ProductName string  `json:"productName"`
+	ProductSKU  string  `json:"productSku"`
+	BrandName   *string `json:"brandName"`
+	ImageURL    *string `json:"imageUrl"`
+	PackSize    *string `json:"packSize"`
+	Strength    *string `json:"strength"`
+	DosageForm  *string `json:"dosageForm"`
+	// PackStep: the line is bought in multiples of this many units (10 for tablets/capsules).
+	PackStep       int   `json:"packStep"`
+	Qty            int   `json:"qty"`
+	UnitMRPPaise   int64 `json:"unitMrpPaise"`
+	UnitPricePaise int64 `json:"unitPricePaise"`
+	LineTotalPaise int64 `json:"lineTotalPaise"`
+	RequiresRx     bool  `json:"requiresPrescription"`
+	AvailableQty   int   `json:"availableQty"`
+	MaxQtyPerOrder int   `json:"maxQtyPerOrder"`
 	// Exceeded is true when qty in the cart is more than can actually be
 	// fulfilled right now. The frontend highlights this before checkout.
 	Exceeded bool `json:"exceeded"`
@@ -53,7 +59,13 @@ type Summary struct {
 	HasIssues     bool    `json:"hasIssues"`
 }
 
-type Service struct{ pool *db.Pool }
+type Service struct {
+	pool   *db.Pool
+	policy *orderpolicy.Policy
+}
+
+// SetOrderPolicy limits which products can be added to a cart and ordered.
+func (s *Service) SetOrderPolicy(p *orderpolicy.Policy) { s.policy = p }
 
 func NewService(pool *db.Pool) *Service { return &Service{pool: pool} }
 
@@ -108,23 +120,37 @@ func (s *Service) AddItem(ctx context.Context, cartID, productID string, qty int
 		return err
 	}
 	var maxQty int
+	var form *string
+	var sku string
+	var rx bool
 	err = s.pool.QueryRow(ctx, `
-		SELECT p.max_qty_per_order FROM storefront_listings sl JOIN products p ON p.id = sl.product_id
+		SELECT p.max_qty_per_order, p.dosage_form, p.sku, sl.requires_prescription FROM storefront_listings sl JOIN products p ON p.id = sl.product_id
 		 WHERE sl.product_id = $1 AND sl.business_id = $2`, productID, businessID).
-		Scan(&maxQty)
+		Scan(&maxQty, &form, &sku, &rx)
 	if db.IsNoRows(err) {
 		return fmt.Errorf("cart: product not found")
 	}
 	if err != nil {
 		return fmt.Errorf("load product: %w", err)
 	}
+	if !s.policy.Allows(sku, rx) {
+		return ErrNotOrderable
+	}
 
+	// Whole packs only (strips of 10 for tablets/capsules), capped at max.
+	step := PackStep(form)
+	var current int
+	if err := s.pool.QueryRow(ctx, `SELECT COALESCE((SELECT qty FROM cart_items WHERE cart_id = $1 AND product_id = $2), 0)`,
+		cartID, productID).Scan(&current); err != nil {
+		return fmt.Errorf("load line: %w", err)
+	}
+	next := fitQty(current+qty, step, maxQty)
 	_, err = s.pool.Exec(ctx, `
 		INSERT INTO cart_items (cart_id, product_id, qty)
-		VALUES ($1, $2, LEAST($3::int, $4::int))
+		VALUES ($1, $2, $3::int)
 		ON CONFLICT (cart_id, product_id)
-		DO UPDATE SET qty = LEAST(cart_items.qty + $3::int, $4::int), updated_at = now()`,
-		cartID, productID, qty, maxQty)
+		DO UPDATE SET qty = $3::int, updated_at = now()`,
+		cartID, productID, next)
 	if err != nil {
 		return fmt.Errorf("add item: %w", err)
 	}
@@ -147,20 +173,26 @@ func (s *Service) SetQty(ctx context.Context, cartID, productID string, qty int)
 		return err
 	}
 	var maxQty int
+	var form *string
+	var sku string
+	var rx bool
 	err = s.pool.QueryRow(ctx, `
-		SELECT p.max_qty_per_order FROM storefront_listings sl JOIN products p ON p.id = sl.product_id
+		SELECT p.max_qty_per_order, p.dosage_form, p.sku, sl.requires_prescription FROM storefront_listings sl JOIN products p ON p.id = sl.product_id
 		 WHERE sl.product_id = $1 AND sl.business_id = $2`, productID, businessID).
-		Scan(&maxQty)
+		Scan(&maxQty, &form, &sku, &rx)
 	if db.IsNoRows(err) {
 		return fmt.Errorf("cart: product not found")
 	}
 	if err != nil {
 		return fmt.Errorf("load product: %w", err)
 	}
+	if !s.policy.Allows(sku, rx) {
+		return ErrNotOrderable
+	}
 
 	tag, err := s.pool.Exec(ctx, `
-		UPDATE cart_items SET qty = LEAST($3::int, $4::int), updated_at = now()
-		 WHERE cart_id = $1 AND product_id = $2`, cartID, productID, qty, maxQty)
+		UPDATE cart_items SET qty = $3::int, updated_at = now()
+		 WHERE cart_id = $1 AND product_id = $2`, cartID, productID, fitQty(qty, PackStep(form), maxQty))
 	if err != nil {
 		return fmt.Errorf("update item: %w", err)
 	}
@@ -217,7 +249,10 @@ func (s *Service) Get(ctx context.Context, cartID string) (*Summary, error) {
 			&l.MaxQtyPerOrder, &l.IsActive, &availQty); err != nil {
 			return nil, err
 		}
+		// A line that is not sold online counts as inactive, which blocks checkout.
+		l.IsActive = l.IsActive && s.policy.Allows(l.ProductSKU, l.RequiresRx)
 		l.AvailableQty = int(availQty)
+		l.PackStep = PackStep(l.DosageForm)
 		l.LineTotalPaise = l.UnitPricePaise * int64(l.Qty)
 		l.Exceeded = !l.IsActive || l.Qty > l.AvailableQty
 		sum.Lines = append(sum.Lines, &l)

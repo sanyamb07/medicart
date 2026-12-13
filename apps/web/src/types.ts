@@ -23,6 +23,8 @@ export interface Product {
   discountPercent: number;
   requiresPrescription: boolean;
   maxQtyPerOrder: number;
+  /** False when this storefront does not sell the product online. */
+  orderable?: boolean;
   isDemoData: boolean;
   isFeatured: boolean;
   inStock: boolean;
@@ -66,6 +68,9 @@ export interface CartLine {
   brandName: string | null;
   imageUrl: string | null;
   packSize: string | null;
+  dosageForm?: string | null;
+  /** Bought in multiples of this many units (10 for tablets/capsules). */
+  packStep?: number;
   qty: number;
   unitMrpPaise: number;
   unitPricePaise: number;
@@ -153,6 +158,8 @@ export interface OrderListItem {
   recipientName: string;
   contactMobile: string;
   totalPaise: number;
+  /** Dollar total shown to the customer (customer order list only). */
+  totalUsdCents?: number;
   itemCount: number;
   placedAt: string;
 }
@@ -166,6 +173,8 @@ export interface ServiceabilityArea {
   etaMaxDays: number | null;
   codAvailable: boolean;
   deliveryFeePaise: number;
+  /** Item subtotal from which delivery is free (same rule the order uses). */
+  freeAbovePaise?: number;
 }
 
 export interface Prescription {
@@ -324,7 +333,34 @@ export interface AffiliateSettings {
 export type EnrichmentStatus =
   | "pending" | "processing" | "partially_completed" | "completed" | "needs_manual_review" | "failed";
 
+export interface GuideInteraction {
+  with: string;
+  severity: "severe" | "moderate" | "minor";
+  text: string;
+}
+
+// General information composed by the API from our own ingredient guides.
+// It holds no dosage and has not been reviewed by a pharmacist.
+export interface MedicineGuide {
+  intro: string[];
+  uses: { title: string; text: string }[];
+  sideEffects: string[];
+  howToUse: string;
+  howItWorks: { ingredient: string; text: string }[];
+  safety: {
+    topic: "alcohol" | "pregnancy" | "breastfeeding" | "driving" | "kidney" | "liver";
+    level: "safe" | "caution" | "consult" | "unsafe";
+    text: string;
+  }[];
+  warnings: string[];
+  tips: string[];
+  interactions: GuideInteraction[];
+  lifestyle: GuideInteraction[];
+  notCovered: string[];
+}
+
 export interface MedicineInfo {
+  guide?: MedicineGuide | null;
   productId: string;
   name: string;
   genericName: string | null;

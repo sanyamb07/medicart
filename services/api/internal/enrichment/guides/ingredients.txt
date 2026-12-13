@@ -1,0 +1,813 @@
+# KEY[@route,route] | class | uses | overrides (field=text; repeat)
+# routes: or=oral to=topical op=eye in=injection/inhaled an=other. No route = any route not listed.
+SILDENAFIL|pde5|Erectile dysfunction; Pulmonary arterial hypertension
+TADALAFIL|pde5|Erectile dysfunction; Enlarged prostate (BPH); Pulmonary arterial hypertension
+VARDENAFIL|pde5|Erectile dysfunction|ix+=Medicines that affect heart rhythm = Severe ! Can cause a dangerous irregular heartbeat.
+VERDENAFIL=VARDENAFIL
+AVANAFIL|pde5|Erectile dysfunction
+UDENAFIL|pde5|Erectile dysfunction
+DAPOXETINE|dapoxetine|Premature ejaculation
+DAPOXITINE=DAPOXETINE
+DAPXETINE=DAPOXETINE
+DEPOXETINE=DAPOXETINE
+PAPAVERINE|hospital|Cramps and spasm of blood vessels; Erectile dysfunction|warn=Get help at once for an erection lasting more than 4 hours.;;label=Smooth muscle relaxant;;how=It relaxes smooth muscle in blood vessel walls, which widens them.
+ALPROSTADIL|hospital|Erectile dysfunction|warn=Get help at once for an erection lasting more than 4 hours.;;label=Prostaglandin injection;;how=It relaxes the blood vessels of the penis so that more blood flows in.;;use=Use it exactly as your doctor showed you. The first dose is given in the clinic.
+TAPENTADOL|opioid|Moderate to severe pain
+MODAFINIL|wake|Excessive daytime sleepiness
+ARMODAFINIL|wake|Excessive daytime sleepiness
+PREGABALIN|gabapentinoid|Nerve pain; Epilepsy (seizures); Fibromyalgia
+GABAPENTIN|gabapentinoid|Nerve pain; Epilepsy (seizures)
+ZOPICLONE|zdrug|Insomnia
+ESZOPICLONE|zdrug|Insomnia
+ZALEPLON|zdrug|Insomnia|side=Headache; Dizziness; Sleepiness; Nausea
+MELATONIN|melatonin|Insomnia; Jet lag and sleep rhythm problems
+FLUOXETINE|ssri|Depression; Obsessive-compulsive disorder; Panic disorder
+SERTRALINE|ssri|Depression; Obsessive-compulsive disorder; Panic disorder; Anxiety disorders
+PAROXETINE|ssri|Depression; Anxiety disorders; Panic disorder; Obsessive-compulsive disorder|preg=U It can raise the risk of heart defects in the baby. Do not stop it on your own.
+CITALOPRAM|ssri|Depression; Panic disorder|ix+=Medicines that affect heart rhythm = Severe ! Can cause a dangerous irregular heartbeat.
+ESCITALOPRAM|ssri|Depression; Anxiety disorders; Panic disorder|ix+=Medicines that affect heart rhythm = Severe ! Can cause a dangerous irregular heartbeat.
+FLUVOXAMINE|ssri|Obsessive-compulsive disorder; Depression|ix+=Tizanidine = Severe ! Never combine.
+VILAZODONE|ssri|Depression|use=Take it with food at the same time each day: it is not absorbed well on an empty stomach.
+VORTIOXETINE|ssri|Depression
+VENLAFAXINE|snri|Depression; Anxiety disorders; Panic disorder
+DESVENLAFAXINE|snri|Depression
+DULOXETINE|snri|Depression; Anxiety disorders; Nerve pain; Fibromyalgia|liv=U It can damage the liver.
+AMITRIPTYLINE|tca|Depression; Nerve pain; Prevention of migraine
+NORTRIPTYLINE|tca|Depression; Nerve pain
+CLOMIPRAMINE|tca|Depression; Obsessive-compulsive disorder
+IMIPRAMINE|tca|Depression; Diabetes insipidus and bedwetting
+DOXEPIN|tca|Depression; Insomnia
+OPIPRAMOL|tca|Anxiety disorders
+BUPROPION|antidep|Depression; Stopping smoking|how=It increases dopamine and noradrenaline, brain chemicals linked to mood and craving.;;side=Dry mouth; Difficulty sleeping; Headache; Nausea; Restlessness;;warn=It can cause seizures. Do not use it if you have epilepsy or an eating disorder. Get help for thoughts of self-harm.
+MIRTAZAPINE|antidep|Depression|how=It increases noradrenaline and serotonin in the brain, and helps with sleep.;;side=Sleepiness; Increased appetite; Weight gain; Dry mouth; Dizziness;;drive=U It causes sleepiness.
+TRAZODONE|antidep|Depression; Insomnia|how=It balances serotonin in the brain and has a calming effect.;;side=Sleepiness; Dizziness; Dry mouth; Headache; Nausea;;drive=U It causes sleepiness.;;warn=Get help for thoughts of self-harm, fainting, or an erection lasting more than 4 hours.
+TIANEPTINE|antidep|Depression|warn=It can be misused, and a high dose acts like an opioid: it can stop breathing. Use it only as prescribed.
+AGOMELATINE|antidep|Depression|liv=U It can damage the liver, so regular blood tests are needed.
+TRANYLCYPROMINE|maoi|Depression
+QUETIAPINE|antipsychotic|Schizophrenia; Bipolar disorder; Depression
+OLANZAPINE|antipsychotic|Schizophrenia; Bipolar disorder
+RISPERIDONE|antipsychotic|Schizophrenia; Bipolar disorder
+ARIPIPRAZOLE|antipsychotic|Schizophrenia; Bipolar disorder; Depression
+CLOZAPINE|antipsychotic|Schizophrenia|warn=It can cause a dangerous fall in white blood cells, so regular blood tests are essential. Get help at once for fever, sore throat, chest pain, seizures, or severe constipation.
+LURASIDONE|antipsychotic|Schizophrenia; Bipolar disorder|use=Take it with food, at the same time each day.
+CARIPRAZINE|antipsychotic|Schizophrenia; Bipolar disorder
+HALOPERIDOL|antipsychotic|Schizophrenia; Tics and Tourette's syndrome
+CHLORPROMAZINE|antipsychotic|Schizophrenia; Nausea and vomiting
+THIORIDAZINE|antipsychotic|Schizophrenia|warn=It can cause a dangerous irregular heartbeat, so it is used only when other medicines have failed. Get help for fainting or palpitations.
+TRIFLUOPERAZINE|antipsychotic|Schizophrenia; Anxiety disorders
+PIMOZIDE|antipsychotic|Tics and Tourette's syndrome; Schizophrenia
+TIAPRIDE|antipsychotic|Tics and Tourette's syndrome
+LEVOSULPIRIDE|prokinetic|Indigestion and bloating; Acidity and heartburn
+PROCHLORPERAZINE|prokinetic|Nausea and vomiting; Vertigo and Meniere's disease|liv=C
+LITHIUM CARBONATE|lithium|Bipolar disorder
+BUSPIRONE|anxiolytic|Anxiety disorders
+TOFISOPAM|anxiolytic|Anxiety disorders|warn=It belongs to the benzodiazepine family. Use it only as prescribed, and for a short time.
+HYDROXYZINE|sedantihistamine|Anxiety disorders; Itching; Allergies|ix+=Medicines that affect heart rhythm = Severe ! Can cause a dangerous irregular heartbeat.
+ATOMOXETINE|antidep|ADHD|how=It increases noradrenaline in the parts of the brain that control attention.;;side=Reduced appetite; Nausea; Dry mouth; Difficulty sleeping; Stomach pain;;tip=Height, weight, pulse and blood pressure should be checked regularly.;;label=ADHD medicine
+CARISOPRODOL|muscle|Muscle spasm and stiffness|warn=It is habit-forming. Use it for no more than 2 to 3 weeks.
+BACLOFEN|muscle|Spasticity|warn=Stopping it suddenly can cause seizures, hallucinations and high fever.;;kid=U
+CYCLOBENZAPRINE|muscle|Muscle spasm and stiffness|ix+=MAO inhibitors, SSRIs = Severe ! Can cause serotonin syndrome.
+METAXALONE|muscle|Muscle spasm and stiffness
+METHOCARBAMOL|muscle|Muscle spasm and stiffness
+CHLORZOXAZONE|muscle|Muscle spasm and stiffness
+TIZANIDINE|muscle|Spasticity; Muscle spasm and stiffness|ix+=Ciprofloxacin, fluvoxamine = Severe ! Can cause a dangerous fall in blood pressure. Never combine.
+TOLPERISONE|muscle|Muscle spasm and stiffness
+THIOCOLCHICOSIDE|muscle|Muscle spasm and stiffness|preg=U
+DONEPEZIL|dementia|Dementia (Alzheimer's disease)
+GALANTAMINE|dementia|Dementia (Alzheimer's disease)
+RIVASTIGMINE|dementia|Dementia (Alzheimer's disease)
+MEMANTINE|dementia|Dementia (Alzheimer's disease)|side=Headache; Dizziness; Constipation; Sleepiness
+PRAMIPEXOLE|parkinson|Parkinson's disease; Restless legs syndrome
+ROPINIROLE|parkinson|Parkinson's disease; Restless legs syndrome
+RASAGILINE|parkinson|Parkinson's disease|ix+=Antidepressants, tramadol, pethidine = Severe ! Can cause a dangerous reaction.
+SELEGILINE|parkinson|Parkinson's disease|ix+=Antidepressants, tramadol, pethidine = Severe ! Can cause a dangerous reaction.
+AMANTADINE|parkinson|Parkinson's disease
+CARBIDOPA|parkinson|Parkinson's disease
+LEVODOPA|parkinson|Parkinson's disease
+TRIHEXYPHENIDYL|parkinson|Parkinson's disease|how=It blocks a brain chemical called acetylcholine, which eases stiffness and shaking.;;side=Dry mouth; Blurred vision; Constipation; Confusion;;warn=Get help for eye pain, confusion, or being unable to pass urine.
+CABERGOLINE|dopagonist|High prolactin levels
+SUMATRIPTAN|triptan|Migraine
+RIZATRIPTAN|triptan|Migraine
+ZOLMITRIPTAN|triptan|Migraine
+ERGOTAMINE|triptan|Migraine|preg=U;;label=Migraine reliever
+CAFFEINE|nootropic|Migraine|side=Difficulty sleeping; Nervousness; Fast heartbeat;;label=Stimulant;;how=It narrows blood vessels around the brain, and helps other headache medicines to work.
+FLUNARIZINE|vertigo|Prevention of migraine; Vertigo and Meniere's disease|side=Sleepiness; Weight gain; Low mood;;drive=U It causes sleepiness.;;label=Migraine and vertigo medicine;;how=It blocks calcium from entering nerve cells and blood vessels, which makes migraine attacks less likely and eases vertigo.
+LAMOTRIGINE|antiepileptic|Epilepsy (seizures); Bipolar disorder
+LEVETIRACETAM|antiepileptic|Epilepsy (seizures)
+TOPIRAMATE|antiepileptic|Epilepsy (seizures); Prevention of migraine|preg=U It raises the risk of birth defects.;;side=Tingling in hands or feet; Weight loss; Dizziness; Poor concentration; Tiredness
+CARBAMAZEPINE|antiepileptic|Epilepsy (seizures); Nerve pain; Bipolar disorder|ix+=Hormonal contraceptives, blood thinners = Severe ! Can make them fail.
+OXCARBAZEPINE|antiepileptic|Epilepsy (seizures)
+PHENYTOIN|antiepileptic|Epilepsy (seizures)|side=Swollen gums; Unsteadiness; Sleepiness; Double vision; Nausea
+PRIMIDONE|antiepileptic|Epilepsy (seizures)
+VALPROIC ACID|antiepileptic|Epilepsy (seizures); Bipolar disorder; Prevention of migraine|preg=U It can cause serious birth defects and learning problems. Women who could be pregnant should not use it unless nothing else works.;;liv=U It can damage the liver.;;side=Nausea; Weight gain; Hair loss; Tremor; Sleepiness
+DIVALPROEX=VALPROIC ACID
+ZONISAMIDE|antiepileptic|Epilepsy (seizures)
+LACOSAMIDE|antiepileptic|Epilepsy (seizures)
+DALFAMPRIDINE|nootropic|Walking difficulty in multiple sclerosis|how=It helps signals to travel along damaged nerves.;;kid=U;;warn=It can cause seizures. Do not take more than prescribed.;;label=Nerve function medicine
+PYRIDOSTIGMINE|misc|Myasthenia gravis|how=It increases a chemical that helps nerves to signal to muscles, which improves strength.;;side=Stomach cramps; Diarrhoea; Sweating; More saliva;;label=Muscle strength medicine
+FLIBANSERIN|misc|Low sexual desire in women|alc=U Alcohol can cause severe low blood pressure and fainting.;;drive=U;;liv=U;;side=Dizziness; Sleepiness; Nausea; Tiredness;;label=Medicine for low sexual desire
+PIRACETAM|nootropic|Memory and concentration problems
+CITICOLINE|nootropic|Recovery after stroke; Memory and concentration problems
+NICERGOLINE|nootropic|Circulation problems in the brain
+NIMODIPINE|ccb|Circulation problems in the brain|use=Take it exactly as prescribed, on an empty stomach.
+IDEBENONE|nootropic|Friedreich's ataxia and other nerve conditions
+CEREBROLYSIN|nootropic|Loss of brain function|use=It is given by injection by a doctor or nurse.
+CEREBROPROTEIN HYDROLYSATE|nootropic|Loss of brain function
+L-THEANINE|antioxidant|General health
+DICLOFENAC@to|nsaidgel|Pain; Arthritis
+DICLOFENAC|nsaid|Pain; Arthritis
+DARDFLAM DICLOFENAC POT PARACETAMOL SERRATIOPEPTIDASE|nsaid|Pain; Arthritis|tip=It also contains paracetamol. Do not take other medicines with paracetamol.
+ACECLOFENAC|nsaid|Pain; Arthritis
+IBUPROFEN|nsaid|Pain; Fever; Arthritis
+NAPROXEN|nsaid|Pain; Arthritis; Migraine
+INDOMETHACIN|nsaid|Arthritis; Gout
+MELOXICAM|nsaid|Arthritis
+ETORICOXIB|nsaid|Arthritis; Gout; Pain
+CELECOXIB|nsaid|Arthritis; Pain
+ETODOLAC|nsaid|Pain; Arthritis
+KETOROLAC|nsaid|Moderate to severe pain|warn=It is for short use only, up to 5 days in total. It can cause stomach bleeding and kidney damage.
+MEFENAMIC ACID|nsaid|Pain; Menstrual problems
+NIMESULIDE|nsaid|Pain; Fever|liv=U It can cause severe liver damage.
+FLUPIRTINE|paracetamol|Pain|how=It calms nerve cells that pass on pain signals, and relaxes muscles.;;drive=C;;preg=D;;bf=D;;liv=U It can cause severe liver damage, and has been withdrawn in some countries.;;warn=Call your doctor at once for yellow skin, dark urine, or severe tiredness.;;side=Dizziness; Nausea; Heartburn; Tiredness;;tip:=Use it only for a short time.;;label=Pain reliever
+ACETAMINOPHEN|paracetamol|Pain; Fever
+SERRATIOPEPTIDASE|misc|Pain|how=It is an enzyme said to reduce swelling. The evidence of benefit is limited.;;label=Enzyme
+ASPIRIN|antiplatelet|Prevention of heart attack and stroke; Prevention of blood clots|preg=D Use it only if your doctor prescribes it.;;tip=Do not give it to children or teenagers with a viral illness.
+CLOPIDOGREL|antiplatelet|Prevention of heart attack and stroke; Prevention of blood clots|ix+=Omeprazole, esomeprazole = Moderate ! Can make it less effective.
+TICAGRELOR|antiplatelet|Prevention of heart attack and stroke; Prevention of blood clots|side=Breathlessness; Bleeding or bruising easily; Headache; Dizziness
+DIPYRIDAMOLE|antiplatelet|Prevention of heart attack and stroke|side=Headache; Dizziness; Diarrhoea; Nausea
+COLCHICINE|gout|Gout|how=It reduces the inflammation caused by uric acid crystals.;;side=Diarrhoea; Nausea; Vomiting; Stomach pain;;warn=The safe dose is close to the toxic dose. Stop it and get help for severe diarrhoea or vomiting, muscle weakness, or unusual bruising.;;tip:=Do not take more than prescribed, even if the pain continues.;;ix=Clarithromycin, ketoconazole, ritonavir, cyclosporine = Severe ! Can raise it to a fatal level.;;kid=U;;liv=U
+ALLOPURINOL|gout|Gout
+FEBUXOSTAT|gout|Gout|warn=It may raise the risk of heart problems in people with heart disease. Get help for chest pain, weakness on one side, or yellow skin.
+PROBENECID|gout|Gout|how=It helps the kidneys to remove more uric acid in the urine.;;kid=U
+DIACEREIN|misc|Arthritis|how=It blocks a protein that damages joint cartilage.;;side=Diarrhoea; Stomach pain; Dark urine;;liv=U;;label=Joint medicine
+HYDROXYCHLOROQUINE|hcq|Malaria; Rheumatoid arthritis; Lupus
+CHLOROQUINE|hcq|Malaria
+METHOTREXATE|dmard|Rheumatoid arthritis; Psoriasis; Cancer|warn=For arthritis and psoriasis it is taken ONCE A WEEK. Taking it every day by mistake can be fatal. Call your doctor for fever, mouth ulcers, breathlessness, or bruising.
+LEFLUNOMIDE|dmard|Rheumatoid arthritis
+PENICILLAMINE|dmard|Wilson's disease; Rheumatoid arthritis|how=It binds extra copper so the body can remove it, and it calms the immune system in arthritis.
+SULFASALAZINE|ibd|Ulcerative colitis; Rheumatoid arthritis|tip=It can turn urine and skin orange-yellow. It can also lower sperm count for a time.
+MESALAMINE|ibd|Ulcerative colitis
+AZATHIOPRINE|immunosuppressant|Organ transplant; Rheumatoid arthritis|ix=Allopurinol, febuxostat = Severe ! Can raise it to a fatal level.;;side=Nausea; Infections; Low blood counts; Hair thinning; Tiredness
+CYCLOSPORINE@op|dryeye|Dry eyes|how=It calms inflammation in the eye, so the eye can make more of its own tears.
+CYCLOSPORINE|immunosuppressant|Organ transplant; Psoriasis; Rheumatoid arthritis|side=High blood pressure; Tremor; Headache; Excess hair growth; Swollen gums; Nausea
+TACROLIMUS@to|calcineurintopical|Eczema and dermatitis
+PIMECROLIMUS|calcineurintopical|Eczema and dermatitis
+TACROLIMUS|immunosuppressant|Organ transplant
+SIROLIMUS|immunosuppressant|Organ transplant|side=Mouth sores; High cholesterol; Swelling; Infections; Acne; Slow wound healing
+TOFACITINIB@to|calcineurintopical|Eczema and dermatitis|how=It blocks enzymes that drive inflammation in the skin.
+TOFACITINIB|jak|Rheumatoid arthritis; Psoriatic arthritis; Ulcerative colitis
+APREMILAST|jak|Psoriasis; Psoriatic arthritis|how=It blocks an enzyme that drives inflammation in skin and joints.;;side=Diarrhoea; Nausea; Headache; Weight loss;;preg=U;;warn=Get help for low mood or thoughts of self-harm, or for severe diarrhoea or vomiting.;;tip=Weigh yourself regularly, and report unexplained weight loss.;;ix=Rifampicin, carbamazepine, phenytoin = Severe ! Can make it less effective.;;label=PDE4 inhibitor
+PREDNISOLONE@op|eyesteroid|Eye inflammation
+PREDNISOLONE|steroid|Inflammation and allergic conditions; Asthma; Arthritis
+METHYLPREDNISOLONE|steroid|Inflammation and allergic conditions; Asthma; Arthritis
+DEXAMETHASONE@op|eyesteroid|Eye inflammation
+DEXAMETHASONE|steroid|Inflammation and allergic conditions; Asthma
+BETAMETHASONE@to|steroidcream|Eczema and dermatitis; Psoriasis
+BETAMETHASONE|steroid|Inflammation and allergic conditions
+BETAMETHASONE AS=BETAMETHASONE
+HYDROCORTISONE@to|steroidcream|Eczema and dermatitis; Itching
+HYDROCORTISONE|steroid|Adrenal insufficiency; Inflammation and allergic conditions
+FLUDROCORTISONE|steroid|Adrenal insufficiency|side=Swelling; High blood pressure; Low potassium; Headache
+DEFLAZACORT|steroid|Inflammation and allergic conditions
+TRIAMCINOLONE@to|steroidcream|Eczema and dermatitis; Psoriasis
+TRIAMCINOLONE|steroid|Inflammation and allergic conditions; Arthritis|use=It is given by injection by a doctor, into a joint, muscle or skin.
+CLOBETASOL|steroidcream|Psoriasis; Eczema and dermatitis|tip=It is a very strong steroid. Do not use it for more than 2 weeks unless your doctor says so.
+HALOBETASOL|steroidcream|Psoriasis; Eczema and dermatitis|tip=It is a very strong steroid. Do not use it for more than 2 weeks unless your doctor says so.
+DESONIDE|steroidcream|Eczema and dermatitis
+FLUOCINOLONE|steroidcream|Eczema and dermatitis; Dark patches (melasma)
+MOMETASONE@to|steroidcream|Eczema and dermatitis; Psoriasis
+MOMETASONE|inhaledsteroid|Asthma; Nasal allergy
+FLUTICASONE@to|steroidcream|Eczema and dermatitis
+FLUTICASONE|inhaledsteroid|Asthma; Nasal allergy
+BUDESONIDE|inhaledsteroid|Asthma; COPD
+BECLOMETHASONE@to|steroidcream|Eczema and dermatitis
+BECLOMETHASONE|inhaledsteroid|Asthma; Nasal allergy
+FORMOTEROL|bronchodilator|Asthma; COPD|warn=It must always be used with an inhaled steroid in asthma. Get help if your breathing gets worse.
+SALMETEROL|bronchodilator|Asthma; COPD|warn=It must always be used with an inhaled steroid in asthma. It does not relieve a sudden attack.
+VILANTEROL|bronchodilator|COPD; Asthma
+ALBUTEROL|bronchodilator|Asthma; COPD
+LEVALBUTEROL|bronchodilator|Asthma; COPD
+IPRATROPIUM|bronchodilator|COPD; Asthma|side=Dry mouth; Cough; Headache; Dizziness;;ix=Other medicines that cause dry mouth = Minor ! Can add to dryness.;;tip=Keep the spray out of your eyes, especially if you have glaucoma.
+IPRATROPIUM BROMIDE=IPRATROPIUM
+TIOTROPIUM BROMIDE|bronchodilator|COPD; Asthma|side=Dry mouth; Constipation; Sore throat; Headache;;tip=It does not relieve a sudden attack. Keep the spray out of your eyes.;;ix=Other medicines that cause dry mouth = Minor ! Can add to dryness.
+UMECLIDINIUM=TIOTROPIUM BROMIDE
+THEOPHYLLINE|bronchodilator|Asthma; COPD|side=Nausea; Headache; Fast heartbeat; Difficulty sleeping;;ix=Ciprofloxacin, erythromycin, clarithromycin = Severe ! Can raise it to toxic levels.;;warn=Get help for vomiting that does not stop, an irregular heartbeat, or seizures.
+ETOFYLLINE=THEOPHYLLINE
+MONTELUKAST|leukotriene|Asthma; Nasal allergy
+CETIRIZINE|antihistamine|Allergies; Itching
+LEVOCETIRIZINE|antihistamine|Allergies; Itching
+LORATADINE|antihistamine|Allergies; Itching
+DESLORATADINE|antihistamine|Allergies; Itching
+FEXOFENADINE|antihistamine|Allergies; Itching|ix+=Fruit juice, antacids = Minor ! Can reduce its absorption.
+RUPATADINE|antihistamine|Allergies; Itching
+KETOTIFEN|sedantihistamine|Allergies; Asthma
+CHLORPHENIRAMINE@op|eyeallergy|Eye allergy
+CHLORPHENIRAMINE|sedantihistamine|Allergies
+CHLORPHENAMINE=CHLORPHENIRAMINE
+DIPHENHYDRAMINE|sedantihistamine|Allergies; Cough
+PROMETHAZINE|sedantihistamine|Allergies; Nausea and vomiting; Motion sickness|warn=Never give it to a child under 2 years: it can stop breathing.
+CYPROHEPTADINE|sedantihistamine|Allergies; Loss of appetite and weight
+AZELASTINE|antihistamine|Nasal allergy|side=Bitter taste; Sleepiness; Nose irritation; Headache;;use=Spray into each nostril as advised.
+AZELASTINE HCLAND FLUTICASONE PROPI|inhaledsteroid|Nasal allergy|label=Antihistamine and steroid nasal spray;;use=Spray into each nostril as advised.;;side=Bitter taste; Nosebleeds; Headache;;warn=-;;tip=Regular use works best. Tell your doctor if you have nosebleeds often.
+ALCAFTADINE|eyeallergy|Eye allergy
+OXYMETAZOLINE|decongestant|Blocked nose
+PHENYLEPHRINE@in|emergency|Low blood pressure on standing|use=It is given by a doctor in hospital to raise blood pressure.;;warn=-;;tip:=-
+PHENYLEPHRINE|decongestant|Varicose veins and piles|use=Apply to the affected area as directed.;;side=Burning; Itching; Redness;;how=It narrows swollen blood vessels, which reduces swelling.;;tip:=See a doctor for bleeding, or if there is no improvement in a week.
+ACETYLCYSTEINE|mucolytic|Cough with mucus
+N-ACETYLCYSTEINE=ACETYLCYSTEINE
+AMBROXOL|mucolytic|Cough with mucus
+BENZONATATE|cough|Cough|warn=Swallow it whole: chewing it can numb the throat and cause choking. It can be fatal to children.
+DEXTROMETHORPHAN|cough|Cough
+AMOXICILLIN|penicillin|Bacterial infections; Chest and throat infections; Urinary tract infection
+CLAVULANATE|penicillin|Bacterial infections; Chest and throat infections; Urinary tract infection|how=It blocks an enzyme that some bacteria use to destroy penicillins, so the antibiotic keeps working.;;liv=C It can rarely affect the liver.
+AMPICILLIN|penicillin|Bacterial infections; Chest and throat infections
+CLOXACILLIN|penicillin|Skin infections; Bacterial infections
+PENICILLIN|penicillin|Bacterial infections; Chest and throat infections
+PENICILLIN G BENZATHINE|penicillin|Bacterial infections; Chest and throat infections|use=It is injected deep into a muscle by a doctor or nurse.
+STREPTO PENICILLIN|vetmed|Bacterial infections|use=Use it only as a doctor or veterinarian directs. It is given by injection.
+PIPERACILLIN|penicillin|Bacterial infections|use=It is given into a vein in hospital.
+TAZOBACTAM|penicillin|Bacterial infections|use=It is given into a vein in hospital.;;how=It blocks an enzyme that some bacteria use to destroy penicillins.
+TAZOBACTUM=TAZOBACTAM
+CEPHALEXIN|cephalosporin|Bacterial infections; Skin infections; Urinary tract infection
+CEFIXIME|cephalosporin|Bacterial infections; Chest and throat infections; Urinary tract infection
+CEFPODOXIME|cephalosporin|Chest and throat infections; Urinary tract infection; Skin infections
+CEFUROXIME|cephalosporin|Chest and throat infections; Urinary tract infection; Skin infections
+CEFDINIR|cephalosporin|Chest and throat infections; Skin infections
+CEFTRIAXONE|cephalosporin|Bacterial infections|use=It is given by injection by a doctor or nurse.;;ix+=Calcium given into a vein = Severe ! Can form harmful crystals, above all in newborns.
+CEFTAZIDIME|cephalosporin|Bacterial infections|use=It is given by injection by a doctor or nurse.
+AZITHROMYCIN@op|eyeantibiotic|Eye infections
+AZITHROMYCIN@to|skinantibiotic|Acne
+AZITHROMYCIN|macrolide|Chest and throat infections; Skin infections; Bacterial infections
+CLARITHROMYCIN|macrolide|Chest and throat infections; Skin infections; Stomach ulcers
+ERYTHROMYCIN|macrolide|Chest and throat infections; Skin infections
+ROXITHROMYCIN|macrolide|Chest and throat infections; Skin infections
+CIPROFLOXACIN@op|eyeantibiotic|Eye infections; Ear infections
+CIPROFLOXACIN|quinolone|Urinary tract infection; Bacterial infections
+LEVOFLOXACIN|quinolone|Chest and throat infections; Urinary tract infection; Skin infections
+MOXIFLOXACIN@op|eyeantibiotic|Eye infections
+MOXIFLOXACIN|quinolone|Chest and throat infections; Skin infections
+OFLOXACIN@op|eyeantibiotic|Eye infections; Ear infections
+OFLOXACIN|quinolone|Urinary tract infection; Chest and throat infections
+NORFLOXACIN|quinolone|Urinary tract infection
+GATIFLOXACIN|eyeantibiotic|Eye infections
+NADIFLOXACIN|skinantibiotic|Acne; Skin infections
+DOXYCYCLINE|tetracycline|Bacterial infections; Acne; Chest and throat infections
+MINOCYCLINE|tetracycline|Acne; Bacterial infections|drive=C It can cause dizziness.
+TETRACYCLINE|tetracycline|Bacterial infections; Acne
+GENTAMICIN@op|eyeantibiotic|Eye infections; Ear infections
+GENTAMICIN@to|skinantibiotic|Skin infections
+GENTAMICIN|aminoglycoside|Bacterial infections
+AMIKACIN|aminoglycoside|Bacterial infections
+TOBRAMYCIN|eyeantibiotic|Eye infections
+CHLORAMPHENICOL@op|eyeantibiotic|Eye infections
+CHLORAMPHENICOL|antibacterial|Bacterial infections|warn=It can rarely stop the bone marrow from making blood cells. Call your doctor at once for fever, sore throat, or unusual bruising.;;bf=U;;preg=U
+CHLOROMYCETIN=CHLORAMPHENICOL
+CLINDAMYCIN@to|skinantibiotic|Acne; Skin infections
+CLINDAMYCIN@an=CLINDAMYCIN@to
+CLINDAMYCIN|clindamycin|Bacterial infections; Skin infections; Vaginal infections
+LINEZOLID|linezolid|Bacterial infections; Skin infections
+METRONIDAZOLE@to|skinantibiotic|Rosacea; Vaginal infections|alc=C
+METRONIDAZOLE|nitroimidazole|Infections of the stomach and bowel; Vaginal infections; Bacterial infections
+TINIDAZOLE|nitroimidazole|Infections of the stomach and bowel; Vaginal infections
+ORNIDAZOLE|nitroimidazole|Infections of the stomach and bowel; Vaginal infections
+SECNIDAZOLE|nitroimidazole|Infections of the stomach and bowel; Vaginal infections
+NITROFURANTOIN|urineantiseptic|Urinary tract infection
+FOSFOMYCIN|antibacterial|Urinary tract infection|use=Dissolve the sachet in water and drink it at once, as prescribed.
+SULFAMETHOXAZOLE|antibacterial|Urinary tract infection; Chest and throat infections; Bacterial infections|warn=Do not use it if you are allergic to sulfa medicines. Stop it and get help at the first sign of a skin rash.;;preg=U;;tip=Drink plenty of water, and protect your skin from the sun.;;ix=Warfarin = Severe ! Raises the risk of bleeding.;;ix+=Methotrexate = Severe ! Can rise to toxic levels.;;ix+=ACE inhibitors, ARBs, spironolactone = Moderate ! Can raise potassium.
+TRIMETHOPRIM=SULFAMETHOXAZOLE
+CO-TRIMETHOPRIM=SULFAMETHOXAZOLE
+RIFAMPIN|tb|Tuberculosis
+RIFABUTIN|tb|Tuberculosis
+RIFAXIMIN|rifaximin|Traveller's diarrhoea; Liver-related confusion; Irritable bowel syndrome
+DAPSONE|skinantibiotic|Acne
+MUPIROCIN|skinantibiotic|Skin infections
+FUSIDIC ACID|skinantibiotic|Skin infections
+FUSIDATE=FUSIDIC ACID
+NEOMYCIN|skinantibiotic|Skin infections; Wounds and burns
+BACITRACIN|skinantibiotic|Skin infections; Wounds and burns
+POLYMYXIN B@op|eyeantibiotic|Eye infections
+POLYMYXIN B|skinantibiotic|Skin infections; Wounds and burns
+FRAMYCETIN|skinantibiotic|Skin infections; Wounds and burns
+SILVER SULFADIAZINE|skinantibiotic|Wounds and burns|warn=Do not use it if you are allergic to sulfa medicines.
+SILVER NITRATE|antiseptic|Wounds and burns
+SILVER NITRATE CHLORHEXIDINE GLUCONATE|antiseptic|Wounds and burns
+CHLORHEXIDINE|antiseptic|Skin infections; Dandruff and seborrhoeic dermatitis
+POVIDONE IODINE|antiseptic|Wounds and burns|tip=Tell your doctor if you have a thyroid problem.
+CADEXOMER IODINE|antiseptic|Wounds and burns|tip=Tell your doctor if you have a thyroid problem.
+ISOPROPYL ALCOHOL|antiseptic|Skin infections|warn=It catches fire easily. Keep it away from flames, and never drink it.
+BENZALKONIUM CHLORIDE|glaucoma|Glaucoma|how=It is a preservative that keeps the drops free of germs.;;label=Preservative
+FLUCONAZOLE@op|eyeantifungal|Fungal eye infections
+FLUCONAZOLE|antifungaloral|Fungal infections; Vaginal infections
+ITRACONAZOLE|antifungaloral|Fungal infections; Nail fungus|warn=Do not use it if you have heart failure. Call your doctor for breathlessness, swelling, yellow skin, or dark urine.;;use=Take capsules with a full meal, for the full course.
+ITRACONAZOLE@to|antifungalcream|Fungal infections
+VORICONAZOLE|antifungaloral|Fungal infections|drive=U It can blur vision.;;tip=Protect your skin from the sun.
+GRISEOFULVIN|antifungaloral|Fungal infections|use=Take it with a fatty meal, for the full course.;;alc=U
+KETOCONAZOLE@to|antifungalcream|Fungal infections; Dandruff and seborrhoeic dermatitis
+KETOCONAZOLE@an=KETOCONAZOLE@to
+KETOCONAZOLE|antifungaloral|Fungal infections|liv=U It can cause severe liver damage, so it is used only when nothing else works.;;alc=U
+TERBINAFINE@to|antifungalcream|Fungal infections
+TERBINAFINE|terbinafine|Nail fungus; Fungal infections
+CLOTRIMAZOLE|antifungalcream|Fungal infections; Vaginal infections
+MICONAZOLE|antifungalcream|Fungal infections
+LULICONAZOLE|antifungalcream|Fungal infections
+AMOROLFINE|antifungalcream|Nail fungus; Fungal infections
+CICLOPIROX|antifungalcream|Fungal infections; Dandruff and seborrhoeic dermatitis
+NATAMYCIN|eyeantifungal|Fungal eye infections
+SELENIUM SULFIDE|antifungalcream|Dandruff and seborrhoeic dermatitis|use=Massage it into the wet scalp, leave it on for a few minutes, then rinse well.
+ZINC PYRITHIONE|antifungalcream|Dandruff and seborrhoeic dermatitis|use=Massage it into the wet scalp, leave it on for a few minutes, then rinse well.
+ACYCLOVIR@op|eyeantibiotic|Cold sores, genital herpes and shingles|how=It stops the herpes virus from multiplying in the eye.;;warn=A herpes eye infection can threaten sight. Keep all appointments with your eye doctor.
+ACYCLOVIR@to|skinantibiotic|Cold sores, genital herpes and shingles|how=It stops the herpes virus from multiplying in the skin.;;use=Start at the first tingle. Apply it to the sore as advised, and wash your hands before and after.;;tip:=Do not share lip products or towels.
+ACYCLOVIR|antiviralherpes|Cold sores, genital herpes and shingles
+VALACYCLOVIR|antiviralherpes|Cold sores, genital herpes and shingles
+FAMCICLOVIR|antiviralherpes|Cold sores, genital herpes and shingles
+VALGANCICLOVIR|teratoviral|Cytomegalovirus infection|warn=It can lower blood counts and harm an unborn baby. Call your doctor for fever, or unusual bruising.;;use=Take it with food, as prescribed.
+OSELTAMIVIR|antiviral|Flu
+MOLNUPIRAVIR|teratoviral|COVID-19
+FAVIPIRAVIR|teratoviral|COVID-19; Flu
+NIRMATRELVIR|antiviral|COVID-19|ix=Statins, heart rhythm medicines, sedatives = Severe ! Many medicines can reach dangerous levels. Show your doctor your full list.
+RITONAVIR@or=NIRMATRELVIR
+RIBAVIRIN|teratoviral|Hepatitis C|warn=It causes severe birth defects. Both partners must use contraception during treatment and for months after.
+FABISPRAY|antiviral|COVID-19|how=It releases nitric oxide in the nose, which is meant to stop the virus there.;;use=Spray it into the nose as advised by your doctor.;;side=Burning or irritation in the nose; Sneezing; Headache
+TENOFOVIR|hiv|HIV infection; Hepatitis B
+EMTRICITABINE|hiv|HIV infection
+LAMIVUDINE|hiv|HIV infection; Hepatitis B
+EFAVIRENZ|hiv|HIV infection|side=Vivid dreams; Dizziness; Skin rash; Nausea; Poor concentration;;use=Take it at bedtime on an empty stomach.
+DOLUTEGRAVIR|hiv|HIV infection|side=Headache; Difficulty sleeping; Nausea; Weight gain
+BICTEGRAVIR|hiv|HIV infection
+MARAVIROC|hiv|HIV infection|how=It blocks a doorway that some types of HIV use to enter cells.
+ALBENDAZOLE|dewormer|Worm infections
+MEBENDAZOLE|dewormer|Worm infections
+PRAZIQUANTEL|dewormer|Worm infections|preg=D;;drive=U
+PYRANTEL|dewormer|Worm infections|preg=D
+PYRANTEL PAMOATE=PYRANTEL
+NICLOSAMIDE|dewormer|Worm infections|preg=D;;tip=It is not a proven treatment for cancer.
+TRICLABENDAZOLE|dewormer|Worm infections|use=Take it with food, as prescribed.
+LEVAMISOLE|dewormer|Worm infections
+NITAZOXANIDE|antibacterial|Infections of the stomach and bowel; Diarrhoea|how=It blocks the energy supply of parasites, which kills them.;;use=Take it with food for the full course.;;label=Antiparasitic
+DIETHYLCARBAMAZINE|dewormer|Filariasis
+IVERMECTIN@to|skinantibiotic|Rosacea; Scabies and lice|how=It kills mites and calms inflammation in the skin.;;tip:=It can take several weeks to see the full result.
+IVERMECTIN|ivermectin|Parasite infections; Scabies and lice
+FENBENDAZOLE|vetdewormer|Worms in animals
+FEBENDAZOLE=FENBENDAZOLE
+SELAMECTIN|vetmed|Fleas and mites in pets
+OCLACITINIB|vetmed|Itching in dogs|how=It blocks the signals that cause itching and inflammation in dogs.
+FIROCOXIB|vetmed|Pain in dogs|how=It blocks an enzyme that causes pain and swelling.
+PIMOBENDAN|vetmed|Heart failure in dogs|how=It helps the heart to pump with more force and opens the blood vessels.
+PERMETHRIN|scabies|Scabies and lice
+ARTESUNATE|antimalarial|Malaria
+ARTEMETHER|antimalarial|Malaria
+LUMEFANTRINE|antimalarial|Malaria|use=Take it with food that contains fat, and finish the full course.
+ARTEMISININ|antimalarial|Malaria
+MEFLOQUINE|antimalarial|Malaria|warn=It can cause anxiety, low mood, hallucinations and loss of balance. Do not use it if you have had a mental illness or seizures. Stop it and get help for these signs.;;drive=U
+PROGUANIL|antimalarial|Malaria
+PRIMAQUINE|antimalarial|Malaria|warn=Have a G6PD blood test first: in people who lack this enzyme it destroys red blood cells. Get help for dark urine, pale skin, or breathlessness.;;preg=U
+QUININE|antimalarial|Malaria|side=Ringing in the ears; Headache; Nausea; Blurred vision; Flushing;;warn=It can cause low blood sugar and a dangerous irregular heartbeat. Get help for fainting, confusion, or changes in vision or hearing.
+ATORVASTATIN|statin|High cholesterol; Prevention of heart attack and stroke
+ROSUVASTATIN|statin|High cholesterol; Prevention of heart attack and stroke
+SIMVASTATIN|statin|High cholesterol; Prevention of heart attack and stroke|use=Take it in the evening.
+PITAVASTATIN|statin|High cholesterol
+EZETIMIBE|lipid|High cholesterol|how=It stops the gut from absorbing cholesterol from food.
+FENOFIBRATE|lipid|High triglycerides; High cholesterol|how=It helps the body to break down triglycerides.;;kid=U
+GEMFIBROZIL|lipid|High triglycerides|ix=Statins = Severe ! Can cause severe muscle damage. Avoid combining.;;ix+=Repaglinide = Severe ! Can cause very low blood sugar. Never combine.;;kid=U
+BEMPEDOIC ACID|lipid|High cholesterol|how=It blocks an enzyme in the liver that makes cholesterol, at an earlier step than statins.;;side=Raised uric acid or gout; Muscle spasm; Back pain; Stomach pain
+BEMPEDOIC=BEMPEDOIC ACID
+CHOLESTYRAMINE|lipid|High cholesterol; Itching|how=It binds bile acids in the gut, so that the body uses up cholesterol to make more.;;side=Constipation; Bloating; Gas; Nausea;;tip=Take other medicines 1 hour before or 4 to 6 hours after it.;;ix=Most medicines taken by mouth = Moderate ! May not be absorbed. Keep them apart.;;warn=-
+OMEGA FATTY ACID|lipid|High triglycerides; General health|how=It lowers the fats made by the liver.;;side=Fishy taste; Burping; Nausea;;preg=D;;bf=D;;liv=C;;warn=-;;ix=Blood thinners = Moderate ! Can raise the risk of bleeding.
+RAMIPRIL|acei|High blood pressure; Heart failure; Prevention of heart attack and stroke
+LISINOPRIL|acei|High blood pressure; Heart failure
+ENALAPRIL|acei|High blood pressure; Heart failure
+CAPTOPRIL|acei|High blood pressure; Heart failure
+BENAZEPRIL|acei|High blood pressure
+TELMISARTAN|arb|High blood pressure; Prevention of heart attack and stroke
+LOSARTAN|arb|High blood pressure; Chronic kidney disease
+OLMESARTAN|arb|High blood pressure
+VALSARTAN|arb|High blood pressure; Heart failure
+IRBESARTAN|arb|High blood pressure; Chronic kidney disease
+CANDESARTAN|arb|High blood pressure; Heart failure
+AZILSARTAN|arb|High blood pressure
+SACUBITRIL|heartfailure|Heart failure
+METOPROLOL|betablocker|High blood pressure; Angina (chest pain); Heart failure
+ATENOLOL|betablocker|High blood pressure; Angina (chest pain)
+BISOPROLOL|betablocker|High blood pressure; Heart failure
+CARVEDILOL|betablocker|Heart failure; High blood pressure|use=Take it with food, to lower the risk of dizziness.
+NEBIVOLOL|betablocker|High blood pressure; Heart failure
+PROPRANOLOL|betablocker|High blood pressure; Prevention of migraine; Anxiety disorders; Angina (chest pain)
+LABETALOL|betablocker|High blood pressure|preg=D It is often chosen for high blood pressure in pregnancy.
+SOTALOL|antiarrhythmic|Irregular heartbeat
+AMIODARONE|antiarrhythmic|Irregular heartbeat|warn=It can damage the lungs, liver, thyroid and eyes. Call your doctor for breathlessness, cough, yellow skin, or changes in vision.;;preg=U;;bf=U;;tip=Use strong sunscreen: the skin burns easily.
+FLECAINIDE|antiarrhythmic|Irregular heartbeat
+DIGOXIN|antiarrhythmic|Heart failure; Irregular heartbeat|how=It helps the heart to beat more strongly and slowly.;;warn=The safe dose is close to the toxic dose. Get help for nausea, vomiting, confusion, yellow-green vision, or a slow heartbeat.;;kid=U
+AMLODIPINE|ccb|High blood pressure; Angina (chest pain)
+NIFEDIPINE|ccb|High blood pressure; Angina (chest pain)
+CILNIDIPINE|ccb|High blood pressure
+VERAPAMIL|ccb|High blood pressure; Angina (chest pain); Irregular heartbeat|side=Constipation; Dizziness; Headache; Slow heartbeat; Swollen ankles;;ix+=Beta blockers = Severe ! Can slow the heart dangerously.
+DILTIAZEM@to|skincare|Varicose veins and piles|how=It relaxes the muscle around the anus, which improves blood flow and helps a tear (fissure) to heal.;;use=Apply as your doctor showed you.;;side=Headache; Itching; Burning;;label=Treatment for anal fissure
+DILTIAZEM|ccb|High blood pressure; Angina (chest pain)|ix+=Beta blockers = Severe ! Can slow the heart dangerously.
+HYDROCHLOROTHIAZIDE|diuretic|High blood pressure; Swelling (oedema)|tip=Use sunscreen: it makes the skin more sensitive to the sun.
+CHLORTHALIDONE|diuretic|High blood pressure; Swelling (oedema)
+FUROSEMIDE|diuretic|Swelling (oedema); Heart failure; High blood pressure
+TORSEMIDE|diuretic|Swelling (oedema); Heart failure; High blood pressure
+ACETAZOLAMIDE|diuretic|Raised pressure in the eye or brain; Epilepsy (seizures)|side=Tingling in hands or feet; Passing more urine; Tiredness; Change in taste;;warn=Do not use it if you are allergic to sulfa medicines. Get help for a severe rash or side pain.
+SPIRONOLACTONE|mra|Heart failure; High blood pressure; Swelling (oedema)
+EPLERENONE|mra|Heart failure; High blood pressure
+FINERENONE|mra|Chronic kidney disease|use=Take it once a day, with or without food.;;side=Raised potassium; Low blood pressure; Low sodium;;ix+=Ketoconazole, clarithromycin, grapefruit = Severe ! Can raise its level.
+PRAZOSIN|alphablocker|High blood pressure; Enlarged prostate (BPH)
+TERAZOSIN|alphablocker|Enlarged prostate (BPH); High blood pressure
+TAMSULOSIN|alphablocker|Enlarged prostate (BPH)
+ALFUZOSIN|alphablocker|Enlarged prostate (BPH)|use=Take it right after the same meal each day.
+CLONIDINE|alphablocker|High blood pressure|how=It calms the nerve signals that raise the heart rate and tighten blood vessels.;;side=Dry mouth; Sleepiness; Dizziness; Constipation;;warn=Never stop it suddenly: blood pressure can rise to a dangerous level.;;tip:=Stand up slowly.;;ix=Beta blockers = Severe ! Stopping clonidine can cause a dangerous rise in blood pressure.;;drive=U;;label=Blood pressure medicine
+HYDRALAZINE|minoxidiloral|High blood pressure; Heart failure|how=It relaxes and widens blood vessels.;;side=Headache; Fast heartbeat; Flushing; Nausea;;tip:=Stand up slowly.;;warn=Call your doctor for chest pain, or for joint pain with fever and rash.
+NITROGLYCERIN|nitrate|Angina (chest pain)
+ISOSORBIDE DINITRATE|nitrate|Angina (chest pain); Heart failure
+ISOSORBIDE MONONITRATE|nitrate|Angina (chest pain)
+NICORANDIL|nitrate|Angina (chest pain)|warn=It can cause painful ulcers in the mouth, skin or gut. Call your doctor if you get them. Get emergency help for chest pain that does not go away.
+RANOLAZINE|antianginal|Angina (chest pain)|liv=U;;ix=Ketoconazole, clarithromycin, rifampicin = Severe ! Never combine.;;ix+=Medicines that affect heart rhythm = Severe ! Can cause a dangerous irregular heartbeat.
+TRIMETAZIDINE|antianginal|Angina (chest pain)|kid=U;;warn=Do not use it if you have Parkinson's disease, tremor or restless legs. Get emergency help for chest pain that lasts.
+IVABRADINE|antianginal|Angina (chest pain); Heart failure|how=It slows the heart rate, so the heart needs less oxygen.;;side=Bright spots in vision; Slow heartbeat; Headache; Dizziness;;preg=U;;bf=U;;ix=Ketoconazole, clarithromycin, verapamil, diltiazem = Severe ! Never combine.
+APIXABAN|anticoag|Prevention of blood clots; Prevention of heart attack and stroke
+RIVAROXABAN|anticoag|Prevention of blood clots; Prevention of heart attack and stroke|use=Take the higher strengths with food, at the same time each day.
+DABIGATRAN|anticoag|Prevention of blood clots; Prevention of heart attack and stroke|use=Swallow the capsule whole with water. Keep capsules in the original pack.;;kid=U;;side=Indigestion; Stomach pain; Bleeding or bruising easily; Nausea
+WARFARIN|anticoag|Prevention of blood clots; Prevention of heart attack and stroke|how=It blocks vitamin K, which the body needs to make clotting factors.;;tip=Have regular INR blood tests. Keep the amount of green leafy vegetables you eat about the same each week.;;ix+=Many antibiotics and antifungals = Severe ! Can raise the risk of bleeding.
+HEPARIN@to|skincare|Varicose veins and piles; Scars|how=It reduces small clots and swelling under the skin.;;use=Apply gently to unbroken skin. Do not rub hard.;;tip=Do not use it on open wounds.;;label=Gel for bruises and surface veins
+BENZYL NICOTINATE=HEPARIN@to
+TRANEXAMIC ACID|misc|Heavy periods; Bleeding|how=It stops clots from being broken down too soon.;;side=Nausea; Diarrhoea; Stomach pain; Headache;;kid=C;;warn=Do not use it if you have had a blood clot. Get help for a swollen leg, chest pain, or changes in vision.;;ix=Hormonal contraceptives = Severe ! Can raise the risk of blood clots.;;label=Bleeding-control medicine
+TRANEXAMIC=TRANEXAMIC ACID
+PHYTONADIONE|hospital|Vitamin K deficiency; Bleeding|ix=Warfarin = Moderate ! It reverses the effect of warfarin.
+PENTOXIFYLLINE|misc|Poor circulation in the legs|how=It makes the blood flow more easily through small vessels.;;use=Swallow it whole with food.;;side=Nausea; Dizziness; Headache; Indigestion;;ix=Blood thinners = Moderate ! Raise the risk of bleeding.;;label=Circulation medicine
+MICRONIZED PURIFIED FLAVONOID FRACTION|herbal|Varicose veins and piles|how=It strengthens vein walls and reduces swelling.;;drive=S;;label=Vein medicine
+DIOSMIN=MICRONIZED PURIFIED FLAVONOID FRACTION
+HESPERIDINE=MICRONIZED PURIFIED FLAVONOID FRACTION
+DOBESILATE|misc|Varicose veins and piles|how=It reduces leaking from small blood vessels.;;label=Vein medicine
+POLIDOCANOL|hospital|Varicose veins|how=It irritates the lining of the vein, so that the vein closes.
+MIDODRINE|bpraise|Low blood pressure on standing
+METFORMIN|metformin|Type 2 diabetes
+GLIMEPIRIDE|sulfonylurea|Type 2 diabetes
+GLICLAZIDE|sulfonylurea|Type 2 diabetes
+GLIPIZIDE|sulfonylurea|Type 2 diabetes
+REPAGLINIDE|sulfonylurea|Type 2 diabetes|use=Take it just before each main meal. If you skip the meal, skip the dose.;;ix+=Gemfibrozil = Severe ! Can cause very low blood sugar. Never combine.;;label=Diabetes medicine (meglitinide)
+SITAGLIPTIN|dpp4|Type 2 diabetes
+LINAGLIPTIN|dpp4|Type 2 diabetes|kid=S
+ALOGLIPTIN|dpp4|Type 2 diabetes
+DAPAGLIFLOZIN|sglt2|Type 2 diabetes; Heart failure; Chronic kidney disease
+EMPAGLIFLOZIN|sglt2|Type 2 diabetes; Heart failure; Chronic kidney disease
+EMPAGLIFLOZIN METFORMIN|sglt2|Type 2 diabetes|kid=U;;alc=U Alcohol raises the risk of lactic acidosis.;;use=Take it with meals.;;warn=Get help at once for nausea, stomach pain, fast breathing and severe tiredness: it may be ketoacidosis or lactic acidosis.
+CANAGLIFLOZIN|sglt2|Type 2 diabetes
+PIOGLITAZONE|glitazone|Type 2 diabetes
+LOBEGLITAZONE|glitazone|Type 2 diabetes
+IMEGLIMIN|diabetesother|Type 2 diabetes
+ACARBOSE|acarbose|Type 2 diabetes
+LIRAGLUTIDE|glp1|Type 2 diabetes; Weight management|use=Inject it under the skin once a day, as you were shown.
+SEMAGLUTIDE|glp1|Type 2 diabetes|use=Take the tablet on an empty stomach with a small sip of plain water, at least 30 minutes before food, drink or other medicines.
+DULAGLUTIDE|glp1|Type 2 diabetes|use=Inject it under the skin once a week, on the same day each week.
+TIRZEPATIDE|glp1|Type 2 diabetes; Weight management|use=Inject it under the skin once a week, on the same day each week.;;ix+=Contraceptive pills = Moderate ! May work less well. Use a condom too when you start or raise the dose.
+INSULIN ASPART|insulin|Type 1 and type 2 diabetes|use=It acts fast: inject it just before a meal, as you were shown.
+INSULIN LISPRO|insulin|Type 1 and type 2 diabetes|use=It acts fast: inject it just before a meal, as you were shown.
+INSULIN GLARGIN|insulin|Type 1 and type 2 diabetes|use=It acts for about 24 hours: inject it at the same time each day.
+LEVOTHYROXINE|thyroid|Underactive thyroid
+LIOTHYRONINE|thyroid|Underactive thyroid
+METHIMAZOLE|antithyroid|Overactive thyroid
+IODIDE|misc|Thyroid conditions|how=It supplies iodine, which affects how the thyroid gland works.;;warn=Use it only on medical advice: too much iodine can harm the thyroid.;;label=Iodine supplement
+OMEPRAZOLE|ppi|Acidity and heartburn; Stomach ulcers
+OMEPRAZOLE MAGNESIUM=OMEPRAZOLE
+ESOMEPRAZOLE|ppi|Acidity and heartburn; Stomach ulcers
+PANTOPRAZOLE|ppi|Acidity and heartburn; Stomach ulcers
+RABEPRAZOLE|ppi|Acidity and heartburn; Stomach ulcers
+LANSOPRAZOLE|ppi|Acidity and heartburn; Stomach ulcers
+DEXLANSOPRAZOLE|ppi|Acidity and heartburn
+VONOPRAZAN|ppi|Acidity and heartburn; Stomach ulcers|how=It blocks the stomach's acid pumps in a fast and long-lasting way.;;use=Take it with or without food. Swallow it whole.
+FAMOTIDINE|h2|Acidity and heartburn; Stomach ulcers
+RANITIDINE|h2|Acidity and heartburn; Stomach ulcers|warn=It has been withdrawn in several countries because it can contain an impurity (NDMA). Ask your doctor about an alternative.
+SUCRALFATE|antacid|Stomach ulcers; Acidity and heartburn
+OXETACAINE|antacid|Acidity and heartburn; Stomach ulcers|how=It numbs the stomach lining, which relieves pain.
+ALUMINIUM HYDROXIDE|antacid|Acidity and heartburn
+MAGNESIUM HYDROXIDE|antacid|Acidity and heartburn
+CARBONATE|antacid|Acidity and heartburn; Low calcium
+MISOPROSTOL|misoprostol|Stomach ulcers
+ONDANSETRON|antiemetic|Nausea and vomiting
+DOMPERIDONE|prokinetic|Nausea and vomiting; Indigestion and bloating
+METOCLOPRAMIDE|prokinetic|Nausea and vomiting; Acidity and heartburn|drive=U;;liv=C;;ix+=Antipsychotics = Severe ! Raise the risk of uncontrolled movements.
+PRUCALOPRIDE|laxative|Constipation|how=It stimulates the natural movement of the bowel.;;use=Take it once a day, with or without food.;;side=Headache; Nausea; Stomach pain; Diarrhoea;;tip=Tell your doctor about any change in mood.
+ELOBIXIBAT|laxative|Constipation|how=It lets more bile acid reach the large bowel, which softens the stool and speeds movement.;;use=Take it before a meal.
+BISACODYL|laxative|Constipation|how=It stimulates the muscles of the bowel.;;use=Swallow tablets whole, usually at night. Do not take them with milk or antacids.
+LACTULOSE|laxative|Constipation; Liver-related confusion
+ADULT GLYCERIN SUPPOSITORIES|laxative|Constipation|use=Insert it into the back passage, and hold it in for about 15 minutes.;;how=It draws water into the stool and stimulates the bowel.
+LOPERAMIDE|antidiarrhoeal|Diarrhoea
+DIPHENOXYLATE|antidiarrhoeal|Diarrhoea|alc=U;;warn=An overdose can stop a child from breathing. Do not use it if there is blood in the stool or a high fever.
+ATROPINE|antispasmodic|Stomach cramps; Diarrhoea
+DICYCLOMINE|antispasmodic|Stomach cramps; Irritable bowel syndrome
+MEFENAMIC ACID DICYCLOMINE|nsaid|Stomach cramps; Menstrual problems|tip=It can cause dry mouth and blurred vision.
+HYSOCINE BUTYLBROMIDE|antispasmodic|Stomach cramps
+DROTAVERINE|antispasmodic|Stomach cramps; Menstrual problems
+MEBEVERINE|antispasmodic|Irritable bowel syndrome; Stomach cramps|tip:=It rarely causes dry mouth.
+OTILONIUM BROMIDE|antispasmodic|Irritable bowel syndrome
+URSODIOL|liver|Gallstones and some liver diseases
+PANCREATIN|enzyme|Pancreatic enzyme deficiency
+DIMETHICONE|enzyme|Indigestion and bloating|how=It breaks up gas bubbles in the stomach.;;label=Anti-gas medicine
+SACCHAROMYCES BOULARDII|probiotic|Diarrhoea
+PROBIOTIC|probiotic|Diarrhoea; General health
+LACTIC ACID BACILLUS|probiotic|Diarrhoea
+LACTIC ACID=LACTIC ACID BACILLUS
+ORAL REHYDRATION SALTS|rehydration|Dehydration
+ORLISTAT|weightloss|Weight management
+CETILISTAT|weightloss|Weight management
+FINASTERIDE@an|hairreduct|Male pattern hair loss|use=Apply it to a dry scalp only, as directed. Wash your hands afterwards.
+FINASTERIDE|hairreduct|Male pattern hair loss; Enlarged prostate (BPH)
+DUTASTERIDE|hairreduct|Enlarged prostate (BPH); Male pattern hair loss
+MINOXIDIL@or|minoxidiloral|Severe high blood pressure; Hair loss
+MINOXIDIL|minoxidiltopical|Hair loss
+MINOXIDIL TRETINOIN=MINOXIDIL
+AMINEXIL|minoxidiltopical|Hair loss|how=It is said to keep the tissue around the hair root soft. The evidence of benefit is limited.;;warn=-
+HAIR SUPPLEMENTS|skincare|Hair loss
+ISOTRETINOIN|isotretinoin|Severe acne
+ACITRETIN|isotretinoin|Psoriasis|how=It slows the fast growth of skin cells that causes thick, scaly patches.;;preg=U It causes severe birth defects. Women must not become pregnant during treatment or for 3 years after it.;;alc=U Women must not drink alcohol during treatment or for 2 months after.;;tip:=Use lip balm, moisturiser and sunscreen. Do not donate blood during treatment or for 3 years after.;;ix+=Methotrexate = Severe ! Can damage the liver. Never combine.;;label=Oral retinoid
+TRETINOIN@or|isotretinoin|Acne|how=Tretinoin is related to vitamin A. It speeds up the renewal of cells.;;label=Retinoid
+TRETINOIN|retinoidcream|Acne; Skin ageing
+ADAPALENE|retinoidcream|Acne
+TAZAROTENE|retinoidcream|Psoriasis; Acne|preg=U It can cause birth defects. Have a pregnancy test before you start.
+BENZOYL PEROXIDE|acnetopical|Acne|tip+=It can bleach hair and fabric.
+AZELAIC ACID|acnetopical|Acne; Rosacea
+NICOTINAMIDE@to|skincare|Acne
+NICOTINAMIDE|vitamin|Vitamin deficiency
+NIACINAMIDE=NICOTINAMIDE
+NIACINAMIDE VITAMIN B3=NICOTINAMIDE
+SALICYLIC ACID|keratolytic|Psoriasis; Acne; Dandruff and seborrhoeic dermatitis
+COAL TAR|keratolytic|Psoriasis; Dandruff and seborrhoeic dermatitis|tip=It can stain clothes and skin, and makes the skin burn easily in the sun.
+DITHRANOL|keratolytic|Psoriasis|tip=It stains skin, clothes and bathrooms.
+CALCIPOTRIENE|keratolytic|Psoriasis|how=It is related to vitamin D, and slows the fast growth of skin cells.;;tip=Wash your hands after use. Do not use it on the face.
+HYDROQUINONE|depigment|Dark patches (melasma)
+KOJIC ACID|depigment|Dark patches (melasma)
+ARBUTAMINE|depigment|Dark patches (melasma)|how=The list names arbutamine, which is a heart medicine. A skin cream of this type normally contains arbutin, which reduces pigment.
+GLYCOLIC ACID|depigment|Dark patches (melasma)|how=It loosens dead skin cells, which evens out the skin.
+OCTINOXATE|skincare|Dark patches (melasma)|how=It is a sunscreen that absorbs UVB rays.
+BENZOPHENONE|skincare|Dark patches (melasma)|how=It is a sunscreen that absorbs ultraviolet rays.
+MONOBENZONE|depigment|Vitiligo|how=It removes pigment from the skin for good.;;warn=The loss of colour is permanent, and can spread to areas you did not treat. It must never be used as a fairness cream, or for freckles or melasma.
+EFLORNITHINE|skincare|Unwanted facial hair|how=It blocks an enzyme that hair needs in order to grow.;;side=Acne; Stinging; Redness; Dry skin;;tip=It can take 8 weeks to see a difference. Hair growth returns if you stop.;;label=Hair growth reducer
+IMIQUIMOD|keratolytic|Warts and pre-cancer skin patches|how=It helps the immune system to attack abnormal skin cells.;;side=Redness; Itching; Burning; Flaking; Flu-like symptoms
+FLUOROURACIL@to|keratolytic|Warts and pre-cancer skin patches|how=It stops abnormal skin cells from multiplying.;;preg=U;;bf=U;;side=Redness; Burning; Crusting; Peeling;;warn=Keep it away from pets: licking even a little can kill them.;;tip=The skin looks worse before it heals. Wash your hands well, and stay out of the sun.
+FLUOROURACIL|chemo|Cancer
+ALLANTOIN|skincare|Scars; Dry skin
+EXTRACTUM CEPAE|skincare|Scars
+PLACENTA EXTRACT|skincare|Wounds and burns|how=It is said to help wounds to heal. The evidence of benefit is limited.
+FACE SERUM|skincare|Skin ageing; Dry skin
+SKIN LIGHTENING|depigment|Skin brightening|warn=Check the full list of ingredients: some lightening creams contain steroids, hydroquinone or mercury. Stop it if the skin burns or changes colour.
+METHYL SALICYLATE|nsaidgel|Pain
+MENTHOL|nsaidgel|Pain|how=It cools the skin, which distracts from pain.;;label=Pain relief for the skin
+LINSEED OIL|nsaidgel|Pain|how=It is a plant oil used as a base in pain-relief gels.;;label=Plant oil
+CAPSAICIN|nsaidgel|Pain; Nerve pain|how=It uses up a chemical that nerves need to send pain signals.;;tip=Wash your hands well, and keep it away from eyes.;;label=Pain relief for the skin
+MEPHE|nsaidgel|Pain
+LIDOCAINE|localanaesthetic|Numbing the skin or mucous membranes
+PRILOCAINE|localanaesthetic|Numbing the skin or mucous membranes
+TETRACAINE|localanaesthetic|Numbing the skin or mucous membranes
+PROPOFOL|anaesthetic|Anaesthesia
+TESTOSTERONE|testosterone|Low testosterone in men
+TESTOSTERONE CYPIONATE=TESTOSTERONE
+TESTOSTERONE ENANTHATE=TESTOSTERONE
+TESTOSTERONE UNDECANOATE=TESTOSTERONE
+TESTOSTERONE UNDERCANOATE=TESTOSTERONE
+TESTOSTERONE BASE=TESTOSTERONE
+TESTOSTERONE MIC COMPOUND=TESTOSTERONE
+TESTOSTERONE MIX COMPOUND=TESTOSTERONE
+MESTEROLONE|testosterone|Low testosterone in men|use=Take the tablet after food, as prescribed.;;side=Acne; Mood changes; Headache; Increased hair growth;;tip:=Do not use it if you have prostate or breast cancer.
+MESTERONUM=MESTEROLONE
+NANDROLONE|anabolic|Anaemia; Osteoporosis
+NANDROLONE DECANOATE=NANDROLONE
+DEHYDROEPIANDROSTERONE|herbal|Low mood and hormone decline|how=It is a hormone that the body turns into testosterone and oestrogen.;;warn=Do not use it if you have had a cancer that depends on hormones.;;preg=U;;bf=U;;label=Hormone supplement
+ESTRADIOL|oestrogen|Menopause symptoms; Osteoporosis
+ESTRIOL|oestrogen|Vaginal dryness; Menopause symptoms
+DIENOESTROL|oestrogen|Vaginal dryness; Menopause symptoms
+CONJUGATED ESTROGENS|oestrogen|Menopause symptoms; Vaginal dryness; Osteoporosis
+PROGESTERONE|progestogen|Support of early pregnancy; Menstrual problems; Menopause symptoms
+MEDROXYPROGESTERONE|progestogen|Menstrual problems; Endometriosis|preg=U
+NORETHINDRONE|progestogen|Menstrual problems; Endometriosis; Heavy periods|preg=U
+DIENOGEST|progestogen|Endometriosis|preg=U
+MEGESTROL|progestogen|Breast cancer; Loss of appetite and weight|preg=U
+LEVONORGESTREL|emergencypill|Emergency contraception
+ETHINYL ESTRADIOL|contraceptive|Contraception; Menstrual problems
+DROSPIRENONE|contraceptive|Contraception; Menstrual problems|tip=It can raise potassium. Tell your doctor if you have kidney disease.
+CYPROTERONE|contraceptive|Acne; Contraception
+MIFEPRISTONE|abortion|Ending an early pregnancy|how=It blocks the hormone progesterone, which the pregnancy needs.
+DINOPROSTONE|labour|Starting labour
+CLOMIPHENE|fertilitypill|Infertility in women
+ENCLOMIPHENE|fertilitypill|Infertility and low hormone levels in men|tip:=It is not an approved medicine in many countries. Use it only under a specialist.;;preg=U It is not meant for use by women.;;how=It blocks oestrogen signals in the brain, so that the body makes more of the hormones that tell the testicles to produce testosterone and sperm.;;use=Use it exactly as your specialist prescribed.
+CHORIONIC GONADOTROPHIN|gonadotropin|Infertility in women; Infertility and low hormone levels in men
+HUMAN CHORIONIC GONADOTROPHIN=CHORIONIC GONADOTROPHIN
+MENOTROPHIN|gonadotropin|Infertility in women; Infertility and low hormone levels in men
+MENOTROPIN=MENOTROPHIN
+UROFOLLITROPIN|gonadotropin|Infertility in women
+FOLICLE STIMULATING HORMONE|gonadotropin|Infertility in women
+TAMOXIFEN|serm|Breast cancer
+RALOXIFENE|serm|Osteoporosis|warn=It raises the risk of blood clots. Get help for a swollen leg, chest pain, or breathlessness.;;ix=Warfarin = Moderate ! Bleeding risk may change.;;tip:=Stop it at least 3 days before long bed rest or surgery, as your doctor advises.
+ANASTROZOLE|aromatase|Breast cancer
+LETROZOLE|aromatase|Breast cancer; Infertility in women
+EXEMESTANE|aromatase|Breast cancer|use=Take it after a meal, at the same time each day.
+BICALUTAMIDE|antiandrogen|Prostate cancer
+BICALUMUTIDE=BICALUTAMIDE
+ABIRATERONE|antiandrogen|Prostate cancer|use=Take it on an empty stomach, with a steroid tablet as prescribed.
+ABIRATERON=ABIRATERONE
+LEUPROLIDE|gnrh|Prostate cancer; Endometriosis
+RELUGOLIX|gnrh|Prostate cancer; Uterine fibroids; Endometriosis
+DANAZOL|danazol|Endometriosis
+DASATINIB|cancertarget|Leukaemia
+IMATINIB|cancertarget|Leukaemia; Cancer|use=Take it with a meal and a large glass of water.
+NILOTINIB|cancertarget|Leukaemia|use=Take it on an empty stomach: food can raise its level dangerously.;;warn=It can cause a dangerous irregular heartbeat. Get help for fainting, palpitations, or fever.
+AFATINIB|cancertarget|Cancer|use=Take it on an empty stomach.
+LAPATINIB|cancertarget|Breast cancer
+LENVATINIB|cancertarget|Cancer
+PAZOPANIB|cancertarget|Cancer|liv=U It can cause severe liver damage.;;use=Take it on an empty stomach.
+SORAFENIB|cancertarget|Cancer
+PALBOCICLIB|cancertarget|Breast cancer
+RIBOCICLIB|cancertarget|Breast cancer|warn=It can cause a dangerous irregular heartbeat. Get help for fainting, palpitations, or fever.
+NINTEDANIB|lungfibrosis|Lung fibrosis
+PIRFENIDONE|lungfibrosis|Lung fibrosis|tip=Use strong sunscreen: the skin burns easily.
+CISPLATIN|chemo|Cancer|kid=U It can damage the kidneys and hearing.
+CYCLOPHOSPHAMIDE|chemo|Cancer; Lupus|tip=Drink plenty of fluids, and report blood in the urine.
+ETOPOSIDE|chemo|Cancer
+TEGAFUR|chemo|Cancer
+URACIL|chemo|Cancer|how=It helps the other cancer medicine in this product to stay active for longer.
+TRIFLURIDINE|chemo|Cancer
+TIPIRACIL|chemo|Cancer|how=It stops the other cancer medicine in this product from being broken down too fast.
+LENALIDOMIDE|imid|Multiple myeloma
+POMALIDOMIDE|imid|Multiple myeloma
+THALIDOMIDE|imid|Multiple myeloma
+TRASTUZUMAB|monoclonal|Breast cancer
+TRASTUZUMAB LYOPHILIZED=TRASTUZUMAB
+ALENDRONATE|bone|Osteoporosis
+TERIPARATIDE|boneinject|Osteoporosis
+CINACALCET|misc|High parathyroid hormone|how=It makes the parathyroid glands more sensitive to calcium, so they make less hormone.;;use=Take it with food. Swallow it whole.;;side=Nausea; Vomiting; Dizziness; Diarrhoea;;warn=It can lower calcium too much. Get help for cramps, tingling, seizures, or an irregular heartbeat.;;label=Parathyroid medicine
+CALCITRIOL|vitd|Vitamin D deficiency; Low calcium
+CHOLECALCIFEROL|vitd|Vitamin D deficiency; Osteoporosis
+VITAMIN D=CHOLECALCIFEROL
+GLUCONATE|hospital|Low calcium
+ASCORBIC ACID|vitamin|Vitamin C deficiency; General health|kid=C High doses can cause kidney stones.
+ASCORBIC ACID@to|skincare|Skin ageing
+ASCORBIC ACID VITAMIN C=ASCORBIC ACID
+VITAMIN E|vitamin|Vitamin deficiency; General health|ix=Blood thinners = Moderate ! High doses raise the risk of bleeding.
+CYANOCOBALAMIN|vitb12|Vitamin B12 deficiency; Nerve pain|tip+=Milk, eggs, fish and meat are good sources of vitamin B12. Vegetarians are at higher risk of low levels.
+METHYLCOBALAMIN VITAMIN B12=CYANOCOBALAMIN
+THIAMINE|vitb12|Vitamin deficiency|how=It helps the body to turn food into energy, and keeps nerves healthy.;;tip=Whole grains, beans and nuts are good sources of vitamin B1.;;ix=-
+PYRIDOXINE|vitb12|Vitamin deficiency|how=It helps the body to use protein, and keeps nerves healthy.;;tip=Too much for a long time can damage the nerves.;;ix=Levodopa taken alone = Moderate ! Can make it less effective.
+PYRIDOXINE VITAMIN B6=PYRIDOXINE
+VITAMIN B6=PYRIDOXINE
+VITAMIN B6 PYRIDOXINE=PYRIDOXINE
+VITAMIN B|vitb12|Vitamin deficiency|tip+=Milk, eggs, fish and meat are good sources of vitamin B12. Vegetarians are at higher risk of low levels.
+VITAMIN B1 B2 B6=VITAMIN B
+VITAMIN B1 B6 B12=VITAMIN B
+B-COMPLEX BOOST=VITAMIN B
+COMBIPACK OF VITAMIN B FOLIC ACID=VITAMIN B
+FOLIC ACID|vitamin|Vitamin deficiency; Anaemia|preg=S It is recommended before and in early pregnancy.;;ix=Methotrexate, phenytoin = Moderate ! Each can affect the other.
+FOLATE=FOLIC ACID
+VITAMIN B9=FOLIC ACID
+BIOTIN|vitamin|Vitamin deficiency; Hair loss|tip=It can make blood tests (thyroid, heart) give wrong results. Tell the lab.
+D-PANTHENOL|vitamin|Vitamin deficiency
+ZINC@op|eyeantibiotic|Eye infections|how=It soothes and tightens irritated tissue in the eye.
+ZINC@an|vitamin|Vitamin deficiency
+ZINC|vitamin|Vitamin deficiency; Diarrhoea|ix=Some antibiotics (tetracyclines, quinolones) = Moderate ! Zinc stops them from being absorbed.
+CHROMIUM|vitamin|Vitamin deficiency
+MULTIVITAMIN|vitamin|Vitamin deficiency; General health
+MULTIMINERALS=MULTIVITAMIN
+MINERALS=MULTIVITAMIN
+VITAMIN=MULTIVITAMIN
+VITAMINS MINERALS ZINC=MULTIVITAMIN
+VITAMIN MINERALS AMINO ACID GRAPES SEED=MULTIVITAMIN
+DIETARY SUPPLEMENT=MULTIVITAMIN
+ANTIOXIDANT|antioxidant|General health
+GRAPE SEED=ANTIOXIDANT
+QUERCETIN|antioxidant|General health
+ALPHA LIPOIC ACID|antioxidant|Nerve pain; General health|ix=Diabetes medicines = Moderate ! Blood sugar may fall.
+GLUTATHIONE|antioxidant|Skin brightening; General health
+L-GLUTATHIONE=GLUTATHIONE
+L GLUTATHIONE=GLUTATHIONE
+LEVOCARNITINE|vitamin|Carnitine deficiency
+L CARNITINE=LEVOCARNITINE
+L-CARNITINE=LEVOCARNITINE
+FERROUS|iron|Iron deficiency; Anaemia
+FERROUS ASCORBATE=FERROUS
+ELEMENTAL IRON=FERROUS
+IRON SUCROSE|ironinject|Iron deficiency; Anaemia
+ERYTHROPOIETIN|epo|Anaemia
+RECOMBINANT HUMAN ERYTHROPOIETIN=ERYTHROPOIETIN
+SOMATROPIN|growthhormone|Growth hormone deficiency
+HUMAN GROWTH HORMONE=SOMATROPIN
+BOTULINUM TOXIN|botulinum|Muscle spasms and wrinkles
+HYALURONIDASE|hospital|Helping injections to spread
+DESMOPRESSIN|desmopressin|Diabetes insipidus and bedwetting
+EPINEPHRINE|emergency|Severe allergic reaction
+METHYLENE BLUE|hospital|Methaemoglobinaemia|how=It helps the red blood cells to carry oxygen again.;;side=Blue-green urine; Dizziness; Headache; Nausea;;warn=It must not be used in people with G6PD deficiency.;;ix=Antidepressants (SSRIs, SNRIs, MAO inhibitors) = Severe ! Can cause serotonin syndrome.
+BICARBONATE@in|hospital|Acid build-up in the blood
+BICARBONATE|antacid|Acidity and heartburn|tip=It contains a lot of sodium. Avoid it if you have high blood pressure or heart failure.
+MAGNESIUM|hospital|Low magnesium and seizures in pregnancy
+HUMAN ALBUMIN|hospital|Low protein in the blood
+HUMAN NORMAL IMMUNOGLOBULIN|hospital|Weak immune system
+STERILE WATER|hospital|Helping injections to spread|how=It is pure water used to dissolve or dilute other medicines before an injection.;;side=-;;use=It is used by a health professional to prepare injections. Never inject it alone into a vein.;;label=Sterile water for injection
+CHLORIDE@an|skincare|Blocked nose|label=Saline for the nose;;how=Salt water loosens mucus and moistens the nose.;;use=Use it in the nose as directed on the pack.;;side=Mild stinging in the nose;;tip:=Do not share the bottle with other people.
+CHLORIDE@op=CHLORIDE@an
+CHLORIDE|hospital|Dehydration|label=Saline (salt water) drip;;how=It replaces water and salt in the blood.;;use=It is given into a vein by a doctor or nurse.
+BETAHISTINE|vertigo|Vertigo and Meniere's disease
+MECLIZINE|sedantihistamine|Vertigo and Meniere's disease; Motion sickness
+MIRABEGRON|bladder|Overactive bladder|side=High blood pressure; Headache; Urinary infection; Nausea;;tip=Have your blood pressure checked regularly.;;warn=Do not use it if you have severe uncontrolled high blood pressure.
+OXYBUTYNIN|bladder|Overactive bladder
+FESOTERODINE|bladder|Overactive bladder
+FLAVOXATE|bladder|Overactive bladder
+PENTOSAN POLYSULFATE|bladderpain|Bladder pain syndrome
+NALTREXONE|alcoholdep|Alcohol dependence; Opioid dependence|warn=Do not take it if you have used opioids in the last 7 to 10 days: it causes sudden, severe withdrawal. After treatment, the usual opioid dose can be fatal.;;ix=Opioid pain relievers = Severe ! It blocks them and can cause sudden withdrawal.;;liv=U
+ACAMPROSATE|alcoholdep|Alcohol dependence|kid=U;;side=Diarrhoea; Stomach pain; Nausea; Itching
+DISULFIRAM|alcoholdep|Alcohol dependence|how=It makes you feel very ill if you drink alcohol, which helps you to stay away from it.;;alc=U Even a small amount, including in cough syrup, mouthwash or perfume, can cause a severe reaction.;;liv=U;;warn=Never give it to someone without their knowledge, or within 12 hours of alcohol. Get help for chest pain, fainting or trouble breathing.;;side=Sleepiness; Tiredness; Headache; Metallic taste; Skin rash;;ix=Metronidazole = Severe ! Can cause confusion. Never combine.;;ix+=Warfarin, phenytoin = Moderate ! Levels can rise.
+VARENICLINE|smoking|Stopping smoking
+BIMATOPROST|prostaglandineye|Glaucoma; Short or thin eyelashes
+LATANOPROST|prostaglandineye|Glaucoma
+TRAVOPROST|prostaglandineye|Glaucoma
+BRIMONIDINE@to|skinantibiotic|Rosacea|how=It narrows small blood vessels in the face, which reduces redness.;;tip:=Redness can come back stronger for a short time.
+BRIMONIDINE|glaucoma|Glaucoma|drive=C It can cause sleepiness.;;warn=Never use it in a child under 2 years.
+BRINZOLAMIDE|glaucoma|Glaucoma|side=Bitter taste; Blurred vision; Burning; Redness;;warn=Tell your doctor if you are allergic to sulfa medicines.
+DORZOLAMIDE|glaucoma|Glaucoma|side=Bitter taste; Burning; Blurred vision; Redness;;warn=Tell your doctor if you are allergic to sulfa medicines.
+TIMOLOL|glaucoma|Glaucoma|warn=It is a beta blocker and can tighten the airways or slow the heart. Do not use it if you have asthma.;;ix=Beta blockers, verapamil = Moderate ! Can slow the heart.
+PILOCARPINE|glaucoma|Glaucoma; Dry eyes|side=Sweating; Headache; Blurred vision; Passing more urine
+FLUOROMETHOLONE|eyesteroid|Eye inflammation
+LOTEPREDNOL|eyesteroid|Eye inflammation; Eye allergy
+DIFLUPREDNATE|eyesteroid|Eye inflammation
+TROPICAMIDE|pupil|Eye examination
+CARBOXY METHYL CELLULOSE|dryeye|Dry eyes
+GLYCERIN|dryeye|Dry eyes
+N ACETYLCARNOSINE|dryeye|Dry eyes|how=It is an antioxidant. Evidence that it helps cataract is lacking.;;tip=Do not delay cataract treatment because of these drops.
+SHILAJIT|herbal|General health
+ASHWAGANDA|herbal|General health|warn=It can rarely harm the liver and affect the thyroid. Stop it for yellow skin or dark urine.;;preg=U
+BOSWELLIA SERRATA EXTRACT|herbal|Arthritis
+HERBAL|herbal|General health
+HIMALAYA|herbal|General health
+SIGNACAFE CLASSIC ORAL POWDER|herbal|General health
+MOUTHWASH|antiseptic|Mouth hygiene|use=Rinse your mouth as directed, then spit it out. Do not swallow it.;;tip=It does not replace brushing.
+LUBRICATING JELLY|lubricant|Vaginal dryness
+SYRINGE|device|
+SYRING=SYRINGE
+NEEDLE|device|
+FACE MASK|device||tip=Change a disposable mask when it is damp or dirty.
+FIRST AID KIT|device||tip=Check the contents and dates every few months.
+BLOOD PRESSURE MONITORING|monitor||tip=Sit quietly for 5 minutes before you measure. Get help for a reading of 180/120 or more with symptoms.
+PULSE OXYMETER MEDTECH|monitor||tip=Cold hands and nail polish can give wrong readings. Get help for a reading of 92% or less.
+PREGNANCY TEST KIT|monitor||how=It detects the pregnancy hormone hCG in urine.;;use=Use it from the first day of a missed period, with the first urine of the morning. Read the result in the time stated.;;tip=If the test is negative but your period does not come, repeat it after a few days.
+ETONOGESTREL|contraceptive|Contraception|use=Use it exactly as your doctor or the leaflet describes.;;tip:=It does not protect against sexually transmitted infections.
+NEOMYCIN BECLOMETHASONE CLOTRIMAZOLE LIGNOCAINE|eyecombo|Ear infections|how=It treats bacteria and fungus in the ear, and eases swelling and pain.;;use=Put the drops in the ear as prescribed. Lie on your side for a few minutes afterwards.;;drive=S;;warn=Do not use it if your eardrum is torn.;;side=Burning or stinging; Itching;;tip=Keep water out of the ear.
+# Products whose listed form hides the real route (an oral jelly listed as GEL, drops that are swallowed).
+SILDENAFIL@to|pde5|Erectile dysfunction
+AMOXICILLIN@op|penicillin|Bacterial infections; Chest and throat infections|use=These drops are swallowed, usually by young children. Shake well, measure with the dropper in the pack, and finish the full course.
+CLAVULANATE@op|penicillin|Bacterial infections; Chest and throat infections|use=These drops are swallowed, usually by young children. Shake well, measure with the dropper in the pack, and finish the full course.
+ALUMINIUM HYDROXIDE@to|antacid|Acidity and heartburn|use=This is a liquid to swallow. Shake it well, and take it as advised, usually before meals and at bedtime.
+MAGNESIUM HYDROXIDE@to|antacid|Acidity and heartburn|use=This is a liquid to swallow. Shake it well, and take it as advised, usually before meals and at bedtime.
+OXETACAINE@to|antacid|Acidity and heartburn; Stomach ulcers|how=It numbs the stomach lining, which relieves pain.;;use=This is a liquid to swallow. Shake it well, and take it as advised, usually before meals and at bedtime.
+PILOCARPINE@or|misc|Dry mouth|label=Saliva-increasing medicine;;how=It stimulates the glands that make saliva.;;use=Take it as prescribed, with plenty of fluids during the day.;;side=Sweating; Nausea; Headache; Flushing; Passing more urine;;drive=C It can blur vision, above all at night.;;warn=Do not use it if you have uncontrolled asthma or certain types of glaucoma.
+CLOTRIMAZOLE@or|antifungalcream|Vaginal infections|use=Clotrimazole tablets are usually placed in the vagina, not swallowed. Follow the leaflet and your doctor's advice.;;side=Burning; Itching; Redness;;tip:=Do not use tampons or have sex during treatment. Tell your doctor if you are pregnant.
+CICLOPIROX@or|antifungalcream|Nail fungus|use=This is a nail lacquer. Apply it to the affected nails as directed. Never swallow it.
+CYCLOSPORINE@to|dryeye|Dry eyes|how=It calms inflammation in the eye, so the eye can make more of its own tears.
+# Route codes ea = ear drops, sp = spray, su = suppository.
+FLUTICASONE@sp|inhaledsteroid|Nasal allergy|label=Steroid nasal spray;;how=It reduces swelling and irritation inside the nose.;;use=Spray it into each nostril every day as your doctor advised. Shake it gently first.;;side=Nosebleeds; Dryness or burning in the nose; Headache; Sore throat;;warn=-;;tip:=It can take a few days to work fully. Point the spray away from the middle wall of the nose.
+MOMETASONE@sp=FLUTICASONE@sp
+BUDESONIDE@sp=FLUTICASONE@sp
+DICLOFENAC@sp|nsaidgel|Pain; Arthritis|use=Spray it on clean, unbroken skin over the painful area, as directed on the pack.;;tip+=It catches fire easily. Keep it away from flames, and do not breathe it in.
+ZOLMITRIPTAN@sp|triptan|Migraine|use=Spray it into one nostril as soon as a migraine headache starts. It does not prevent migraines.
+MESALAMINE@su|ibd|Ulcerative colitis|use=Insert it into the back passage, as your doctor advised. Do not swallow it.
+CLOTRIMAZOLE@ea|antifungalcream|Ear infections|label=Antifungal ear drops;;use=Put the drops in the ear as prescribed. Lie on your side for a few minutes afterwards.;;tip:=Keep water out of the ear. Do not use cotton buds.;;warn=Do not use it if your eardrum is torn.;;side=Burning or stinging; Itching;;bf=S
+BUDESONIDE@or|steroid|Ulcerative colitis|use=Swallow the capsule whole in the morning, as prescribed.;;tip+=Avoid grapefruit during treatment.
+ALBUTEROL@or|bronchodilator|Asthma; COPD|use=Take it as prescribed, with or without food.
+TRIAMCINOLONE@or|steroid|Inflammation and allergic conditions|use=Use it exactly as prescribed. Tablets are taken with food. Oral paste is dabbed on a mouth sore and not rubbed in.
+CYCLOPHOSPHAMIDE@or|chemo|Cancer; Lupus|use=Take it exactly as your cancer specialist prescribed. Swallow it whole.;;tip+=Drink plenty of fluids, and report blood in the urine.
+ETOPOSIDE@or|chemo|Cancer|use=Take it exactly as your cancer specialist prescribed. Swallow it whole.
+TEGAFUR@or|chemo|Cancer|use=Take it exactly as your cancer specialist prescribed. Swallow it whole.
+URACIL@or|chemo|Cancer|how=It helps the other cancer medicine in this product to stay active for longer.;;use=Take it exactly as your cancer specialist prescribed. Swallow it whole.
+TRIFLURIDINE@or|chemo|Cancer|use=Take it exactly as your cancer specialist prescribed. Swallow it whole.
+TIPIRACIL@or|chemo|Cancer|how=It stops the other cancer medicine in this product from being broken down too fast.;;use=Take it exactly as your cancer specialist prescribed. Swallow it whole.
+# Combinations: when a product holds all the ingredients named, this entry replaces theirs.
+LEVONORGESTREL+ETHINYL ESTRADIOL|contraceptive|Contraception; Menstrual problems
+ESTRADIOL+NORETHINDRONE|oestrogen|Menopause symptoms; Osteoporosis
+MIFEPRISTONE+MISOPROSTOL|abortion|Ending an early pregnancy
+FLUOCINOLONE+HYDROQUINONE+TRETINOIN|depigmentcombo|Dark patches (melasma)
+MOMETASONE+HYDROQUINONE+TRETINOIN|depigmentcombo|Dark patches (melasma)
+HYDROCORTISONE+HYDROQUINONE+TRETINOIN|depigmentcombo|Dark patches (melasma)
+NEOMYCIN+BECLOMETHASONE+CLOTRIMAZOLE@ea|eyecombo|Ear infections|label=Antibiotic, antifungal and steroid ear drops;;how=It treats bacteria and fungus in the ear, and eases swelling and itching.;;use=Put the drops in the ear as prescribed. Lie on your side for a few minutes afterwards.;;drive=S;;warn=Do not use it if your eardrum is torn.;;side=Burning or stinging; Itching;;tip:=Keep water out of the ear. Do not use cotton buds.
+CLINDAMYCIN+CLOTRIMAZOLE+TINIDAZOLE@or|antifungalcream|Vaginal infections|label=Vaginal antibacterial and antifungal;;how=Clindamycin and tinidazole kill bacteria and parasites, and clotrimazole kills fungus.;;use=Products of this type are usually placed in the vagina, not swallowed. Follow the leaflet and your doctor's advice.;;alc=U Avoid alcohol during treatment and for 3 days after.;;tip:=Do not use tampons or have sex during treatment. It can weaken condoms.
+CLINDAMYCIN+CLOTRIMAZOLE@or|antifungalcream|Vaginal infections|label=Vaginal antibacterial and antifungal;;how=Clindamycin stops bacteria from growing, and clotrimazole kills fungus.;;use=Products of this type are usually placed in the vagina, not swallowed. Follow the leaflet and your doctor's advice.;;tip:=Do not use tampons or have sex during treatment. It can weaken condoms.
+CLINDAMYCIN+CLOTRIMAZOLE@su=CLINDAMYCIN+CLOTRIMAZOLE@or
+CLINDAMYCIN+TRETINOIN@or|retinoidcream|Acne|use=Products with these two ingredients are gels for the skin. Follow the leaflet: do not swallow it unless your doctor prescribed a tablet.
+BECLOMETHASONE+CLOTRIMAZOLE@or|steroidcombo|Fungal infections; Eczema and dermatitis|use=Products with these two ingredients are creams for the skin. Apply a thin layer to the affected skin only, for the time your doctor advised. Never swallow it.
+EPINEPHRINE+LIDOCAINE|localanaesthetic|Numbing the skin or mucous membranes|how=Lidocaine blocks pain signals in the nerves. Adrenaline narrows blood vessels, so the numbness lasts longer.;;use=It is given by injection by a doctor or dentist.
+# Uses only: the ingredients keep their own entries, but together they are used for this.
+BUPROPION+DEXTROMETHORPHAN||Depression
+BUPROPION+NALTREXONE||Weight management
+TRIFLUOPERAZINE+TRIHEXYPHENIDYL||Schizophrenia; Anxiety disorders
+NORTRIPTYLINE+PREGABALIN||Nerve pain
+ERGOTAMINE+CAFFEINE||Migraine
+DOMPERIDONE+NAPROXEN||Migraine
+ATROPINE+DIPHENOXYLATE||Diarrhoea
+FINASTERIDE+MINOXIDIL||Male pattern hair loss
+DUTASTERIDE+MINOXIDIL||Male pattern hair loss
+DUTASTERIDE+TAMSULOSIN||Enlarged prostate (BPH)
+MINOXIDIL+AZELAIC ACID||Hair loss
+CLOBETASOL+SALICYLIC ACID||Psoriasis; Eczema and dermatitis
+MOMETASONE+SALICYLIC ACID||Psoriasis; Eczema and dermatitis
+BETAMETHASONE+CALCIPOTRIENE||Psoriasis
+BECLOMETHASONE+LIDOCAINE+PHENYLEPHRINE||Varicose veins and piles
+CLINDAMYCIN+NICOTINAMIDE||Acne
+CLINDAMYCIN+BENZOYL PEROXIDE||Acne
+CLINDAMYCIN+ADAPALENE||Acne
+FLUOXETINE+SILDENAFIL||Erectile dysfunction; Premature ejaculation
+DULOXETINE+SILDENAFIL||Erectile dysfunction; Premature ejaculation
+DOXYCYCLINE+LACTIC ACID BACILLUS||Bacterial infections; Acne; Chest and throat infections

@@ -33,6 +33,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/markets"
 	"github.com/sanyam/medicart/services/api/internal/notifications"
+	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/orders"
 	"github.com/sanyam/medicart/services/api/internal/payments"
 	"github.com/sanyam/medicart/services/api/internal/platform/logger"
@@ -109,6 +110,9 @@ func run() error {
 	bizHandlers := tenancy.NewHandlers(bizRepo)
 
 	catalogRepo := catalog.NewRepo(pool)
+	// Online ordering can be limited to an approved list of products.
+	orderPolicy := orderpolicy.New(cfg.OrderingAllowedSKUs)
+	catalogRepo.SetOrderPolicy(orderPolicy)
 	catalogHandlers := catalog.NewHandlers(catalogRepo)
 
 	crmRepo := crm.NewRepo(pool)
@@ -122,6 +126,7 @@ func run() error {
 	enquiryHandlers := enquiries.NewHandlers(enquiryRepo).WithEmailAlerts(mailer, cfg.Email.EnquiryTo, cfg.PublicSiteURL)
 
 	cartSvc := cart.NewService(pool)
+	cartSvc.SetOrderPolicy(orderPolicy)
 	cartHandlers := cart.NewHandlers(cartSvc, cfg.CookieDomain, cfg.CookieSecure)
 
 	shipSvc := shipping.NewService(pool, cfg.Commerce.DeliveryFeePaise, cfg.Commerce.FreeDeliveryThresholdPaise)
@@ -130,7 +135,7 @@ func run() error {
 	affiliateHandlers := affiliate.NewHandlers(affiliateSvc, rec, cfg.CookieDomain, cfg.CookieSecure)
 
 	orderSvc := orders.NewService(pool, cartSvc, shipSvc, cfg.RxSales)
-	orderHandlers := orders.NewHandlers(orderSvc, cartSvc, rec, cfg.WhatsApp.BusinessNumber, affiliateSvc)
+	orderHandlers := orders.NewHandlers(orderSvc, cartSvc, rec, cfg.WhatsApp.BusinessNumber, affiliateSvc).WithBrand(cfg.BrandName)
 
 	paymentSvc := payments.NewService(pool, rec, cfg.Payments.Driver, []byte(cfg.SessionSecret), cfg.Payments.CallbackBaseURL, affiliateSvc)
 	if cfg.Payments.Driver == "razorpay" {
@@ -205,6 +210,14 @@ func run() error {
 			"/api/v1/me/prescriptions",
 			"/api/v1/payments",
 			"/api/v1/auth/otp",
+			"/api/v1/affiliate/apply",
+		}),
+		// Guest ordering without customer accounts (no SMS provider for codes).
+		httpx.CatalogueOnly(cfg.CustomerAccounts, []string{
+			"/api/v1/auth/otp",
+			"/api/v1/me/orders",
+			"/api/v1/me/buy-again",
+			"/api/v1/me/prescriptions",
 			"/api/v1/affiliate/apply",
 		}))
 

@@ -25,8 +25,8 @@ import { clearRecentlyViewed, useRecentlyViewed, useSearchHistory, useWishlist }
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
-import { formatPaise } from "../lib/money";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { usdUnit } from "../lib/usdPrice";
+import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -46,7 +46,9 @@ export default function Home() {
         ? "MediCart — Medicines & Health Products Delivered (Demo)"
         : `${BRAND_NAME} — Medicines & Health Products`,
     description: CATALOGUE_ONLY
-      ? "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
+      ? LIMITED_ORDERING
+        ? "Order health devices and supplies online, and look up medicines by brand or salt. Medicines are shown for information only."
+        : "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
       : "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
     path: "/",
     jsonLd: [
@@ -75,6 +77,7 @@ export default function Home() {
   // genuine pack photo sort ahead of illustrated ones), so the categories
   // with the most real packs lead the page.
   const essentials = useProducts("otc", "rxOnly=false&pageSize=40");
+  const orderNow = useProducts("orderable", "orderable=true&pageSize=24", LIMITED_ORDERING);
   const pain = useProducts("pain", "category=pain-relief&pageSize=12");
   const diabetes = useProducts("diabetes", "category=diabetes-care&pageSize=12");
   const skin = useProducts("skin", "category=skin-care&pageSize=12");
@@ -140,6 +143,17 @@ export default function Home() {
           />
         )}
 
+        {LIMITED_ORDERING && (
+          <ProductRail
+            id="order-online"
+            title="Order online"
+            subtitle="Health devices and supplies. Order here, confirm on WhatsApp"
+            seeAllTo="/products?order=1"
+            products={orderNow.data?.data}
+            loading={orderNow.isLoading}
+          />
+        )}
+
         <CategoryGrid categories={categories?.data} loading={loadingCats} />
 
         {recommended.length > 0 && anchor && (
@@ -183,7 +197,7 @@ export default function Home() {
         <ProductRail
           id="essentials"
           title="Everyday essentials"
-          subtitle="Health products you can order without a prescription"
+          subtitle={CATALOGUE_ONLY ? "Health products that do not need a prescription" : "Health products you can order without a prescription"}
           seeAllTo="/products?rx=otc"
           products={essentials.data ? rankEssentials(essentials.data.data).slice(0, 12) : undefined}
           loading={essentials.isLoading}
@@ -220,12 +234,12 @@ function Hero() {
   const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 5);
 
   return (
-    <section className="relative overflow-hidden border-b border-ink-200/70 bg-white">
-      {/* Soft clinical backdrop: one quiet tint + a faint cross grid, no stock photo. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-brand-50" />
-        <div className="absolute -bottom-48 left-1/3 h-[26rem] w-[26rem] rounded-full bg-[#f3f7ef]" />
-        <svg className="absolute inset-0 h-full w-full opacity-[0.35]" xmlns="http://www.w3.org/2000/svg">
+    <section className="relative bg-brand-950 text-white">
+      {/* Deep green backdrop: one soft glow + a faint cross grid, no stock photo.
+          The clip sits here, not on the section, so search results can overflow. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700">
+        <div className="absolute -right-40 -top-56 h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(closest-side,rgba(118,204,185,0.35),transparent)]" />
+        <svg className="absolute inset-0 h-full w-full opacity-[0.05]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="crosses" width="44" height="44" patternUnits="userSpaceOnUse">
               <path d="M20 17h4v3h3v4h-3v3h-4v-3h-3v-4h3z" fill="#d4f1e9" />
@@ -238,42 +252,44 @@ function Hero() {
       <div className="page relative grid items-center gap-8 py-7 sm:py-10 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:py-14">
         {/* min-w-0: the side-scrolling chip row must not widen the grid column. */}
         <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-2">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
+          <p className="eyebrow flex items-center gap-2 !text-brand-200">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
             {CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
-          <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
+          <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
             {CATALOGUE_ONLY ? (
               <>
                 Know your medicine.
-                <span className="block text-brand-700">Brand by brand.</span>
+                <span className="block text-[#f2c879]">Brand by brand.</span>
               </>
             ) : (
               <>
                 Genuine medicines.
-                <span className="block text-brand-700">Honest prices.</span>
+                <span className="block text-[#f2c879]">Honest prices.</span>
               </>
             )}
           </h1>
-          <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-ink-600 sm:block">
+          <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
-              ? "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
+              ? LIMITED_ORDERING
+                ? "Order selected health devices and supplies and confirm on WhatsApp. Look up any medicine by brand or salt; medicines are shown for information only."
+                : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
 
           <div className="mt-5 max-w-2xl sm:mt-7">
             {/* Desktop: the hero owns the search (the header copy hides while
                 this is visible). Phones and tablets use the header search. */}
-            <div id="hero-search" className="hidden lg:block">
+            <div id="hero-search" className="hidden text-ink-900 lg:block">
               <SearchBox variant="hero" />
             </div>
             <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3 lg:flex-wrap lg:px-0">
-              <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+              <span className="shrink-0 text-sm text-brand-200">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
               {quick.map((s) => (
                 <button
                   key={s}
                   onClick={() => navigate(`/products?q=${encodeURIComponent(s)}`)}
-                  className="chip h-8 shrink-0 px-3 text-[13px]"
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-3 text-[13px] font-medium text-white ring-1 ring-inset ring-white/20 transition-colors hover:bg-white/20"
                 >
                   {s}
                 </button>
@@ -298,7 +314,7 @@ function Hero() {
           </Link>
           )}
 
-          <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-ink-700 sm:mt-8 sm:grid-cols-4 sm:text-sm">
+          <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-brand-50 sm:mt-8 sm:grid-cols-4 sm:text-sm">
             {CATALOGUE_ONLY ? (
               <>
                 <HeroPoint icon={FlaskConical}>Search by salt</HeroPoint>
@@ -328,32 +344,36 @@ function Hero() {
 function HeroPoint({ icon: Icon, children }: { icon: React.ComponentType<{ size?: number; className?: string }>; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-2">
-      <Icon size={18} className="shrink-0 text-brand-600" />
+      <Icon size={18} className="shrink-0 text-brand-300" />
       <span className="font-medium leading-tight">{children}</span>
     </li>
   );
 }
 
 // A window onto the real catalogue: live products whose pack photo was
-// approved, so the first screen shows what the store actually sells. If the
-// API has none yet, the card falls back to the prescription path alone.
+// approved, so the first screen shows what the store actually sells. They are
+// picked for sharp photos; one that is delisted or loses its photo drops out,
+// and with none left the card falls back to the prescription path alone.
+const SHOWCASE = ["celeheal-200mg-486", "azelax-cream-20gm-243", "cetriheal-tab-523", "citicoheal-500mg-554", "uriheal-100mg-3034", "torseheal-10mg-2939"];
+
 function PackShowcase() {
-  const { data, isLoading } = useProducts("showcase", "photo=1&category=diabetes-care&pageSize=4");
-  const items = (data?.data ?? []).filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(0, 4);
+  const picks = useProductsBySlug(SHOWCASE);
+  const items = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(0, 4);
+  const isLoading = picks.loading;
   return (
-    <div className="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-card">
+    <div className="rounded-3xl bg-white p-5 text-ink-900 shadow-pop">
       {(isLoading || items.length > 0) && (
         <>
           <div className="flex items-baseline justify-between gap-3 px-1">
             <p className="text-sm font-semibold text-ink-900">Real packs, from the manufacturer</p>
-            <Link to="/products?category=diabetes-care" className="text-xs font-semibold text-brand-700 hover:text-brand-800">
+            <Link to="/products" className="text-xs font-semibold text-brand-700 hover:text-brand-800">
               Browse
             </Link>
           </div>
           <ul className="mt-3 grid grid-cols-2 gap-3">
             {isLoading &&
               Array.from({ length: 4 }).map((_, i) => (
-                <li key={i} className="skeleton aspect-[5/4] rounded-2xl" />
+                <li key={i} className="skeleton aspect-square rounded-2xl" />
               ))}
             {items.map((p) => (
               <li key={p.id}>
@@ -361,12 +381,12 @@ function PackShowcase() {
                   to={`/products/${p.slug}`}
                   className="group block rounded-2xl border border-ink-100 bg-white p-2 transition-[box-shadow,border-color] hover:border-ink-200 hover:shadow-cardHover"
                 >
-                  <span className="block aspect-[4/3]">
+                  <span className="block aspect-[5/4]">
                     <ProductImage src={p.imageUrl} alt={titleCase(p.name)} pad="p-1" eager />
                   </span>
                   <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
                     <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
-                    {!CATALOGUE_ONLY && <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>}
+                    {!CATALOGUE_ONLY && <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>}
                   </span>
                 </Link>
               </li>
@@ -567,7 +587,12 @@ function HealthGuides() {
 
 function CatalogueFAQ() {
   const faqs = [
-    ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
+    LIMITED_ORDERING
+      ? ["What can I order on OneTrueDose?", "Selected health devices and supplies, for delivery to the PIN codes we serve in India. Medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
+      : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
+    ...(LIMITED_ORDERING
+      ? [["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."]]
+      : []),
     ["Are these products approved in my country?", "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
     ["How do I compare brands of the same medicine?", "Search by the salt name (for example \"atorvastatin\"), or open any product to see other brands with the same composition."],
     ["How can I ask a question?", "Use the enquiry form. Tell us which product you are asking about and our team will reply by email."],

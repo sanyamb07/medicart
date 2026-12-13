@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { CATALOGUE_ONLY } from "./lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING } from "./lib/features";
 import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
 import Header from "./components/Header";
@@ -119,10 +119,18 @@ export default function App() {
           {CATALOGUE_ONLY ? (
             <>
               {/* Catalogue-only: shopping and customer-account pages lead to the enquiry form. */}
-              {["/compare", "/cart", "/checkout", "/orders/:reference/confirmation", "/track", "/login", "/account",
+              {["/compare", ...(LIMITED_ORDERING ? [] : ["/cart", "/checkout", "/orders/:reference/confirmation", "/track"]), "/login", "/account",
                 "/businesses", "/upload-prescription", "/help/:topic", "/pay/mock/:providerOrderId"].map((path) => (
                 <Route key={path} path={path} element={<Navigate to="/enquiry" replace />} />
               ))}
+              {LIMITED_ORDERING && (
+                <>
+                  <Route path="/cart" element={<Cart />} />
+                  <Route path="/checkout" element={<Checkout />} />
+                  <Route path="/orders/:reference/confirmation" element={<OrderConfirmation />} />
+                  <Route path="/track" element={<OrderTracking />} />
+                </>
+              )}
               <Route path="/wishlist" element={<Wishlist />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/privacy" element={<Privacy />} />

@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { FileUp, Heart, Home, LayoutGrid, MessageSquareText, ShoppingCart, User } from "lucide-react";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
 import { useMarket } from "../hooks/useMarket";
@@ -22,7 +22,9 @@ export default function MobileNav() {
         { to: "/", label: t("nav.home"), icon: Home, end: true },
         { to: "/categories", label: t("nav.categories"), icon: LayoutGrid },
         { to: "/products", label: "Products", icon: LayoutGrid },
-        { to: "/wishlist", label: "Saved", icon: Heart },
+        ...(LIMITED_ORDERING
+          ? [{ to: "/cart", label: t("nav.cart"), icon: ShoppingCart, badge: count }]
+          : [{ to: "/wishlist", label: "Saved", icon: Heart }]),
         { to: "/enquiry", label: "Enquire", icon: MessageSquareText },
       ]
     : [

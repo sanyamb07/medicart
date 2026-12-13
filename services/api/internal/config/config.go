@@ -61,7 +61,16 @@ type Config struct {
 	// (httpx.CatalogueOnly). It is the production setting until each target
 	// market's regulatory and licensing requirements are verified.
 	OrderingEnabled bool
-	DemoDataFlag    bool
+	// OrderingAllowedSKUs limits online ordering to these products (empty =
+	// the whole catalogue, development only). See internal/orderpolicy.
+	OrderingAllowedSKUs []string
+	// CustomerAccounts=false refuses customer sign-in (one-time codes),
+	// account pages, prescription uploads and affiliate sign-up while guest
+	// ordering stays open. Needed where no SMS provider delivers the codes.
+	CustomerAccounts bool
+	// BrandName is the storefront name used in customer messages.
+	BrandName    string
+	DemoDataFlag bool
 }
 
 type StorageConfig struct {
@@ -87,7 +96,7 @@ type WhatsAppConfig struct {
 }
 
 type PaymentsConfig struct {
-	Driver            string // mock | razorpay
+	Driver            string // mock | razorpay | manual (agreed on WhatsApp, recorded by staff) | none
 	Currency          string
 	RazorpayKeyID     string
 	RazorpayKeySecret string
@@ -203,9 +212,12 @@ func Load() (*Config, error) {
 			MaxQtyPerItem:              num("MAX_QTY_PER_ITEM", 10),
 			ReservationTTL:             time.Duration(num("CART_RESERVATION_MINUTES", 30)) * time.Minute,
 		},
-		RxSales:         boolean("FEATURE_RX_SALES_ENABLED", false),
-		OrderingEnabled: boolean("FEATURE_ORDERING_ENABLED", true),
-		DemoDataFlag:    boolean("FEATURE_DEMO_DATA_BANNER", true),
+		RxSales:             boolean("FEATURE_RX_SALES_ENABLED", false),
+		OrderingEnabled:     boolean("FEATURE_ORDERING_ENABLED", true),
+		OrderingAllowedSKUs: list("ORDERING_ALLOWED_SKUS", ""),
+		CustomerAccounts:    boolean("FEATURE_CUSTOMER_ACCOUNTS_ENABLED", true),
+		BrandName:           str("BRAND_NAME", "MediCart"),
+		DemoDataFlag:        boolean("FEATURE_DEMO_DATA_BANNER", true),
 	}
 	return c, c.Validate()
 }
@@ -251,13 +263,18 @@ func (c *Config) Validate() error {
 	if !oneOf(c.WhatsApp.Driver, "link", "cloud") {
 		errs = append(errs, "WHATSAPP_DRIVER must be link or cloud")
 	}
-	if !oneOf(c.Payments.Driver, "mock", "razorpay", "none") {
-		errs = append(errs, "PAYMENT_DRIVER must be mock, razorpay or none")
+	if !oneOf(c.Payments.Driver, "mock", "razorpay", "manual", "none") {
+		errs = append(errs, "PAYMENT_DRIVER must be mock, razorpay, manual or none")
 	}
 	// "none" means no payment can ever be taken. It is only coherent when the
 	// routes that would need a payment are switched off too.
 	if c.Payments.Driver == "none" && c.OrderingEnabled {
 		errs = append(errs, "PAYMENT_DRIVER=none requires FEATURE_ORDERING_ENABLED=false")
+	}
+	// Manual payment has no prescription or payment checks of its own, so it
+	// may only be used for an explicit list of products, never for Rx sales.
+	if c.Payments.Driver == "manual" && c.OrderingEnabled && (len(c.OrderingAllowedSKUs) == 0 || c.RxSales) {
+		errs = append(errs, "PAYMENT_DRIVER=manual requires ORDERING_ALLOWED_SKUS and FEATURE_RX_SALES_ENABLED=false")
 	}
 	if c.RxSales && !c.OrderingEnabled {
 		errs = append(errs, "FEATURE_RX_SALES_ENABLED=true contradicts FEATURE_ORDERING_ENABLED=false")

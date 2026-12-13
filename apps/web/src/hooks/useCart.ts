@@ -8,14 +8,14 @@ import { api, ApiError, type Envelope } from "../lib/api";
 import type { CartSummary } from "../types";
 import { track } from "../lib/analytics";
 import { useToast } from "../components/Toast";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { CAN_ORDER } from "../lib/features";
 
 export function useCart() {
   const query = useQuery({
     queryKey: ["cart"],
     queryFn: () => api.get<Envelope<CartSummary>>("/api/v1/cart"),
     // Catalogue-only mode has no cart (the API refuses the route).
-    enabled: !CATALOGUE_ONLY,
+    enabled: CAN_ORDER,
   });
   const cart = query.data?.data;
   const qtyOf = (productId: string) => cart?.lines.find((l) => l.productId === productId)?.qty ?? 0;

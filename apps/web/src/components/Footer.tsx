@@ -5,7 +5,7 @@ import type { Category } from "../types";
 import Logo from "./Logo";
 import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 export default function Footer() {
@@ -41,6 +41,8 @@ export default function Footer() {
         {CATALOGUE_ONLY ? (
           <FooterCol title="Contact">
             <FooterLink to="/enquiry">Make an enquiry</FooterLink>
+            {LIMITED_ORDERING && <FooterLink to="/products?order=1">Order online</FooterLink>}
+            {LIMITED_ORDERING && <FooterLink to="/track">{t("nav.trackOrder")}</FooterLink>}
             <FooterLink to="/wishlist">{t("nav.wishlist")}</FooterLink>
           </FooterCol>
         ) : (

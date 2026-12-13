@@ -1,0 +1,2619 @@
+# pde5 | PDE5 inhibitor
+how: It relaxes the blood vessels of the penis so that more blood flows in during sexual arousal. It does not cause an erection without arousal.
+use: Swallow it with water before planned sexual activity, as your doctor advised. A heavy, fatty meal can delay its effect.
+side: Headache; Flushing; Indigestion; Blocked nose; Dizziness; Muscle or back pain
+alc: C Alcohol can add to dizziness and low blood pressure, and can make erections harder to achieve.
+preg: D It is not meant for use by women unless a specialist prescribes it.
+bf: D It is not meant for use by women unless a specialist prescribes it.
+drive: C It can cause dizziness or changes in vision.
+kid: C
+liv: C
+warn: Never take it with nitrates (for chest pain) or recreational "poppers": blood pressure can fall dangerously low. Get medical help at once for chest pain, sudden loss of vision or hearing, or an erection lasting more than 4 hours.
+tip: Do not take it more than once in a day.
+tip: Tell your doctor if you have heart disease, have had a stroke, or have very high or low blood pressure.
+tip: It does not protect against sexually transmitted infections.
+ix: Nitrates (nitroglycerin, isosorbide) = Severe | Can cause a dangerous fall in blood pressure. Never combine.
+ix: Riociguat = Severe | Can cause a dangerous fall in blood pressure. Never combine.
+ix: Alpha blockers (prazosin, tamsulosin) = Moderate | Can cause dizziness or fainting on standing.
+ix: Ketoconazole, itraconazole, ritonavir, clarithromycin = Moderate | Can raise the level of this medicine and its side effects.
+
+# dapoxetine | Short-acting SSRI for premature ejaculation
+how: It raises serotonin activity in the nerves that control ejaculation, which increases the time to ejaculation and improves control.
+use: Swallow it whole with a full glass of water before planned sexual activity, as your doctor advised.
+side: Nausea; Dizziness; Headache; Diarrhoea; Difficulty sleeping; Tiredness
+alc: U Alcohol increases the risk of fainting and drowsiness.
+preg: U It is not meant for use by women.
+bf: U It is not meant for use by women.
+drive: U It can cause dizziness, fainting and blurred vision.
+kid: C It is not recommended in severe kidney disease.
+liv: U It is not recommended in moderate or severe liver disease.
+warn: It can cause fainting, especially on standing up. If you feel light-headed, lie down until it passes. Do not use it if you have heart failure, heart rhythm problems or a history of fainting.
+tip: Drink enough water before you take it, and stand up slowly.
+tip: Tell your doctor if you have had depression, mania or seizures.
+ix: Antidepressants, including MAO inhibitors = Severe | Can cause serotonin syndrome.
+ix: Tramadol, triptans, linezolid = Severe | Can cause serotonin syndrome.
+ix: Ketoconazole, itraconazole, ritonavir = Severe | Can greatly raise the level of this medicine.
+
+# opioid | Opioid pain reliever
+how: It acts on pain receptors in the brain and spinal cord to reduce the feeling of pain.
+use: Take it exactly as prescribed. Swallow extended-release tablets whole: crushing or chewing them can release a fatal dose.
+side: Nausea; Vomiting; Constipation; Dizziness; Sleepiness; Dry mouth
+alc: U Together they can cause extreme sleepiness, slowed breathing and death.
+preg: U Regular use can cause withdrawal and breathing problems in the newborn.
+bf: U It can pass into breast milk and make the baby dangerously sleepy.
+drive: U It causes sleepiness and dizziness.
+kid: C It is not recommended in severe kidney disease.
+liv: C It is not recommended in severe liver disease.
+warn: It is habit-forming, and an overdose can stop breathing. Get emergency help for very slow breathing, blue lips, or a person who cannot be woken.
+tip: Never share it, and store it where others cannot reach it.
+tip: Do not stop suddenly after regular use: your doctor will reduce it slowly.
+tip: Fluids and fibre help with constipation.
+ix: Sleeping pills and anxiety medicines (zopiclone, alprazolam) = Severe | Can cause deep sedation, slowed breathing and death.
+ix: MAO inhibitors = Severe | Can cause a dangerous rise in blood pressure or serotonin syndrome.
+ix: SSRIs, SNRIs and other antidepressants = Severe | Can raise the risk of serotonin syndrome.
+
+# zdrug | Non-benzodiazepine sleeping pill
+how: It strengthens the calming brain chemical GABA. This quietens brain activity so that you fall asleep faster.
+use: Take it just before bed, only when you can stay in bed for a full night. It works faster on an empty stomach.
+side: Bitter or metallic taste; Dry mouth; Sleepiness the next day; Dizziness; Headache
+alc: U Alcohol can cause dangerous sedation and slowed breathing.
+preg: U It can affect the newborn's breathing and cause withdrawal.
+bf: U It passes into breast milk.
+drive: U It can impair driving the next morning, even if you feel awake.
+kid: C
+liv: C It should not be used in severe liver disease.
+warn: It is habit-forming and meant for short-term use only. Stop it and call your doctor if you sleepwalk, or drive or eat while not fully awake.
+tip: Do not stop it suddenly after regular use: sleeplessness and anxiety can return.
+tip: Keep a regular bedtime, and avoid caffeine and screens late in the evening.
+tip: Tell your doctor if your sleep is no better after 7 to 10 days.
+ix: Opioid pain relievers (tramadol, morphine, codeine, tapentadol) = Severe | Can cause deep sedation and slowed breathing.
+ix: Anxiety medicines and other sedatives = Severe | Add to sleepiness and slowed breathing.
+ix: Erythromycin, clarithromycin, ketoconazole, itraconazole = Moderate | Can raise the level of this medicine.
+ix: Rifampicin, carbamazepine, phenytoin = Moderate | Can make it less effective.
+
+# melatonin | Sleep hormone
+how: It copies the natural hormone that tells the body it is night, helping to set the sleep-wake cycle.
+use: Take it in the evening before bedtime, as advised.
+side: Headache; Daytime sleepiness; Dizziness; Nausea
+alc: C Alcohol can make it work less well.
+preg: D
+bf: D
+drive: U Do not drive for several hours after taking it.
+kid: D
+liv: C
+tip: Dim the lights and avoid screens before bed.
+tip: See a doctor if sleep problems last more than a few weeks.
+ix: Fluvoxamine = Severe | Greatly raises melatonin levels.
+ix: Sleeping pills = Moderate | Add to sleepiness.
+ix: Warfarin = Moderate | May affect bleeding risk.
+
+# wake | Wakefulness-promoting medicine
+how: It acts on brain chemicals, including dopamine, that keep you awake and alert.
+use: Take it in the morning or at the time your doctor advised. Taking it late in the day can keep you awake at night.
+side: Headache; Nausea; Nervousness; Difficulty sleeping; Dry mouth; Dizziness
+alc: U
+preg: U It may harm the unborn baby.
+bf: D
+drive: C See how it affects you first. It does not replace sleep.
+kid: D
+liv: C
+warn: Stop it and get medical help at once for a skin rash, mouth sores, fever, or swelling of the face. Also report chest pain, or changes in mood.
+tip: Hormonal contraceptives may fail during treatment and for a month after: use another method as well.
+tip: It can be misused. Do not share it.
+ix: Hormonal contraceptives = Severe | Can make them fail.
+ix: Cyclosporine = Moderate | Can lower the level of cyclosporine.
+ix: Warfarin, phenytoin = Moderate | Levels may rise and need checking.
+
+# gabapentinoid | Nerve pain and seizure medicine
+how: It attaches to calcium channels on overactive nerves and reduces the pain and seizure signals they send.
+use: Take it at the same times each day, with or without food.
+side: Dizziness; Sleepiness; Blurred vision; Weight gain; Swelling of hands or feet; Dry mouth
+alc: U Alcohol adds to sleepiness and can slow breathing.
+preg: D
+bf: D It passes into breast milk.
+drive: U It can cause dizziness, sleepiness and blurred vision.
+kid: C It leaves the body through the kidneys, so a lower dose is usually needed.
+liv: S
+warn: Get help at once for slow or shallow breathing, swelling of the face, or new thoughts of self-harm.
+tip: Do not stop it suddenly: seizures or withdrawal symptoms can occur.
+tip: It can be misused. Tell your doctor about any past drug or alcohol problem.
+ix: Opioid pain relievers = Severe | Can cause dangerous sleepiness and slowed breathing.
+ix: Sleeping pills and anxiety medicines = Moderate | Add to sleepiness.
+
+# ssri | SSRI antidepressant
+how: It increases serotonin, a brain chemical that helps to regulate mood and anxiety.
+use: Take it at the same time each day, with or without food.
+side: Nausea; Headache; Difficulty sleeping or sleepiness; Sweating; Diarrhoea; Reduced sex drive or delayed ejaculation
+alc: U
+preg: D Do not stop it on your own if you become pregnant.
+bf: D
+drive: C It can cause sleepiness or poor concentration.
+kid: C
+liv: C
+warn: Get help at once for thoughts of self-harm, especially in young people in the first weeks, or for agitation with fever and stiff muscles.
+tip: It usually takes 2 to 4 weeks to feel better. Keep taking it.
+tip: Do not stop it suddenly: your doctor will reduce it slowly.
+ix: MAO inhibitors, linezolid = Severe | Can cause serotonin syndrome.
+ix: Tramadol, triptans, St John's wort = Severe | Can raise the risk of serotonin syndrome.
+ix: Aspirin, ibuprofen, warfarin = Moderate | Can raise the risk of bleeding.
+
+# snri | SNRI antidepressant
+how: It increases serotonin and noradrenaline, brain chemicals that regulate mood and dampen pain signals.
+use: Take it with food at the same time each day. Swallow capsules and extended-release tablets whole.
+side: Nausea; Dry mouth; Constipation; Sweating; Dizziness; Difficulty sleeping or sleepiness
+alc: U
+preg: D Do not stop it on your own if you become pregnant.
+bf: D
+drive: C It can cause sleepiness or dizziness.
+kid: C
+liv: C
+warn: Get help at once for thoughts of self-harm, or for agitation with fever and stiff muscles.
+tip: Do not stop it suddenly: dizziness and anxiety are common if you do.
+tip: Have your blood pressure checked regularly.
+ix: MAO inhibitors, linezolid = Severe | Can cause serotonin syndrome.
+ix: Tramadol, triptans, other antidepressants = Severe | Can raise the risk of serotonin syndrome.
+ix: Aspirin, ibuprofen, warfarin = Moderate | Can raise the risk of bleeding.
+
+# tca | Tricyclic antidepressant
+how: It increases noradrenaline and serotonin in the brain, which lifts mood and dampens pain signals.
+use: Take it as prescribed, often at night because it can make you sleepy.
+side: Sleepiness; Dry mouth; Constipation; Blurred vision; Weight gain; Dizziness on standing
+alc: U
+preg: D
+bf: D
+drive: U It causes sleepiness and blurred vision.
+kid: C
+liv: C
+warn: An overdose is very dangerous to the heart, so keep it locked away. Get help for thoughts of self-harm, a fast or irregular heartbeat, or fainting.
+tip: It can take a few weeks to work. Do not stop it suddenly.
+tip: Tell your doctor if you have heart disease, glaucoma or trouble passing urine.
+ix: MAO inhibitors = Severe | Can cause a dangerous reaction. Never combine.
+ix: Tramadol, SSRIs, triptans = Severe | Can raise the risk of serotonin syndrome.
+ix: Sleeping pills and opioids = Moderate | Add to sleepiness.
+
+# antidep | Antidepressant
+how: It changes the balance of brain chemicals that regulate mood and sleep.
+use: Take it at the same time each day, as prescribed.
+side: Headache; Dizziness; Nausea; Dry mouth; Sleepiness or difficulty sleeping
+alc: U
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Get help at once for thoughts of self-harm or sudden changes in mood or behaviour.
+tip: It can take a few weeks to feel the full benefit. Do not stop it suddenly.
+ix: MAO inhibitors = Severe | Can cause a dangerous reaction.
+ix: Other antidepressants, tramadol, triptans = Severe | Can raise the risk of serotonin syndrome.
+
+# maoi | MAO inhibitor antidepressant
+how: It blocks the enzyme that breaks down mood-regulating brain chemicals, so that more of them stay active.
+use: Take it as prescribed, earlier in the day.
+side: Dizziness on standing; Dry mouth; Difficulty sleeping; Headache; Constipation
+alc: U
+preg: D
+bf: D
+drive: C
+kid: C
+liv: U
+warn: With foods rich in tyramine (aged cheese, cured meat, tap beer, soy products) it can cause a sudden, dangerous rise in blood pressure. Get emergency help for a severe headache, a pounding heart or chest pain.
+tip: Ask for a full list of foods and medicines to avoid, including cold remedies.
+tip: The restrictions continue for 2 weeks after you stop.
+ix: Other antidepressants, tramadol, pethidine = Severe | Can cause fatal reactions. Never combine.
+ix: Decongestants (pseudoephedrine, phenylephrine) = Severe | Can cause a dangerous rise in blood pressure.
+
+# antipsychotic | Antipsychotic
+how: It balances dopamine and other brain chemicals that affect thinking, mood and behaviour.
+use: Take it at the same time each day, as prescribed.
+side: Sleepiness; Weight gain; Dizziness on standing; Restlessness or stiffness; Dry mouth; Constipation
+alc: U
+preg: D
+bf: D
+drive: C It can cause sleepiness and blurred vision.
+kid: C
+liv: C
+warn: Get help at once for high fever with stiff muscles and confusion, or for uncontrolled movements of the face or tongue. It raises the risk of death in older people with dementia.
+tip: Do not stop it suddenly, even if you feel well.
+tip: Weight, blood sugar and cholesterol should be checked regularly.
+ix: Sleeping pills, opioids, anxiety medicines = Moderate | Add to sleepiness.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+ix: Levodopa and similar Parkinson's medicines = Moderate | Each can reduce the other's effect.
+
+# antiepileptic | Anti-seizure medicine
+how: It calms overactive electrical signals in the brain, which prevents seizures.
+use: Take it at the same times every day. Missing doses can bring on a seizure.
+side: Dizziness; Sleepiness; Headache; Nausea; Double or blurred vision; Tiredness
+alc: U
+preg: D Some seizure medicines can harm the baby, but uncontrolled seizures are also dangerous. See your doctor before you plan a pregnancy.
+bf: D
+drive: U Do not drive until your doctor says your seizures are controlled.
+kid: C
+liv: C
+warn: Get help at once for a skin rash, fever or mouth sores, and for new thoughts of self-harm.
+tip: Never stop it suddenly: this can cause severe seizures.
+tip: Tell your doctor about all other medicines, including contraceptives.
+ix: Hormonal contraceptives = Moderate | Some seizure medicines make them less effective. Ask your doctor.
+ix: Other seizure medicines = Moderate | Levels can change in both directions.
+
+# lithium | Mood stabiliser
+how: It steadies mood by changing how nerve cells in the brain signal to each other.
+use: Take it with food at the same time each day. Regular blood tests are essential.
+side: Fine hand tremor; Thirst; Passing more urine; Nausea; Weight gain
+alc: U
+preg: U It can affect the baby's heart.
+bf: U
+drive: C
+kid: U It is cleared by the kidneys and can build up to toxic levels.
+liv: S
+warn: The safe level is close to the toxic level. Get help at once for vomiting, severe diarrhoea, a coarse tremor, unsteadiness, slurred speech or confusion.
+tip: Keep your salt and fluid intake steady, and drink more in hot weather.
+ix: Ibuprofen, diclofenac and similar painkillers = Severe | Can raise lithium to toxic levels.
+ix: Diuretics, ACE inhibitors, ARBs = Severe | Can raise lithium to toxic levels.
+
+# anxiolytic | Anti-anxiety medicine
+how: It acts on brain receptors involved in anxiety and has a calming effect.
+use: Take it regularly, as prescribed.
+side: Dizziness; Nausea; Headache; Restlessness or sleepiness
+alc: U
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: Do not stop it without talking to your doctor.
+ix: MAO inhibitors = Severe | Can cause a dangerous reaction.
+ix: Sleeping pills and opioids = Moderate | Add to sleepiness.
+
+# muscle | Muscle relaxant
+how: It acts on the brain and spinal cord to reduce the nerve signals that make muscles tighten.
+use: Take it as prescribed, usually for a short time together with rest and physiotherapy.
+side: Sleepiness; Dizziness; Dry mouth; Weakness; Nausea; Headache
+alc: U
+preg: D
+bf: D
+drive: U It can cause sleepiness and weakness.
+kid: C
+liv: C
+tip: Do not take more than prescribed. Do not stop it suddenly after long use.
+ix: Opioids, sleeping pills, anxiety medicines = Severe | Can cause deep sedation and slowed breathing.
+
+# dementia | Dementia medicine
+how: It supports the brain chemicals that memory and thinking depend on. It can slow symptoms but does not cure the disease.
+use: Take it at the same time each day, as prescribed.
+side: Nausea; Diarrhoea; Loss of appetite; Dizziness; Headache; Difficulty sleeping
+alc: U
+preg: D
+bf: D
+drive: D The illness itself may affect driving.
+kid: C
+liv: C
+warn: Get help for fainting, a very slow heartbeat, or black stools.
+tip: A carer can help by keeping a daily routine for doses.
+ix: Beta blockers = Moderate | Can slow the heart too much.
+ix: Medicines for overactive bladder = Moderate | The two can work against each other.
+
+# parkinson | Parkinson's disease medicine
+how: It raises or copies dopamine, the brain chemical that is low in Parkinson's disease. This improves movement.
+use: Take it at the same times every day.
+side: Nausea; Dizziness on standing; Sleepiness; Unusual movements; Difficulty sleeping
+alc: U
+preg: D
+bf: D
+drive: U It can cause sudden sleepiness.
+kid: C
+liv: C
+warn: Tell your doctor about strong new urges (gambling, spending, sex), hallucinations, or falling asleep without warning.
+tip: Do not stop it suddenly. Stand up slowly.
+ix: Antipsychotics, metoclopramide = Severe | Can cancel its effect.
+ix: Blood pressure medicines = Moderate | Can cause dizziness on standing.
+
+# dopagonist | Dopamine agonist
+how: It copies dopamine, which lowers the hormone prolactin.
+use: Take it with food, to reduce nausea.
+side: Nausea; Dizziness; Headache; Tiredness; Constipation
+alc: C
+preg: D
+bf: U It stops milk production.
+drive: C It can cause dizziness or sudden sleepiness.
+kid: C
+liv: C
+warn: Report breathlessness, swelling of the legs, or new strong urges such as gambling. Long-term use can need heart checks.
+tip: Stand up slowly, especially after the first doses.
+ix: Antipsychotics, metoclopramide, domperidone = Severe | Can cancel its effect.
+ix: Clarithromycin, erythromycin = Moderate | Can raise its level.
+
+# triptan | Migraine reliever (triptan)
+how: It narrows the widened blood vessels around the brain and blocks migraine pain signals.
+use: Take it as soon as a migraine headache starts. It does not prevent migraines.
+side: Tiredness; Dizziness; Tingling; Feeling of warmth; Tightness in the chest, throat or neck; Nausea
+alc: C Alcohol can trigger migraine.
+preg: D
+bf: D
+drive: C Migraine and this medicine can both cause sleepiness.
+kid: C
+liv: C
+warn: Do not use it if you have heart disease, uncontrolled high blood pressure, or have had a stroke. Get help at once for severe chest pain.
+tip: Using it on 10 or more days a month can cause more headaches.
+ix: Ergotamine, other triptans = Severe | Can narrow blood vessels dangerously. Leave 24 hours between them.
+ix: SSRIs, SNRIs, MAO inhibitors = Severe | Can raise the risk of serotonin syndrome.
+
+# nsaid | Anti-inflammatory pain reliever (NSAID)
+how: It blocks the enzymes that make prostaglandins, the chemicals that cause pain, swelling and fever.
+use: Take it with food or milk, for the shortest time needed.
+side: Stomach pain; Indigestion; Nausea; Diarrhoea; Dizziness; Headache
+alc: U Alcohol raises the risk of stomach bleeding.
+preg: U Avoid it, especially in the second half of pregnancy, when it can harm the baby's heart and kidneys.
+bf: D
+drive: C It can cause dizziness.
+kid: U It can make kidney disease worse.
+liv: C
+warn: It can cause stomach bleeding, and raises the risk of heart attack and stroke. Get help for black stools, vomiting blood, chest pain or weakness on one side.
+tip: Tell your doctor if you have had an ulcer, asthma, heart disease or high blood pressure.
+tip: Do not combine it with other painkillers of the same type.
+ix: Warfarin and other blood thinners = Severe | Raise the risk of bleeding.
+ix: Aspirin, steroids, SSRIs = Moderate | Raise the risk of stomach bleeding.
+ix: ACE inhibitors, ARBs, diuretics = Moderate | Can harm the kidneys and raise blood pressure.
+ix: Lithium, methotrexate = Severe | Can rise to toxic levels.
+
+# nsaidgel | Anti-inflammatory pain relief for the skin
+how: It is absorbed through the skin over the sore area and reduces the chemicals that cause pain and swelling.
+use: Apply a thin layer to clean, unbroken skin over the painful area and rub in gently. Wash your hands afterwards.
+side: Redness; Itching; Dry skin; Burning feeling
+alc: S
+preg: D Avoid it in the last 3 months of pregnancy.
+bf: D Do not apply it to the breasts.
+drive: S
+kid: C Avoid using it on large areas.
+liv: C Avoid using it on large areas.
+tip: For external use only. Keep it away from eyes, mouth, and open wounds.
+tip: Do not cover it with a tight bandage or use a heating pad over it.
+tip: Protect treated skin from strong sunlight.
+ix: Painkillers such as ibuprofen taken by mouth = Moderate | Add to the risk of side effects.
+
+# paracetamol | Pain and fever reducer
+how: It reduces pain signals in the brain and acts on the brain's temperature control to bring down fever.
+use: Take it with or without food. Do not exceed the dose on the label or prescription.
+side: Nausea; Skin rash (rare)
+alc: U Alcohol raises the risk of liver damage.
+preg: S Use the lowest effective amount for the shortest time, and ask your doctor.
+bf: S
+drive: S
+kid: C
+liv: U Too much can cause severe liver damage.
+warn: An overdose can cause fatal liver damage, even if you feel well at first. Get emergency help straight away.
+tip: Many cold and pain remedies contain paracetamol. Check labels so that you do not take it twice.
+ix: Warfarin = Moderate | Regular use can raise the risk of bleeding.
+ix: Rifampicin, carbamazepine, phenytoin = Moderate | Can raise the risk of liver damage.
+
+# gout | Gout medicine
+how: It lowers uric acid in the blood, so that painful crystals do not form in the joints.
+use: Take it after food with plenty of water, every day.
+side: Skin rash; Nausea; Diarrhoea; Gout flare in the first months
+alc: U Alcohol raises uric acid.
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Stop it and get help at once for a skin rash, fever, or mouth sores.
+tip: Keep taking it during a gout attack unless your doctor says to stop.
+tip: Drink plenty of water. Limit red meat, seafood and sugary drinks.
+ix: Azathioprine, mercaptopurine = Severe | Can rise to toxic levels.
+
+# steroid | Corticosteroid
+how: It copies natural steroid hormones. It reduces inflammation and calms an overactive immune system.
+use: Take it with food, usually in the morning, exactly as prescribed.
+side: Increased appetite; Weight gain; Mood changes; Difficulty sleeping; Indigestion; Raised blood sugar
+alc: C Alcohol adds to the risk of stomach bleeding.
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C
+warn: Do not stop it suddenly after more than a few weeks of use: this can be dangerous. Get help for signs of infection, black stools, or severe mood changes.
+tip: It lowers resistance to infection. Avoid people with chickenpox, measles or shingles.
+tip: Long-term use can weaken bones and raise blood sugar and eye pressure. Keep your check-ups.
+tip: Ask before you have any vaccine.
+ix: Ibuprofen, aspirin and similar painkillers = Moderate | Raise the risk of stomach bleeding.
+ix: Diabetes medicines = Moderate | Blood sugar may rise.
+ix: Live vaccines = Severe | Can cause infection.
+ix: Ketoconazole, rifampicin, phenytoin = Moderate | Can change the level of the steroid.
+
+# steroidcream | Steroid for the skin
+how: It calms inflammation in the skin and reduces redness, swelling and itching.
+use: Apply a thin layer to the affected skin only, for the time your doctor advised. Wash your hands afterwards.
+side: Burning or stinging; Dry skin; Itching; Thinning of the skin with long use; Lighter or darker skin
+alc: S
+preg: D Avoid large areas or long use.
+bf: D Do not apply it to the breasts.
+drive: S
+kid: S
+liv: S
+warn: Long or wrong use, especially on the face, can thin the skin and cause acne, visible veins, and dependence.
+tip: Do not use it as a fairness or cosmetic cream.
+tip: Do not cover the area with a tight bandage unless told to.
+tip: Keep it away from the eyes.
+
+# steroidcombo | Steroid and anti-infective skin cream
+how: The steroid reduces redness, swelling and itching, while the antifungal or antibacterial medicines treat the infection.
+use: Apply a thin layer to the affected skin only, for the time your doctor advised.
+side: Burning or stinging; Itching; Dry skin; Thinning of the skin with long use
+alc: S
+preg: D
+bf: D Do not apply it to the breasts.
+drive: S
+kid: S
+liv: S
+warn: Used for ringworm without medical advice, steroid combination creams can hide the infection and make it harder to cure.
+tip: Use it only if a doctor has prescribed it, and not on the face unless told to.
+tip: Keep the skin clean and dry. Do not share towels.
+
+# inhaledsteroid | Inhaled steroid
+how: It reduces swelling and mucus in the airways. Used every day, it helps to prevent asthma symptoms.
+use: Inhale it every day as shown by your doctor, even when you feel well. Rinse your mouth with water afterwards and spit it out.
+side: Sore throat; Hoarse voice; Oral thrush; Cough; Headache
+alc: S
+preg: D Controlling asthma is important in pregnancy. Do not stop it on your own.
+bf: D
+drive: S
+kid: S
+liv: C
+warn: It does not relieve a sudden asthma attack. Keep your reliever inhaler with you, and get help at once if breathing gets worse.
+tip: Ask your pharmacist to check how you use your inhaler.
+ix: Ketoconazole, itraconazole, ritonavir = Moderate | Can raise steroid levels in the body.
+
+# inhcombo | Combination inhaler
+how: One medicine reduces swelling in the airways, and the other relaxes the airway muscles for many hours.
+use: Inhale it every day as shown by your doctor. Rinse your mouth with water afterwards and spit it out.
+side: Headache; Hoarse voice; Oral thrush; Tremor; Fast heartbeat; Sore throat
+alc: S
+preg: D
+bf: D
+drive: S
+kid: S
+liv: C
+warn: Get help at once if your breathing gets worse or your reliever inhaler stops helping. Do not stop it without medical advice.
+tip: Keep a fast-acting reliever inhaler with you unless your doctor says otherwise.
+ix: Beta blockers = Severe | Can cancel its effect and tighten the airways.
+ix: Ketoconazole, itraconazole, ritonavir = Moderate | Can raise the level of the medicine.
+
+# bronchodilator | Airway opener (bronchodilator)
+how: It relaxes the muscles around the airways, so that they open and breathing becomes easier.
+use: Use it as shown by your doctor, when you need it or at set times.
+side: Tremor; Headache; Fast or pounding heartbeat; Nervousness; Dry mouth; Muscle cramps
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+warn: Get emergency help if your reliever does not work, or works for a shorter time than usual.
+tip: Needing it more often is a sign that your asthma is not controlled. See your doctor.
+ix: Beta blockers = Severe | Can cancel its effect and tighten the airways.
+ix: Diuretics = Moderate | Can lower potassium.
+
+# antihistamine | Antihistamine
+how: It blocks histamine, the chemical that causes sneezing, itching and a runny nose in an allergy.
+use: Take it with or without food, as advised.
+side: Sleepiness; Dry mouth; Headache; Tiredness; Dizziness
+alc: U It can add to sleepiness.
+preg: D
+bf: D
+drive: C It makes some people sleepy.
+kid: C
+liv: C
+tip: Try to avoid the things that trigger your allergy.
+tip: Stop it a few days before an allergy skin test.
+ix: Sleeping pills, anxiety medicines, opioids = Moderate | Add to sleepiness.
+
+# sedantihistamine | Sedating antihistamine
+how: It blocks histamine, and also acts on the brain, which eases allergy, itching or nausea and causes sleepiness.
+use: Take it as prescribed, often at bedtime.
+side: Sleepiness; Dry mouth; Dizziness; Blurred vision; Constipation; Increased appetite
+alc: U
+preg: D
+bf: D
+drive: U It causes sleepiness.
+kid: C
+liv: C
+tip: Tell your doctor if you have glaucoma, prostate enlargement or trouble passing urine.
+ix: Sleeping pills, opioids, anxiety medicines = Severe | Can cause deep sedation.
+ix: MAO inhibitors = Severe | Can make side effects stronger and longer.
+
+# leukotriene | Leukotriene blocker
+how: It blocks leukotrienes, natural chemicals that cause swelling and tightening of the airways.
+use: Take it in the evening, every day, even when you feel well.
+side: Headache; Stomach pain; Cough; Diarrhoea
+alc: S
+preg: D
+bf: D
+drive: C
+kid: S
+liv: C
+warn: Stop it and call your doctor for mood changes, nightmares, or thoughts of self-harm.
+tip: It does not relieve a sudden asthma attack.
+
+# mucolytic | Mucus thinner
+how: It breaks up thick mucus so that it is easier to cough out.
+use: Take it with plenty of water.
+side: Nausea; Vomiting; Diarrhoea; Stomach upset
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C
+tip: Drink plenty of fluids. Tell your doctor if you have asthma or a stomach ulcer.
+ix: Nitroglycerin = Moderate | Can cause low blood pressure and headache.
+
+# cough | Cough suppressant
+how: It reduces the urge to cough.
+use: Take it as advised. Swallow capsules whole.
+side: Sleepiness; Dizziness; Nausea; Constipation
+alc: U
+preg: D
+bf: D
+drive: C
+kid: D
+liv: C
+tip: See a doctor for a cough that lasts more than 3 weeks, or that comes with blood, fever or breathlessness.
+ix: MAO inhibitors, SSRIs = Severe | Can cause a dangerous reaction with some cough medicines.
+
+# decongestant | Nasal decongestant
+how: It narrows swollen blood vessels in the nose, which clears the blockage.
+use: Use it in each nostril as advised, for no more than a few days.
+side: Burning or dryness in the nose; Sneezing; Headache
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+tip: Using it for more than 3 to 5 days can make the blockage worse.
+tip: Tell your doctor if you have high blood pressure, heart disease or an overactive thyroid.
+ix: MAO inhibitors = Severe | Can cause a dangerous rise in blood pressure.
+
+# penicillin | Penicillin antibiotic
+how: It kills bacteria by stopping them from building their cell walls.
+use: Take it at even intervals, and finish the full course. Food can reduce stomach upset.
+side: Diarrhoea; Nausea; Vomiting; Skin rash; Thrush
+alc: S
+preg: S
+bf: S The baby may get loose stools.
+drive: S
+kid: C
+liv: C
+warn: Do not use it if you are allergic to penicillin. Get emergency help for swelling of the face, trouble breathing, or a widespread rash.
+tip: It does not work against colds or flu, which are caused by viruses.
+tip: Call your doctor for severe or bloody diarrhoea, even weeks later.
+ix: Methotrexate = Moderate | Can rise to toxic levels.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+ix: Allopurinol = Minor | Can make a rash more likely.
+
+# cephalosporin | Cephalosporin antibiotic
+how: It kills bacteria by stopping them from building their cell walls.
+use: Take it at even intervals, and finish the full course.
+side: Diarrhoea; Nausea; Vomiting; Stomach pain; Skin rash
+alc: C
+preg: S
+bf: S
+drive: S
+kid: C
+liv: S
+warn: Tell your doctor if you have ever reacted to penicillin or any antibiotic. Get emergency help for swelling of the face or trouble breathing.
+tip: It does not work against colds or flu.
+tip: Call your doctor for severe or bloody diarrhoea, even weeks later.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+
+# macrolide | Macrolide antibiotic
+how: It stops bacteria from making the proteins they need to grow.
+use: Take it as prescribed, and finish the full course.
+side: Nausea; Vomiting; Diarrhoea; Stomach pain; Headache
+alc: C
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C It can affect the liver.
+warn: Get help for a fast or irregular heartbeat, fainting, yellow skin, or severe diarrhoea.
+tip: It does not work against colds or flu.
+tip: Do not take antacids at the same time.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+ix: Statins (simvastatin, atorvastatin) = Moderate | Can raise the risk of muscle damage.
+ix: Warfarin, digoxin = Moderate | Levels can rise.
+
+# quinolone | Fluoroquinolone antibiotic
+how: It kills bacteria by blocking the enzymes they need to copy their DNA.
+use: Take it with plenty of water, and finish the full course. Keep it 2 hours apart from milk, antacids, iron and zinc.
+side: Nausea; Diarrhoea; Headache; Dizziness; Difficulty sleeping
+alc: C
+preg: U
+bf: U
+drive: C It can cause dizziness.
+kid: C
+liv: C
+warn: Stop it and call your doctor at once for pain or swelling in a tendon, tingling or weakness, confusion, or a severe change in mood.
+tip: Protect yourself from strong sunlight.
+tip: Tell your doctor if you have epilepsy, myasthenia gravis, an aneurysm or diabetes.
+ix: Tizanidine = Severe | Ciprofloxacin must not be combined with it.
+ix: Antacids, iron, zinc, calcium = Moderate | Stop the antibiotic from being absorbed.
+ix: Steroids = Moderate | Raise the risk of tendon damage.
+ix: Diabetes medicines = Moderate | Blood sugar can go too low or high.
+
+# tetracycline | Tetracycline antibiotic
+how: It stops bacteria from making the proteins they need to grow.
+use: Take it with a full glass of water and stay upright for at least 30 minutes. Keep it 2 hours apart from milk, antacids and iron.
+side: Nausea; Vomiting; Diarrhoea; Sensitivity to sunlight; Heartburn
+alc: C
+preg: U It can affect the baby's teeth and bones.
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Get help for a severe headache with blurred vision, or for painful swallowing.
+tip: It is not suitable for children under 8 years.
+tip: Use sunscreen and cover up.
+tip: Never use expired tablets: they can harm the kidneys.
+ix: Isotretinoin, acitretin = Severe | Can raise pressure around the brain. Never combine.
+ix: Antacids, iron, calcium, milk = Moderate | Stop it from being absorbed.
+
+# aminoglycoside | Aminoglycoside antibiotic
+how: It kills bacteria by blocking the proteins they need to survive.
+use: It is given by injection by a doctor or nurse.
+side: Pain at the injection site; Nausea; Dizziness; Skin rash
+alc: D
+preg: U It can harm the baby's hearing.
+bf: D
+drive: C
+kid: U It can damage the kidneys, so blood tests are needed.
+liv: S
+warn: Report ringing in the ears, hearing loss, loss of balance, or passing less urine straight away.
+tip: Drink plenty of fluids unless told otherwise.
+ix: Furosemide = Severe | Raises the risk of hearing loss.
+ix: Other medicines that affect the kidneys = Severe | Raise the risk of kidney damage.
+
+# clindamycin | Lincosamide antibiotic
+how: It stops bacteria from making the proteins they need to grow.
+use: Swallow capsules with a full glass of water while sitting or standing. Finish the full course.
+side: Diarrhoea; Nausea; Stomach pain; Skin rash; Metallic taste
+alc: C
+preg: D
+bf: D
+drive: S
+kid: S
+liv: C
+warn: It can cause a severe bowel infection, even weeks later. Stop it and call your doctor for watery or bloody diarrhoea.
+tip: Do not treat diarrhoea yourself with anti-diarrhoea medicine.
+ix: Erythromycin = Moderate | Each can stop the other from working.
+
+# nitroimidazole | Antibacterial and antiparasitic
+how: It enters bacteria and parasites that live without oxygen, and damages their DNA.
+use: Take it with or after food, and finish the full course.
+side: Metallic taste; Nausea; Headache; Loss of appetite; Dark urine; Dizziness
+alc: U It can cause flushing, vomiting and a fast heartbeat. Avoid alcohol during treatment and for 3 days after.
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Stop it and call your doctor for numbness or tingling in hands or feet, seizures, or confusion.
+tip: Check labels of mouthwashes and cough syrups for alcohol.
+ix: Warfarin = Severe | Raises the risk of bleeding.
+ix: Disulfiram = Severe | Can cause confusion. Never combine.
+ix: Lithium = Moderate | Lithium levels can rise.
+
+# antibacterial | Antibacterial medicine
+how: It stops bacteria from growing or kills them, which lets the body clear the infection.
+use: Take it as prescribed, and finish the full course even if you feel better.
+side: Nausea; Diarrhoea; Headache; Vomiting; Skin rash
+alc: C
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C
+warn: Get emergency help for swelling of the face, trouble breathing or a severe rash.
+tip: It does not work against colds or flu.
+
+# linezolid | Oxazolidinone antibiotic
+how: It stops bacteria from making the proteins they need to grow, including some that resist other antibiotics.
+use: Take it as prescribed and finish the course. Blood counts are checked weekly.
+side: Diarrhoea; Headache; Nausea; Vomiting; Change in taste
+alc: U Avoid tap beer and red wine.
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Report changes in vision, numbness, unusual bruising, or agitation with fever.
+tip: Avoid large amounts of aged cheese, cured meat and soy products.
+ix: Antidepressants, tramadol, triptans = Severe | Can cause serotonin syndrome.
+ix: Decongestants (pseudoephedrine) = Severe | Can raise blood pressure dangerously.
+
+# tb | Tuberculosis medicine
+how: It kills the bacteria that cause tuberculosis by blocking an enzyme they need.
+use: Take it on an empty stomach at the same time each day. Never miss doses.
+side: Orange-red urine, sweat and tears; Nausea; Stomach pain; Skin rash
+alc: U Alcohol raises the risk of liver damage.
+preg: D
+bf: D
+drive: S
+kid: S
+liv: U It can damage the liver.
+warn: Call your doctor at once for yellow skin or eyes, dark urine, or severe tiredness.
+tip: Stopping early can lead to resistant TB. Finish the whole course.
+tip: It can stain soft contact lenses for good.
+ix: Hormonal contraceptives = Severe | Can make them fail.
+ix: Warfarin, HIV medicines, many heart medicines = Severe | Can make them much less effective.
+
+# skinantibiotic | Antibiotic for the skin
+how: It stops bacteria from growing on the skin.
+use: Clean and dry the area, then apply a thin layer as advised.
+side: Burning or stinging; Itching; Dry skin; Redness
+alc: S
+preg: D
+bf: D Do not apply it to the breasts.
+drive: S
+kid: S Avoid large areas of broken skin.
+liv: S
+tip: Use it only for the number of days advised, to prevent resistance.
+tip: Stop it and see a doctor if the skin gets more red, swollen or blistered.
+
+# antiseptic | Antiseptic
+how: It kills or stops the growth of germs on the skin and in wounds.
+use: For external use only. Clean the area and apply it as directed.
+side: Skin irritation; Burning; Dry skin
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+tip: Keep it away from eyes and ears. Do not swallow it.
+tip: See a doctor for deep wounds, animal bites, serious burns, or signs of infection.
+
+# antifungaloral | Antifungal
+how: It damages the outer wall of fungal cells, which stops the infection from growing.
+use: Take it as prescribed for the full time, even if symptoms go away sooner.
+side: Nausea; Headache; Stomach pain; Diarrhoea; Skin rash
+alc: C Alcohol can add to stress on the liver.
+preg: U
+bf: D
+drive: C
+kid: C
+liv: C It can affect the liver.
+warn: Call your doctor for yellow skin, dark urine, severe tiredness, or a spreading rash.
+tip: Keep the skin clean and dry, and do not share towels or footwear.
+ix: Warfarin = Severe | Raises the risk of bleeding.
+ix: Simvastatin, atorvastatin = Severe | Raises the risk of muscle damage.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+ix: Diabetes medicines = Moderate | Blood sugar may fall too low.
+
+# terbinafine | Antifungal
+how: It kills fungi by blocking a substance they need to build their cell walls.
+use: Take it at the same time each day for the full course. Nails take months to look normal.
+side: Headache; Stomach upset; Diarrhoea; Skin rash; Change in taste
+alc: C
+preg: D
+bf: U
+drive: S
+kid: C
+liv: U It can cause liver damage, so blood tests may be needed.
+warn: Stop it and call your doctor for yellow skin, dark urine, or loss of taste.
+tip: Keep feet dry and change socks every day.
+ix: Antidepressants, beta blockers = Moderate | Levels of some can rise.
+ix: Rifampicin = Moderate | Can make it less effective.
+
+# antifungalcream | Antifungal for the skin
+how: It kills the fungus or stops it from growing, which clears the itching and rash.
+use: Wash and dry the area, then apply a thin layer over it and the skin just around it. Keep using it for the full time advised.
+side: Burning; Redness; Itching; Dry skin
+alc: S
+preg: D
+bf: D Do not apply it to the breasts.
+drive: S
+kid: S
+liv: S
+tip: Wear loose cotton clothes and keep the skin dry.
+tip: Wash towels and bedding often. Do not share them.
+tip: See a doctor if there is no improvement in 2 to 4 weeks.
+
+# antiviralherpes | Antiviral
+how: It stops the herpes virus from multiplying. It shortens an attack but does not remove the virus from the body.
+use: Start it as soon as symptoms appear, and drink plenty of water.
+side: Headache; Nausea; Diarrhoea; Dizziness; Tiredness
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C It leaves the body through the kidneys, so a lower dose may be needed.
+liv: S
+warn: Call your doctor for confusion, hallucinations, or passing very little urine.
+tip: Avoid kissing and sexual contact while you have sores.
+ix: Medicines that affect the kidneys = Moderate | Raise the risk of kidney problems.
+
+# antiviral | Antiviral
+how: It stops the virus from multiplying in the body.
+use: Start it as early as possible in the illness, and finish the course.
+side: Nausea; Vomiting; Headache; Diarrhoea; Dizziness
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: It does not replace a vaccine.
+tip: Get help for trouble breathing, confusion, or symptoms that get worse.
+
+# teratoviral | Antiviral
+how: It interferes with the virus's genetic material, so the virus cannot multiply properly.
+use: Start it as early as possible in the illness, and finish the course.
+side: Nausea; Diarrhoea; Dizziness; Headache
+alc: C
+preg: U It may harm the unborn baby. Use reliable contraception during treatment and for the time your doctor advises.
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Women who could be pregnant should have a pregnancy test first. Men should also use contraception during treatment and for at least 3 months after.
+tip: It should be used only if a doctor has prescribed it.
+
+# hiv | HIV medicine
+how: It blocks steps that HIV needs to multiply. This lowers the amount of virus and protects the immune system.
+use: Take it at the same time every day. Missing doses can make the virus resistant.
+side: Headache; Nausea; Diarrhoea; Tiredness; Dizziness; Skin rash
+alc: C
+preg: D Treatment also protects the baby from HIV. Do not stop it on your own.
+bf: D
+drive: C
+kid: C Kidney tests are needed with tenofovir.
+liv: C
+warn: If you also have hepatitis B, stopping some HIV medicines can cause a severe flare. Never stop without medical advice.
+tip: It controls HIV but does not cure it. Use condoms unless your doctor confirms your virus is undetectable.
+ix: Rifampicin, St John's wort, some seizure medicines = Severe | Can make treatment fail.
+ix: Antacids, iron, calcium = Moderate | Can block absorption of some HIV medicines. Ask how to space them.
+
+# dewormer | Deworming medicine
+how: It starves or paralyses worms in the body, so that they die and are passed in the stool.
+use: Take it as prescribed. Tablets can usually be chewed, or swallowed with food.
+side: Stomach pain; Nausea; Vomiting; Headache; Dizziness
+alc: C
+preg: U Avoid it, especially in the first 3 months, unless your doctor decides otherwise.
+bf: D
+drive: C
+kid: S
+liv: C
+tip: Wash hands well before eating and after using the toilet. Wash fruit and vegetables.
+tip: The whole family may need treatment at the same time.
+ix: Carbamazepine, phenytoin = Moderate | Can make some dewormers less effective.
+ix: Cimetidine = Minor | Can raise the level of some dewormers.
+
+# ivermectin | Antiparasitic
+how: It paralyses and kills parasites by blocking their nerve and muscle signals.
+use: Take it as prescribed, usually on an empty stomach with water.
+side: Dizziness; Nausea; Diarrhoea; Itching or skin rash; Tiredness
+alc: C
+preg: U
+bf: D
+drive: C It can cause dizziness.
+kid: S
+liv: C
+warn: Too much can cause confusion, unsteadiness, seizures and coma. Never use animal products.
+tip: For scabies, wash clothes and bedding in hot water, and treat close contacts at the same time.
+tip: It is not an approved treatment for COVID-19 or cancer.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+
+# vetdewormer | Veterinary dewormer
+how: It stops worms from taking up the sugar they need, so they run out of energy and die.
+use: This is a veterinary medicine. Give it to animals only as a veterinarian advises.
+side: Vomiting in animals; Loose stools in animals
+alc: U It is not approved for people.
+preg: U It is not approved for people.
+bf: U It is not approved for people.
+drive: D It is not approved for people.
+kid: D It is not approved for people.
+liv: U It is not approved for people. Liver injury has been reported in people who took it.
+warn: It is not approved for use in people. It is not a proven treatment for cancer in humans, and serious liver injury has been reported in people who took it on their own.
+tip: Never replace or delay cancer treatment with this medicine.
+tip: Keep it away from children.
+
+# vetmed | Veterinary medicine
+how: It is made for animals. Your veterinarian can explain how it works for your pet's condition.
+use: This is a veterinary medicine. Give it to animals only as a veterinarian advises.
+side: Vomiting in animals; Loose stools in animals; Tiredness in animals; Loss of appetite in animals
+alc: U It is not for people.
+preg: U It is not for people.
+bf: U It is not for people.
+drive: D It is not for people.
+kid: D Tell the vet if the animal has kidney disease.
+liv: D Tell the vet if the animal has liver disease.
+warn: It is not for use in people. If a person swallows it, get medical help at once.
+tip: Keep it away from children.
+tip: Call your vet if the animal seems unwell after a dose.
+
+# antimalarial | Antimalarial
+how: It kills malaria parasites inside red blood cells.
+use: Take it with food, and finish the full course even if the fever goes.
+side: Nausea; Vomiting; Headache; Dizziness; Stomach pain; Loss of appetite
+alc: C
+preg: D Malaria is dangerous in pregnancy. Your doctor will choose the safest treatment.
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Malaria can be fatal. Get help at once for confusion, seizures, yellow skin, or fever that continues after 3 days of treatment.
+tip: Use mosquito nets and repellent.
+tip: Take the dose again only if your doctor or leaflet says so after vomiting.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat with some antimalarials.
+
+# hcq | Antimalarial and immune-calming medicine
+how: It kills malaria parasites, and calms the overactive immune system in arthritis and lupus.
+use: Take it with food or milk.
+side: Nausea; Stomach pain; Diarrhoea; Headache; Loss of appetite; Skin rash
+alc: C
+preg: D
+bf: D
+drive: C It can blur vision.
+kid: C
+liv: C
+warn: Report any change in vision, a fast or irregular heartbeat, fainting, or signs of low blood sugar.
+tip: Have an eye check before, and regularly during, long-term use.
+tip: In arthritis and lupus it can take weeks to months to work.
+tip: An overdose is very dangerous for children. Lock it away.
+ix: Azithromycin, amiodarone, some antipsychotics = Severe | Can cause a dangerous irregular heartbeat.
+ix: Antacids = Minor | Keep them 4 hours apart.
+ix: Diabetes medicines = Moderate | Blood sugar may fall too low.
+
+# statin | Cholesterol-lowering medicine (statin)
+how: It blocks an enzyme in the liver that makes cholesterol. This lowers "bad" LDL cholesterol.
+use: Take it at the same time each day, with or without food.
+side: Muscle pain; Headache; Constipation; Nausea; Diarrhoea
+alc: C Heavy drinking raises the risk of liver damage.
+preg: U
+bf: U
+drive: S
+kid: C
+liv: U Do not use it in active liver disease.
+warn: Report unexplained muscle pain, tenderness or weakness, or dark urine, straight away.
+tip: Eat less fried and fatty food, exercise, and do not smoke.
+tip: High cholesterol has no symptoms. Keep taking it even if you feel well.
+ix: Clarithromycin, itraconazole, ketoconazole = Severe | Can raise the risk of muscle damage.
+ix: Gemfibrozil = Severe | Can raise the risk of muscle damage.
+ix: Cyclosporine = Severe | Can greatly raise the level of the statin.
+
+# lipid | Lipid-lowering medicine
+how: It lowers fats in the blood, such as cholesterol and triglycerides.
+use: Take it regularly, as prescribed, along with a low-fat diet.
+side: Stomach pain; Diarrhoea; Constipation; Headache; Muscle pain
+alc: C
+preg: D
+bf: U
+drive: S
+kid: C
+liv: U
+warn: Report muscle pain or weakness, yellow skin, or severe stomach pain.
+tip: Diet, exercise and not smoking remain important.
+ix: Statins = Moderate | Can raise the risk of muscle damage with some lipid medicines.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+
+# acei | ACE inhibitor
+how: It relaxes blood vessels by blocking a hormone that narrows them. The heart can then pump more easily.
+use: Take it at the same time each day.
+side: Dry cough; Dizziness; Headache; Tiredness
+alc: C Alcohol can lower blood pressure further.
+preg: U It can seriously harm the unborn baby.
+bf: D
+drive: C It can cause dizziness.
+kid: C Kidney function and potassium need checking.
+liv: C
+warn: Get emergency help for swelling of the face, lips or tongue, or trouble breathing.
+tip: Do not use potassium supplements or salt substitutes unless told to.
+tip: Stand up slowly. High blood pressure has no symptoms, so keep taking it.
+ix: Potassium supplements, spironolactone = Severe | Can raise potassium to dangerous levels.
+ix: Ibuprofen, diclofenac = Moderate | Can harm the kidneys and weaken its effect.
+ix: Lithium = Severe | Can rise to toxic levels.
+ix: Sacubitril = Severe | Can cause dangerous swelling. Never combine.
+
+# arb | Angiotensin receptor blocker (ARB)
+how: It blocks a hormone that narrows blood vessels. The vessels relax and blood pressure falls.
+use: Take it at the same time each day, with or without food.
+side: Dizziness; Tiredness; Headache; Back pain; Raised potassium
+alc: C Alcohol can lower blood pressure further.
+preg: U It can seriously harm the unborn baby.
+bf: D
+drive: C It can cause dizziness.
+kid: C Kidney function and potassium need checking.
+liv: C
+warn: Get emergency help for swelling of the face or trouble breathing. Call your doctor for fainting.
+tip: Do not use potassium supplements or salt substitutes unless told to.
+tip: High blood pressure has no symptoms, so keep taking it.
+ix: Potassium supplements, spironolactone = Severe | Can raise potassium to dangerous levels.
+ix: Ibuprofen, diclofenac = Moderate | Can harm the kidneys and weaken its effect.
+ix: Lithium = Severe | Can rise to toxic levels.
+
+# betablocker | Beta blocker
+how: It slows the heart and makes it beat with less force. This lowers blood pressure and the heart's workload.
+use: Take it at the same time each day, as prescribed.
+side: Tiredness; Slow heartbeat; Dizziness; Cold hands and feet; Headache
+alc: C Alcohol can lower blood pressure further.
+preg: D
+bf: D
+drive: C It can cause tiredness or dizziness.
+kid: C
+liv: C
+warn: Do not stop it suddenly: this can cause chest pain or a heart attack. Get help for fainting, wheezing, or a very slow heartbeat.
+tip: It can hide the warning signs of low blood sugar, such as a fast heartbeat.
+tip: Tell your doctor if you have asthma.
+ix: Verapamil, diltiazem = Severe | Can slow the heart dangerously.
+ix: Asthma inhalers (salbutamol) = Moderate | Each can weaken the other.
+ix: Insulin and diabetes medicines = Moderate | Signs of low blood sugar may be hidden.
+
+# ccb | Calcium channel blocker
+how: It relaxes blood vessels by limiting the calcium that enters their muscle. This lowers blood pressure and eases the heart's work.
+use: Take it at the same time each day. Swallow extended-release tablets whole.
+side: Swollen ankles; Headache; Flushing; Dizziness; Tiredness
+alc: C
+preg: D
+bf: D
+drive: C It can cause dizziness.
+kid: S
+liv: C
+warn: Call your doctor for worsening chest pain, fainting, or a very slow heartbeat.
+tip: Raising your legs when you sit can help swollen ankles.
+ix: Grapefruit juice = Moderate | Can raise the level of some medicines of this type.
+ix: Simvastatin = Moderate | Can raise the risk of muscle damage.
+ix: Clarithromycin, ketoconazole = Moderate | Can raise its level.
+
+# diuretic | Water tablet (diuretic)
+how: It helps the kidneys remove extra salt and water. This reduces swelling and blood pressure.
+use: Take it in the morning, so that you do not have to pass urine at night.
+side: Passing more urine; Dizziness; Thirst; Muscle cramps; Low potassium or sodium; Headache
+alc: C Alcohol can lower blood pressure further.
+preg: D
+bf: D
+drive: C It can cause dizziness.
+kid: C
+liv: C
+warn: Call your doctor for severe cramps, weakness, confusion, or an irregular heartbeat.
+tip: Blood tests for salts and kidney function are needed.
+tip: Protect yourself from dehydration in hot weather, or if you have vomiting or diarrhoea.
+ix: Lithium = Severe | Can rise to toxic levels.
+ix: Digoxin = Moderate | Low potassium makes it more toxic.
+ix: Ibuprofen, diclofenac = Moderate | Can weaken its effect and harm the kidneys.
+
+# mra | Potassium-sparing diuretic (aldosterone blocker)
+how: It blocks the hormone aldosterone. The body loses extra salt and water but keeps potassium.
+use: Take it with food at the same time each day.
+side: Raised potassium; Dizziness; Nausea; Headache; Breast tenderness or enlargement
+alc: C
+preg: U
+bf: D
+drive: C
+kid: U It can raise potassium to dangerous levels.
+liv: C
+warn: Call your doctor for muscle weakness, a slow or irregular heartbeat, or numbness.
+tip: Avoid potassium supplements and salt substitutes.
+tip: Blood tests for potassium and kidney function are needed.
+ix: ACE inhibitors, ARBs, potassium supplements = Severe | Can raise potassium to dangerous levels.
+ix: Ibuprofen, diclofenac = Moderate | Can harm the kidneys.
+
+# alphablocker | Alpha blocker
+how: It relaxes muscles in the prostate, bladder neck and blood vessels.
+use: Take it as prescribed, often at bedtime or after the same meal each day.
+side: Dizziness; Headache; Tiredness; Blocked nose; Abnormal ejaculation
+alc: C Alcohol can add to dizziness.
+preg: D
+bf: D
+drive: C It can cause dizziness, mostly at the start.
+kid: C
+liv: C
+warn: The first doses can cause fainting. Sit or lie down if you feel dizzy.
+tip: Stand up slowly.
+tip: Tell your eye surgeon you take it before cataract surgery.
+ix: Sildenafil, tadalafil, vardenafil = Moderate | Can cause low blood pressure.
+ix: Ketoconazole, clarithromycin = Severe | Can raise the level of some alpha blockers.
+
+# nitrate | Nitrate
+how: It widens blood vessels, so the heart gets more oxygen and has less work to do.
+use: Use it exactly as prescribed. Sit down before you take a fast-acting form.
+side: Headache; Dizziness; Flushing; Low blood pressure; Nausea
+alc: U Alcohol can cause a severe fall in blood pressure.
+preg: D
+bf: D
+drive: C It can cause dizziness.
+kid: C
+liv: C
+warn: Call for emergency help if chest pain is not relieved within 5 minutes.
+tip: Headache is common at first and often settles.
+ix: Sildenafil, tadalafil, vardenafil, avanafil = Severe | Can cause a fatal fall in blood pressure. Never combine.
+ix: Riociguat = Severe | Never combine.
+
+# antianginal | Angina medicine
+how: It helps the heart muscle work better when its oxygen supply is low.
+use: Take it every day, as prescribed. It does not stop an attack that has already begun.
+side: Dizziness; Headache; Nausea; Weakness; Constipation
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Call for emergency help for chest pain that lasts more than 5 minutes.
+tip: Keep your fast-acting angina medicine with you.
+
+# antiarrhythmic | Heart rhythm medicine
+how: It steadies the electrical signals in the heart, so that it beats in a regular rhythm.
+use: Take it at the same times each day. Do not miss or double a dose.
+side: Dizziness; Tiredness; Nausea; Slow heartbeat; Headache
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Get emergency help for fainting, a very fast or very slow heartbeat, or chest pain.
+tip: Regular ECG and blood tests are needed.
+ix: Other heart rhythm medicines = Severe | Can cause a dangerous irregular heartbeat.
+ix: Macrolide and quinolone antibiotics = Severe | Can cause a dangerous irregular heartbeat with some of these medicines.
+
+# anticoag | Blood thinner (anticoagulant)
+how: It blocks clotting factors in the blood, which helps to prevent harmful clots.
+use: Take it at the same time each day. Missing doses raises the risk of a clot.
+side: Bleeding or bruising easily; Nausea; Nosebleeds; Tiredness from anaemia
+alc: C Alcohol can raise the risk of bleeding.
+preg: U
+bf: D
+drive: S
+kid: C
+liv: C It should not be used in liver disease with bleeding risk.
+warn: Do not stop it without medical advice: the risk of stroke rises. Get emergency help for bleeding that does not stop, black stools, a head injury, or a sudden severe headache.
+tip: Tell your doctor and dentist that you take it before any procedure.
+tip: Use a soft toothbrush, and avoid activities with a high risk of injury.
+ix: Aspirin, ibuprofen, clopidogrel = Severe | Raise the risk of serious bleeding.
+ix: Ketoconazole, ritonavir = Severe | Can raise its level and the risk of bleeding.
+ix: Rifampicin, carbamazepine, phenytoin = Severe | Can make it fail.
+
+# antiplatelet | Antiplatelet (prevents clots)
+how: It stops blood cells called platelets from sticking together, which helps to prevent clots.
+use: Take it at the same time each day, as prescribed.
+side: Bleeding or bruising easily; Indigestion; Stomach pain; Diarrhoea
+alc: C Alcohol raises the risk of stomach bleeding.
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C
+warn: Do not stop it on your own, especially after a stent: a heart attack can follow. Get help for black stools, vomiting blood, or bleeding that does not stop.
+tip: Tell your doctor and dentist before any procedure.
+ix: Warfarin and other blood thinners = Severe | Raise the risk of bleeding.
+ix: Ibuprofen, diclofenac = Moderate | Raise the risk of bleeding.
+
+# heartfailure | Heart failure medicine
+how: It helps the body remove extra salt and water and relaxes blood vessels, which eases the load on the heart.
+use: Take it as prescribed, with or without food.
+side: Low blood pressure; Dizziness; Raised potassium; Cough; Tiredness
+alc: C
+preg: U It can seriously harm the unborn baby.
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Never take it with an ACE inhibitor, or within 36 hours of one. Get emergency help for swelling of the face or trouble breathing.
+tip: Weigh yourself daily, and report a sudden gain.
+ix: ACE inhibitors (ramipril, enalapril) = Severe | Can cause dangerous swelling. Never combine.
+ix: Potassium supplements, spironolactone = Severe | Can raise potassium to dangerous levels.
+
+# bpraise | Medicine for low blood pressure
+how: It narrows blood vessels, which raises blood pressure when you stand.
+use: Take it during the day while you are upright, and not close to bedtime.
+side: Tingling scalp; Goosebumps; Urge to pass urine; Raised blood pressure when lying down
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: Sleep with your head raised. Check your blood pressure lying down as well as standing.
+ix: Decongestants = Moderate | Can raise blood pressure too much.
+ix: Beta blockers, digoxin = Moderate | Can slow the heart.
+
+# metformin | Diabetes medicine (biguanide)
+how: It reduces the sugar made by the liver and helps the body to respond better to insulin.
+use: Take it with meals, to reduce stomach upset. Swallow extended-release tablets whole.
+side: Nausea; Diarrhoea; Stomach pain; Loss of appetite; Metallic taste
+alc: U Alcohol raises the risk of lactic acidosis.
+preg: D
+bf: D
+drive: S On its own it rarely causes low blood sugar.
+kid: U It must not be used in severe kidney disease.
+liv: U It raises the risk of lactic acidosis.
+warn: Lactic acidosis is rare but serious. Get help at once for fast breathing, severe tiredness, muscle pain, or feeling very cold.
+tip: Tell your doctor before any scan that uses contrast dye.
+tip: Long-term use can lower vitamin B12.
+tip: Check your blood sugar regularly, and follow your diet and exercise plan.
+ix: Contrast dye used in scans = Severe | Can raise the risk of lactic acidosis.
+ix: Steroids = Moderate | Can raise blood sugar.
+
+# sulfonylurea | Diabetes medicine (sulfonylurea)
+how: It makes the pancreas release more insulin, which lowers blood sugar.
+use: Take it with your first main meal. Do not skip meals.
+side: Low blood sugar; Weight gain; Nausea; Dizziness
+alc: U Alcohol can cause very low blood sugar.
+preg: D
+bf: D
+drive: C Low blood sugar can affect your concentration.
+kid: C
+liv: C
+warn: Know the signs of low blood sugar: sweating, shaking, hunger, confusion. Take sugar or glucose at once.
+tip: Always carry glucose or sweets with you.
+tip: Check your blood sugar regularly.
+ix: Other diabetes medicines, insulin = Moderate | Can cause low blood sugar.
+ix: Fluconazole, some antibiotics = Moderate | Can cause low blood sugar.
+ix: Beta blockers = Moderate | Can hide the signs of low blood sugar.
+
+# dpp4 | Diabetes medicine (DPP-4 inhibitor)
+how: It helps the body release more insulin after meals, and reduces the sugar made by the liver.
+use: Take it once a day or as prescribed, with or without food.
+side: Headache; Blocked or runny nose; Sore throat; Joint pain
+alc: C
+preg: D
+bf: D
+drive: S On its own it rarely causes low blood sugar.
+kid: C
+liv: S
+warn: Stop it and get help for severe stomach pain that does not go away: it may be pancreatitis.
+tip: Check your blood sugar regularly, and follow your diet and exercise plan.
+ix: Insulin, sulfonylureas = Moderate | Can cause low blood sugar.
+
+# sglt2 | Diabetes and heart medicine (SGLT2 inhibitor)
+how: It makes the kidneys remove extra sugar through the urine. It also protects the heart and kidneys.
+use: Take it in the morning, with or without food.
+side: Genital yeast infection; Urinary infection; Passing more urine; Thirst; Dizziness
+alc: C Alcohol adds to the risk of dehydration and ketoacidosis.
+preg: U
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Get help at once for nausea, stomach pain, fast breathing and tiredness: it may be ketoacidosis, even with normal blood sugar. Also report pain or swelling in the genital area with fever.
+tip: Drink enough water, and keep the genital area clean and dry.
+tip: Your doctor may stop it for a few days before surgery or when you are ill and not eating.
+ix: Diuretics = Moderate | Can cause dehydration and low blood pressure.
+ix: Insulin, sulfonylureas = Moderate | Can cause low blood sugar.
+
+# glitazone | Diabetes medicine (glitazone)
+how: It helps muscle and fat cells to respond better to insulin, so blood sugar falls.
+use: Take it once a day, with or without food. Full effect can take 2 to 3 months.
+side: Weight gain; Swollen legs; Cold-like symptoms; Headache
+alc: C
+preg: D
+bf: D
+drive: C
+kid: S
+liv: C
+warn: Do not use it in heart failure. Call your doctor for breathlessness, sudden weight gain, swelling, or blood in the urine.
+tip: It can raise the risk of broken bones in women.
+ix: Insulin = Moderate | Raises the risk of swelling and low blood sugar.
+
+# glp1 | Diabetes and weight medicine (GLP-1)
+how: It copies gut hormones that help insulin release after meals, slow the emptying of the stomach, and reduce appetite.
+use: Use it exactly as your doctor showed you.
+side: Nausea; Vomiting; Diarrhoea; Constipation; Stomach pain; Reduced appetite
+alc: C
+preg: U Stop it well before a planned pregnancy, as your doctor advises.
+bf: D
+drive: S On its own it rarely causes low blood sugar.
+kid: C Vomiting can cause dehydration, which harms the kidneys.
+liv: S
+warn: Stop it and get help for severe stomach pain that does not go away. Do not use it if you or a close relative has had medullary thyroid cancer.
+tip: Eat small meals slowly, and stop when you feel full.
+tip: Tell your doctor before surgery or a procedure under anaesthetic.
+ix: Insulin, sulfonylureas = Moderate | Can cause low blood sugar.
+ix: Medicines taken by mouth = Minor | May be absorbed more slowly.
+
+# insulin | Insulin
+how: It replaces the body's own insulin, and moves sugar from the blood into the cells.
+use: Inject it under the skin as your doctor or nurse showed you. Change the injection site each time.
+side: Low blood sugar; Weight gain; Redness or lumps at the injection site
+alc: U Alcohol can cause very low blood sugar.
+preg: D Good sugar control is important in pregnancy.
+bf: S
+drive: C Check your blood sugar before you drive.
+kid: C
+liv: C
+warn: Know the signs of low blood sugar: sweating, shaking, hunger, confusion. Take glucose at once. Get emergency help if the person cannot swallow or wake.
+tip: Keep unopened insulin in the fridge. Never freeze it.
+tip: Always carry glucose or sweets.
+tip: Never share a pen or needle.
+ix: Other diabetes medicines = Moderate | Can cause low blood sugar.
+ix: Beta blockers = Moderate | Can hide the signs of low blood sugar.
+ix: Steroids = Moderate | Can raise blood sugar.
+
+# acarbose | Diabetes medicine (alpha-glucosidase inhibitor)
+how: It slows the digestion of starch and sugar, so blood sugar rises less after meals.
+use: Take it with the first bite of each main meal.
+side: Gas; Bloating; Diarrhoea; Stomach pain
+alc: C
+preg: D
+bf: D
+drive: S
+kid: U It is not recommended in severe kidney disease.
+liv: C
+tip: If your blood sugar is too low, use glucose, not table sugar, because this medicine slows table sugar.
+ix: Insulin, sulfonylureas = Moderate | Can cause low blood sugar.
+ix: Digestive enzymes = Moderate | Can make it less effective.
+
+# diabetesother | Diabetes medicine
+how: It helps the body to release insulin and to respond to it better, so blood sugar falls.
+use: Take it as prescribed, along with your diet and exercise plan.
+side: Nausea; Diarrhoea; Constipation; Vomiting
+alc: C
+preg: D
+bf: D
+drive: S
+kid: C
+liv: C
+tip: Check your blood sugar regularly.
+ix: Insulin, sulfonylureas = Moderate | Can cause low blood sugar.
+
+# thyroid | Thyroid hormone
+how: It replaces the thyroid hormone your body is not making enough of, and brings your metabolism back to normal.
+use: Take it on an empty stomach in the morning with water, at least 30 minutes before breakfast.
+side: Fast or pounding heartbeat; Weight loss; Nervousness; Sweating; Difficulty sleeping (mostly if the dose is too high)
+alc: S
+preg: S Thyroid hormone is important for the baby. Your dose may need to change, so tell your doctor early.
+bf: S
+drive: S
+kid: S
+liv: S
+warn: It must not be used for weight loss: this can cause serious heart problems. Get help for chest pain or an irregular heartbeat.
+tip: Keep taking it even when you feel well. Treatment is usually lifelong.
+tip: Keep it 4 hours apart from calcium, iron and antacids.
+tip: Have regular blood tests (TSH).
+ix: Calcium, iron, antacids = Moderate | Stop it from being absorbed.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+ix: Diabetes medicines = Moderate | The dose of these may need to change.
+
+# antithyroid | Antithyroid medicine
+how: It stops the thyroid gland from making too much hormone.
+use: Take it at the same times each day.
+side: Skin rash; Itching; Nausea; Joint pain; Change in taste
+alc: C
+preg: U It can harm the baby, especially in the first 3 months. Talk to your doctor before you plan a pregnancy.
+bf: D
+drive: S
+kid: S
+liv: C
+warn: It can lower white blood cells. Stop it and get a blood test at once for fever, sore throat or mouth ulcers.
+tip: Have regular thyroid blood tests.
+ix: Warfarin = Moderate | Bleeding risk may change.
+
+# ppi | Acid reducer (proton pump inhibitor)
+how: It switches off the pumps in the stomach that make acid. This relieves heartburn and lets ulcers heal.
+use: Take it before a meal, usually breakfast. Swallow it whole.
+side: Headache; Stomach pain; Nausea; Diarrhoea; Gas
+alc: C Alcohol makes the stomach produce more acid.
+preg: D
+bf: D
+drive: S
+kid: S
+liv: C
+warn: See a doctor for trouble swallowing, weight loss, black stools or vomiting blood.
+tip: Avoid spicy and fried food, and late meals.
+tip: Long-term use can lower magnesium and vitamin B12 and weaken bones.
+ix: Clopidogrel = Moderate | Omeprazole and esomeprazole can make it less effective.
+ix: Methotrexate = Moderate | Levels can rise.
+ix: Some HIV and antifungal medicines = Severe | May not be absorbed.
+
+# h2 | Acid reducer (H2 blocker)
+how: It blocks histamine in the stomach, which lowers acid production.
+use: Take it with or without food, as advised.
+side: Headache; Dizziness; Constipation; Diarrhoea
+alc: C Alcohol makes the stomach produce more acid.
+preg: D
+bf: D
+drive: C
+kid: C
+liv: S
+tip: Avoid spicy and fried food, and late meals.
+tip: See a doctor if heartburn lasts more than 2 weeks.
+ix: Ketoconazole, itraconazole = Moderate | May not be absorbed well.
+
+# antacid | Antacid and ulcer protector
+how: It neutralises acid or forms a protective layer over the stomach lining.
+use: Take it as advised, usually before or after meals and at bedtime.
+side: Constipation; Diarrhoea; Nausea
+alc: C Alcohol irritates the stomach.
+preg: D
+bf: S
+drive: S
+kid: C Aluminium and magnesium can build up.
+liv: S
+tip: Keep it 2 hours apart from other medicines.
+ix: Some antibiotics, thyroid hormone = Moderate | May not be absorbed.
+
+# antiemetic | Anti-nausea medicine
+how: It blocks serotonin signals in the gut and brain that cause nausea and vomiting.
+use: Take it as prescribed, with or without food.
+side: Headache; Constipation; Tiredness; Dizziness
+alc: C
+preg: D
+bf: D
+drive: C
+kid: S
+liv: C
+warn: Get help for a fast or irregular heartbeat, or fainting.
+tip: Take small sips of fluid often, to prevent dehydration.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+ix: SSRIs, tramadol = Moderate | Can raise the risk of serotonin syndrome.
+ix: Apomorphine = Severe | Can cause a severe fall in blood pressure.
+
+# prokinetic | Stomach motility medicine
+how: It helps the stomach to empty faster and blocks the signals that cause nausea.
+use: Take it before meals, for the shortest time needed.
+side: Dry mouth; Headache; Sleepiness; Diarrhoea; Restlessness
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: U
+warn: Stop it and get help for uncontrolled movements of the face or body, fainting, or an irregular heartbeat.
+tip: Do not use it for longer than your doctor advised.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+ix: Levodopa = Moderate | Each can weaken the other.
+
+# antispasmodic | Antispasmodic
+how: It relaxes the muscles of the gut, which eases cramps.
+use: Take it as prescribed, usually before or with meals.
+side: Dry mouth; Dizziness; Blurred vision; Constipation; Sleepiness
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: Tell your doctor if you have glaucoma or trouble passing urine.
+tip: See a doctor for severe or lasting stomach pain.
+ix: Sedating antihistamines, tricyclic antidepressants = Moderate | Add to dry mouth and constipation.
+
+# laxative | Laxative
+how: It softens the stool or helps the bowel to move.
+use: Take it with plenty of water.
+side: Stomach cramps; Gas; Bloating; Diarrhoea
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+tip: Eat more fibre, drink water and stay active.
+tip: Do not use it every day for more than a week unless your doctor advises it.
+ix: Diuretics = Moderate | Can lower potassium.
+
+# antidiarrhoeal | Anti-diarrhoea medicine
+how: It slows the movement of the gut, so that more water is absorbed and stools become firmer.
+use: Take it as advised, with plenty of fluids.
+side: Constipation; Dizziness; Stomach cramps; Nausea; Dry mouth
+alc: C
+preg: D
+bf: D
+drive: C
+kid: S
+liv: C
+warn: Do not use it if there is blood in the stool or a high fever. Too much can cause dangerous heart rhythm problems.
+tip: Drink oral rehydration solution to replace lost fluids.
+tip: See a doctor if diarrhoea lasts more than 2 days.
+ix: Medicines that affect heart rhythm = Severe | Can cause a dangerous irregular heartbeat.
+
+# rifaximin | Gut antibiotic
+how: It kills bacteria in the bowel. Very little of it enters the blood.
+use: Take it with or without food, and finish the course.
+side: Nausea; Headache; Dizziness; Tiredness; Swollen ankles
+alc: U Alcohol should be avoided in liver disease.
+preg: D
+bf: D
+drive: C
+kid: S
+liv: C
+warn: Call your doctor for fever, blood in the stool, or severe diarrhoea.
+tip: Drink plenty of fluids if you have diarrhoea.
+ix: Warfarin = Moderate | Bleeding risk may change.
+ix: Cyclosporine = Severe | Can greatly raise its level.
+
+# ibd | Bowel inflammation medicine
+how: It acts on the lining of the bowel to reduce inflammation.
+use: Swallow tablets whole with water. Keep taking it even when you feel well.
+side: Nausea; Headache; Stomach pain; Diarrhoea; Skin rash
+alc: C
+preg: D
+bf: D
+drive: S
+kid: C Kidney function should be checked.
+liv: C
+warn: Call your doctor for bloody diarrhoea, fever, a rash, or unusual bruising.
+tip: Do not use it if you are allergic to aspirin.
+ix: Azathioprine = Moderate | Can lower blood counts.
+
+# liver | Liver and bile medicine
+how: It changes the make-up of bile, so that it flows better and can dissolve some gallstones.
+use: Take it with food, as prescribed.
+side: Diarrhoea; Nausea; Stomach pain; Itching
+alc: U Alcohol harms the liver.
+preg: D
+bf: D
+drive: S
+kid: S
+liv: D It is used for some liver diseases, under a doctor's care.
+tip: Regular liver tests are needed.
+ix: Antacids with aluminium, cholestyramine = Moderate | Can stop it from being absorbed.
+
+# enzyme | Digestive enzymes
+how: They replace the pancreatic enzymes that break down fat, protein and starch.
+use: Take it with meals or snacks. Swallow capsules whole.
+side: Stomach pain; Nausea; Bloating; Constipation or diarrhoea
+alc: D
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+tip: It is usually made from pig pancreas. Ask your doctor if this matters to you.
+
+# probiotic | Probiotic
+how: It adds friendly microbes that help to restore the natural balance of the gut.
+use: Take it as directed. Keep it 2 hours apart from antibiotics.
+side: Gas; Bloating
+alc: S
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+warn: Do not use it if you are seriously ill, have a weak immune system, or have a central line.
+tip: Drink plenty of fluids if you have diarrhoea.
+
+# rehydration | Oral rehydration
+how: It replaces the water and salts lost through diarrhoea, vomiting or sweating.
+use: Dissolve the whole sachet in the amount of clean water stated on the pack, and take small sips often.
+side: Vomiting if taken too fast
+alc: S
+preg: S
+bf: S
+drive: S
+kid: C
+liv: S
+tip: Use the prepared solution within 24 hours.
+tip: Get help for sunken eyes, very little urine, drowsiness, or blood in the stool.
+
+# weightloss | Weight management medicine
+how: It stops about a third of the fat in food from being digested. The fat is passed in the stool.
+use: Take it with, or up to an hour after, each main meal that contains fat.
+side: Oily stools; Gas with discharge; Urgent need to pass stool; Stomach pain
+alc: C
+preg: U
+bf: U
+drive: S
+kid: C
+liv: C
+warn: Call your doctor for yellow skin, dark urine, or severe stomach pain.
+tip: Eat a low-fat diet: side effects are worse with fatty meals.
+tip: Take a multivitamin at bedtime, because less of vitamins A, D, E and K is absorbed.
+ix: Levothyroxine = Moderate | Keep them 4 hours apart.
+ix: Cyclosporine = Severe | Can make it less effective.
+ix: Warfarin = Moderate | Bleeding risk may change.
+
+# hairreduct | 5-alpha reductase inhibitor
+how: It blocks the enzyme that turns testosterone into DHT, the hormone that shrinks hair follicles and enlarges the prostate.
+use: Take it once a day, with or without food. It can take 3 to 6 months to see a benefit.
+side: Reduced sex drive; Erection problems; Less semen; Breast tenderness
+alc: S
+preg: U Women who are or may be pregnant must not take it, or touch crushed or broken tablets or leaking capsules: it can harm a male baby.
+bf: U It is not meant for women.
+drive: S
+kid: S
+liv: C
+warn: Tell your doctor about breast lumps, low mood, or thoughts of self-harm.
+tip: The benefit is lost within months if you stop.
+tip: It lowers the PSA blood test. Tell your doctor you take it.
+tip: Ask when you can donate blood.
+
+# minoxidiltopical | Hair growth solution
+how: It widens the small blood vessels around hair follicles and keeps them in the growing phase for longer.
+use: Apply it to a dry scalp only, as directed. Wash your hands afterwards.
+side: Itchy or dry scalp; Flaking; Increased hair shedding in the first weeks; Unwanted hair on the face
+alc: S
+preg: U
+bf: U
+drive: S
+kid: C
+liv: S
+warn: Stop it and call your doctor for chest pain, a fast heartbeat, dizziness, or swollen hands or feet.
+tip: It takes about 4 months to see results. Hair loss returns if you stop.
+tip: Let it dry before you go to bed.
+tip: Keep it away from pets, especially cats: it can poison them.
+
+# minoxidiloral | Blood vessel relaxant
+how: It relaxes and widens blood vessels, which lowers blood pressure. It also makes hair grow.
+use: Take it exactly as prescribed. A doctor should monitor you closely.
+side: Increased body hair; Swollen legs; Fast heartbeat; Dizziness; Headache; Weight gain from fluid
+alc: C Alcohol can lower blood pressure further.
+preg: U
+bf: U
+drive: C It can cause dizziness.
+kid: C
+liv: C
+warn: It can cause fluid around the heart. Call your doctor at once for chest pain, breathlessness, sudden weight gain, or a fast heartbeat.
+tip: It is approved for severe high blood pressure. Use for hair loss is off-label and needs a doctor's supervision.
+tip: Weigh yourself regularly.
+ix: Other blood pressure medicines = Moderate | Can lower blood pressure too much.
+ix: Sildenafil, tadalafil = Moderate | Can lower blood pressure too much.
+
+# isotretinoin | Oral retinoid for severe acne
+how: It shrinks the oil glands in the skin and unblocks pores, which clears severe acne.
+use: Take it with food, exactly as prescribed.
+side: Dry lips and skin; Dry eyes; Nosebleeds; Muscle or joint pain; Headache; Raised blood fats
+alc: U Alcohol adds to stress on the liver and raises blood fats.
+preg: U It causes severe birth defects. Women must use reliable contraception before, during and after treatment.
+bf: U
+drive: C It can reduce night vision.
+kid: C
+liv: U
+warn: Never take it if you are or could become pregnant. Get help for low mood, thoughts of self-harm, a severe headache with blurred vision, or severe stomach pain.
+tip: Acne can get worse in the first weeks.
+tip: Use lip balm, moisturiser and sunscreen. Avoid waxing and laser treatment.
+tip: Do not donate blood during treatment and for a month after.
+ix: Tetracycline antibiotics = Severe | Can raise pressure around the brain. Never combine.
+ix: Vitamin A supplements = Severe | Can cause vitamin A poisoning.
+
+# retinoidcream | Retinoid for the skin
+how: It speeds up the renewal of skin cells, and stops pores from getting blocked.
+use: Apply a thin layer to clean, dry skin at night.
+side: Dry or peeling skin; Redness; Burning; Sensitivity to sunlight
+alc: S
+preg: U
+bf: D
+drive: S
+kid: S
+liv: S
+tip: Use sunscreen every day, and stay out of strong sun.
+tip: The skin can look worse in the first weeks. Results take 8 to 12 weeks.
+tip: Keep it away from eyes, lips and broken skin.
+ix: Other acne products (benzoyl peroxide, salicylic acid) = Moderate | Can irritate the skin. Use them at different times.
+
+# acnetopical | Acne treatment for the skin
+how: It reduces acne bacteria and helps to unblock pores.
+use: Wash and dry the skin, then apply a thin layer to the whole affected area.
+side: Dry skin; Redness; Peeling; Burning
+alc: S
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+tip: Results can take 4 to 8 weeks.
+tip: Use sunscreen. Keep it away from eyes and lips.
+
+# depigment | Skin-lightening medicine
+how: It reduces the production of melanin, the pigment that darkens the skin.
+use: Apply a thin layer to the dark patches only, usually at night, for the time your doctor advised.
+side: Redness; Burning; Dry or peeling skin; Itching
+alc: S
+preg: U
+bf: D
+drive: S
+kid: S
+liv: S
+warn: Stop it and see your doctor if the skin turns blue-black or darker, or blisters.
+tip: Use sunscreen every day: dark patches return quickly without it.
+tip: Do not use it for longer than your doctor advised.
+
+# depigmentcombo | Melasma cream (triple combination)
+how: It reduces skin pigment, speeds up the renewal of skin cells, and calms irritation.
+use: Apply a thin layer to the dark patches only, at night, for the time your doctor advised.
+side: Redness; Peeling; Burning; Dry skin; Thinning of the skin with long use
+alc: S
+preg: U
+bf: D
+drive: S
+kid: S
+liv: S
+warn: It contains a steroid. Long use on the face can thin the skin, and cause acne, visible veins and dependence.
+tip: Use sunscreen every day.
+tip: Do not use it as a fairness cream.
+
+# scabies | Scabies and lice treatment
+how: It damages the nerves of mites and lice, which kills them.
+use: Apply it to cool, dry skin as directed, leave it on for the time stated, then wash it off.
+side: Itching; Burning; Redness
+alc: S
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+tip: Itching can last 2 to 4 weeks after the mites are dead.
+tip: Treat all close contacts at the same time. Wash clothes and bedding in hot water.
+
+# keratolytic | Skin-peeling medicine
+how: It softens and loosens thick, scaly skin.
+use: Apply it to the affected skin only.
+side: Skin irritation; Redness; Dry skin; Peeling
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C Avoid large areas.
+liv: C Avoid large areas.
+tip: Keep it away from eyes, mouth and broken skin.
+
+# skincare | Skin care product
+how: It helps to moisturise, soothe or protect the skin.
+use: Apply it to clean skin as directed on the pack.
+side: Mild irritation; Redness
+alc: S
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+tip: Test it on a small area first.
+tip: Stop it if you get a rash or burning.
+
+# calcineurintopical | Non-steroid eczema cream
+how: It calms the immune cells in the skin that cause redness and itching.
+use: Apply a thin layer to the affected skin as prescribed.
+side: Burning or warmth; Itching; Redness
+alc: C Alcohol can cause flushing of the face.
+preg: D
+bf: D
+drive: S
+kid: S
+liv: S
+warn: Do not use it on infected skin.
+tip: Burning often settles after the first few days.
+tip: Protect treated skin from the sun.
+
+# immunosuppressant | Immune-suppressing medicine
+how: It lowers the activity of the immune system, so it does not attack a transplant or the body's own tissue.
+use: Take it at the same times each day, exactly as prescribed. Do not switch brands without medical advice.
+side: Infections; High blood pressure; Tremor; Headache; Nausea; Diarrhoea
+alc: C
+preg: D
+bf: U
+drive: C
+kid: C It can affect the kidneys, so blood tests are needed.
+liv: C
+warn: It raises the risk of serious infection and some cancers. Call your doctor for fever, sore throat, unusual bruising, or a new lump.
+tip: Use sunscreen, and have your skin checked.
+tip: Ask before you have any vaccine. Keep all blood test appointments.
+ix: Grapefruit juice = Severe | Can raise the level of some of these medicines. Avoid it.
+ix: Ketoconazole, itraconazole, clarithromycin = Severe | Can raise its level.
+ix: Rifampicin, phenytoin, St John's wort = Severe | Can make it fail.
+ix: Live vaccines = Severe | Can cause infection.
+
+# jak | JAK inhibitor
+how: It blocks enzymes that drive inflammation in an overactive immune system.
+use: Take it as prescribed, with or without food.
+side: Cold-like symptoms; Headache; Diarrhoea; Raised cholesterol
+alc: C
+preg: U
+bf: U
+drive: S
+kid: C
+liv: C
+warn: It raises the risk of serious infection, blood clots, heart attack and some cancers. Get help for fever, chest pain, breathlessness, or a swollen leg.
+tip: You should be tested for TB and hepatitis before treatment.
+tip: Ask before you have any vaccine.
+ix: Ketoconazole, fluconazole = Moderate | Can raise its level.
+ix: Azathioprine, cyclosporine = Severe | Weaken the immune system too much.
+ix: Rifampicin = Moderate | Can make it less effective.
+
+# dmard | Disease-modifying medicine
+how: It slows the overactive immune system that damages joints or skin.
+use: Take it exactly as prescribed. Regular blood tests are essential.
+side: Nausea; Diarrhoea; Mouth sores; Tiredness; Hair thinning
+alc: U Alcohol raises the risk of liver damage.
+preg: U
+bf: U
+drive: C
+kid: U
+liv: U
+warn: Call your doctor at once for fever, sore throat, mouth ulcers, unusual bruising, breathlessness, or yellow skin.
+tip: Use reliable contraception during treatment and for as long after as your doctor advises.
+tip: It can take weeks or months to work.
+ix: Ibuprofen, diclofenac = Moderate | Can raise the risk of side effects.
+ix: Live vaccines = Severe | Can cause infection.
+
+# testosterone | Testosterone replacement
+how: It replaces testosterone, the main male hormone, in men whose bodies do not make enough.
+use: Use it exactly as prescribed, with regular blood tests.
+side: Acne; Oily skin; Mood changes; Swelling; Breast tenderness; Pain at the injection site
+alc: C
+preg: U It can harm the unborn baby.
+bf: U
+drive: S
+kid: C
+liv: C
+warn: Misuse for muscle building can cause heart attack, stroke, liver damage and infertility. Get help for chest pain, breathlessness, a swollen leg, or an erection lasting more than 4 hours.
+tip: It lowers sperm count. Tell your doctor if you plan to have children.
+tip: Do not use it if you have prostate or breast cancer.
+tip: With gels, cover the area and wash your hands, so that women and children are not exposed.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+ix: Diabetes medicines = Moderate | Blood sugar may fall.
+ix: Steroids = Moderate | Can add to swelling.
+
+# anabolic | Anabolic steroid
+how: It is related to testosterone, and increases the building of protein and bone tissue.
+use: It must be used only under a doctor's care, for a diagnosed medical condition.
+side: Acne; Hair loss; Swelling; Deeper voice in women; Mood changes; Menstrual changes
+alc: U
+preg: U It can harm the unborn baby.
+bf: U
+drive: S
+kid: U
+liv: U It can damage the liver.
+warn: It must not be used for body building. Misuse can cause heart attack, stroke, liver tumours, infertility, and severe mood changes.
+tip: It is banned in sport.
+tip: Regular blood tests are needed.
+ix: Warfarin = Severe | Raises the risk of bleeding.
+ix: Diabetes medicines = Moderate | Blood sugar may fall.
+
+# oestrogen | Oestrogen hormone
+how: It replaces oestrogen, the main female hormone, which falls at menopause.
+use: Use it as prescribed, at the lowest dose that works, for the shortest time needed.
+side: Breast tenderness; Headache; Nausea; Bloating; Vaginal spotting; Leg cramps
+alc: C
+preg: U
+bf: D
+drive: S
+kid: C
+liv: U
+warn: It raises the risk of blood clots, stroke, and breast and womb cancer. Get help for chest pain, a swollen leg, a sudden severe headache, or changes in vision. Report any unusual vaginal bleeding.
+tip: Women with a womb usually also need a progestogen.
+tip: Have regular breast checks. Do not smoke.
+ix: Rifampicin, carbamazepine, phenytoin = Moderate | Can make it less effective.
+ix: Thyroid hormone = Minor | The dose of thyroid hormone may need to change.
+
+# progestogen | Progestogen hormone
+how: It acts like progesterone, the hormone that controls the menstrual cycle and supports early pregnancy.
+use: Use it exactly as prescribed, on the days your doctor tells you.
+side: Headache; Breast tenderness; Irregular bleeding; Bloating; Mood changes; Sleepiness
+alc: C
+preg: D Progesterone may be prescribed in pregnancy, but other hormones of this type are avoided.
+bf: D
+drive: C It can cause dizziness or sleepiness.
+kid: C
+liv: U
+warn: Get help for chest pain, a swollen leg, a sudden severe headache, or changes in vision.
+tip: Tell your doctor if you have had a blood clot, breast cancer or liver disease.
+ix: Rifampicin, carbamazepine, phenytoin = Moderate | Can make it less effective.
+
+# contraceptive | Hormonal contraceptive
+how: It stops the ovary from releasing an egg, and thickens the mucus at the neck of the womb.
+use: Take it at the same time every day, as directed on the pack.
+side: Nausea; Headache; Breast tenderness; Irregular bleeding; Mood changes
+alc: S
+preg: U Do not take it if you are pregnant.
+bf: D
+drive: S
+kid: C
+liv: U
+warn: It raises the risk of blood clots, mostly in smokers over 35. Get help for chest pain, a swollen leg, a sudden severe headache, or loss of vision.
+tip: It does not protect against sexually transmitted infections.
+tip: If you miss a tablet, or have vomiting or diarrhoea, follow the leaflet and use a condom.
+ix: Rifampicin, carbamazepine, phenytoin, St John's wort = Severe | Can make it fail.
+
+# emergencypill | Emergency contraceptive
+how: It mainly works by delaying the release of an egg. It does not end an existing pregnancy.
+use: Take it as soon as possible after unprotected sex. It works best within 24 hours, and up to 72 hours.
+side: Nausea; Tiredness; Headache; Stomach pain; Change in the next period
+alc: S
+preg: U It does not work if you are already pregnant.
+bf: C
+drive: C
+kid: S
+liv: C
+tip: It is not for regular use. Ask about a regular method.
+tip: If you vomit within 2 to 3 hours, ask a pharmacist if you need another dose.
+tip: Take a pregnancy test if your period is more than a week late.
+tip: It does not protect against sexually transmitted infections.
+ix: Rifampicin, carbamazepine, phenytoin, St John's wort = Severe | Can make it fail.
+
+# abortion | Medicine to end early pregnancy
+how: Mifepristone blocks the hormone progesterone, which the pregnancy needs. Misoprostol makes the womb contract and empty.
+use: It must be used only under the supervision of a registered doctor, as the law requires.
+side: Vaginal bleeding; Cramps; Nausea; Vomiting; Diarrhoea; Fever or chills
+alc: U
+preg: U It ends pregnancy. If it fails, the baby can be harmed, so follow-up is essential.
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Get emergency help if you soak 2 or more large pads an hour for 2 hours, or for severe pain, fainting, or a fever lasting more than a day. It is dangerous in a pregnancy outside the womb.
+tip: Never take it without a scan and medical advice. Keep your follow-up visit.
+ix: Blood thinners = Severe | Raise the risk of heavy bleeding.
+ix: Long-term steroids = Severe | Their effect can be blocked by mifepristone.
+
+# misoprostol | Prostaglandin
+how: It protects the stomach lining and reduces acid. It also makes the womb contract.
+use: Take it with food, only as prescribed.
+side: Diarrhoea; Stomach pain; Nausea; Headache; Vaginal bleeding
+alc: C
+preg: U It can cause miscarriage, birth defects and tearing of the womb.
+bf: D
+drive: S
+kid: C
+liv: S
+warn: Women who could be pregnant must not take it for stomach protection. Get help for heavy bleeding or severe pain.
+tip: Use reliable contraception during treatment.
+ix: Antacids with magnesium = Minor | Can make diarrhoea worse.
+
+# labour | Labour-inducing medicine
+how: It softens the neck of the womb and starts contractions.
+use: It is given by a doctor in hospital, with close monitoring.
+side: Strong contractions; Nausea; Vomiting; Diarrhoea; Fever
+alc: U
+preg: D It is used only at the end of pregnancy, in hospital.
+bf: D
+drive: U
+kid: C
+liv: C
+tip: Tell the staff if you have had a caesarean, asthma or glaucoma.
+
+# fertilitypill | Ovulation inducer
+how: It blocks oestrogen signals in the brain. The body responds by releasing hormones that make the ovaries release an egg.
+use: Take it on the days of your cycle that your doctor tells you.
+side: Hot flushes; Bloating; Breast tenderness; Nausea; Headache; Blurred vision
+alc: C
+preg: U Make sure you are not pregnant before each cycle.
+bf: D
+drive: C It can blur vision.
+kid: S
+liv: U
+warn: Stop it and call your doctor for changes in vision, or for severe stomach pain, swelling or fast weight gain.
+tip: It raises the chance of twins.
+tip: Use in men is off-label and needs a specialist.
+
+# gonadotropin | Fertility hormone injection
+how: It copies the natural hormones that help eggs grow and be released, or that stimulate the testicles.
+use: It is injected as your fertility specialist instructs, with scans and blood tests.
+side: Pain at the injection site; Headache; Stomach pain; Bloating; Breast tenderness; Tiredness
+alc: U
+preg: U Stop it once pregnancy is confirmed, unless your doctor says otherwise.
+bf: D
+drive: S
+kid: D
+liv: D
+warn: It can over-stimulate the ovaries. Get help for severe stomach pain or swelling, fast weight gain, vomiting, or breathlessness.
+tip: It raises the chance of twins or more.
+tip: It must not be used for weight loss.
+
+# serm | Hormone-blocking medicine (SERM)
+how: It blocks oestrogen from acting on breast tissue, while acting like oestrogen on bone.
+use: Take it at the same time each day, for as long as your doctor advised.
+side: Hot flushes; Vaginal discharge; Irregular periods; Nausea; Leg cramps
+alc: C
+preg: U Use non-hormonal contraception.
+bf: U
+drive: S
+kid: S
+liv: C
+warn: It raises the risk of blood clots and womb cancer. Get help for a swollen leg, chest pain, or breathlessness. Report unusual vaginal bleeding.
+tip: Do not stop it without talking to your doctor.
+ix: Paroxetine, fluoxetine, bupropion = Severe | Can make tamoxifen less effective.
+ix: Warfarin = Severe | Raises the risk of bleeding.
+
+# aromatase | Aromatase inhibitor
+how: It stops the body from making oestrogen, which some breast cancers need in order to grow.
+use: Take it at the same time each day, for as long as your doctor advised.
+side: Hot flushes; Joint pain; Tiredness; Weakness; Headache; Weakening of bones
+alc: C
+preg: U
+bf: U
+drive: C It can cause tiredness.
+kid: C
+liv: C
+warn: Call your doctor for chest pain, a new broken bone, or yellow skin.
+tip: Bone density should be checked. Ask about calcium and vitamin D.
+tip: It is for women after menopause, unless a specialist advises otherwise.
+ix: Oestrogen and tamoxifen = Severe | Can stop it from working.
+
+# antiandrogen | Prostate cancer hormone medicine
+how: It lowers or blocks male hormones, which prostate cancer needs in order to grow.
+use: Take it exactly as your cancer specialist prescribed.
+side: Hot flushes; Tiredness; Breast tenderness; Swelling; High blood pressure; Joint pain
+alc: C
+preg: U It can harm the unborn baby. Pregnant women must not touch broken tablets.
+bf: U
+drive: C
+kid: C
+liv: U
+warn: Call your doctor for yellow skin, dark urine, chest pain, or muscle weakness.
+tip: Regular liver tests and blood pressure checks are needed.
+ix: Warfarin = Moderate | Can raise the risk of bleeding.
+
+# gnrh | Hormone treatment (GnRH)
+how: It switches off the signals that make the ovaries or testicles produce sex hormones.
+use: Use it exactly as your specialist prescribed.
+side: Hot flushes; Headache; Tiredness; Joint pain; Mood changes; Weakening of bones
+alc: C
+preg: U
+bf: U
+drive: C
+kid: C
+liv: C
+tip: Symptoms can get worse for the first 1 to 2 weeks with injections. Tell your doctor.
+tip: Bone density may need to be checked.
+
+# danazol | Hormone medicine
+how: It lowers the hormones that make the tissue of endometriosis grow.
+use: Take it as prescribed, starting during a period.
+side: Weight gain; Acne; Oily skin; Voice changes; Irregular periods; Hair growth
+alc: C
+preg: U It can harm the unborn baby. Use non-hormonal contraception.
+bf: U
+drive: C
+kid: U
+liv: U
+warn: Get help for a swollen leg, chest pain, severe headache, or yellow skin. Report voice changes early, because they may be permanent.
+tip: Have a pregnancy test before you start.
+ix: Warfarin = Severe | Raises the risk of bleeding.
+ix: Simvastatin = Severe | Raises the risk of muscle damage.
+
+# cancertarget | Targeted cancer medicine
+how: It blocks specific signals that cancer cells use to grow and spread.
+use: Take it exactly as your cancer specialist prescribed. Swallow it whole.
+side: Tiredness; Diarrhoea; Nausea; Skin rash; Loss of appetite; Infections
+alc: C
+preg: U Use reliable contraception during treatment and after, as advised.
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Call your cancer team at once for fever, unusual bleeding, breathlessness, chest pain, or severe diarrhoea.
+tip: Blood tests are needed throughout treatment.
+tip: Wash your hands after handling it. Pregnant women should not touch it.
+ix: Grapefruit juice = Moderate | Can raise the level of many of these medicines. Avoid it.
+ix: Ketoconazole, clarithromycin, rifampicin = Severe | Can change its level.
+ix: Acid reducers = Moderate | Can stop some of these medicines from being absorbed.
+
+# chemo | Chemotherapy
+how: It damages the DNA of fast-growing cancer cells, so that they cannot multiply.
+use: It is given under the care of a cancer specialist.
+side: Nausea; Vomiting; Tiredness; Hair loss; Infections; Mouth sores
+alc: C
+preg: U
+bf: U
+drive: C
+kid: C
+liv: C
+warn: Call your cancer team at once for a fever of 38°C or more, unusual bleeding, or severe vomiting or diarrhoea.
+tip: Wash your hands often, and avoid people with infections.
+tip: Regular blood tests are essential.
+ix: Live vaccines = Severe | Can cause infection.
+
+# imid | Immune-modifying cancer medicine
+how: It helps the immune system to attack cancer cells, and cuts off their blood supply.
+use: Take it exactly as prescribed, under a special safety programme.
+side: Tiredness; Constipation; Skin rash; Sleepiness; Tingling in hands or feet; Low blood counts
+alc: U
+preg: U It causes severe birth defects, even after one dose. Never take it if you are or could be pregnant.
+bf: U
+drive: U It can cause sleepiness and dizziness.
+kid: C
+liv: C
+warn: Men and women must use reliable contraception as instructed. Get help for a swollen leg, chest pain, breathlessness, or fever.
+tip: Do not donate blood or sperm. Never share this medicine.
+
+# monoclonal | Antibody cancer treatment
+how: It attaches to the HER2 protein on cancer cells, stops them from growing, and helps the immune system to destroy them.
+use: It is given as a drip by a cancer specialist in hospital.
+side: Fever; Chills; Headache; Tiredness; Nausea; Diarrhoea
+alc: C
+preg: U
+bf: U
+drive: C
+kid: S
+liv: S
+warn: It can weaken the heart. Report breathlessness, swollen legs, or an irregular heartbeat.
+tip: Heart scans are needed before and during treatment.
+
+# lungfibrosis | Lung fibrosis medicine
+how: It slows the build-up of scar tissue in the lungs.
+use: Take it with food, as prescribed.
+side: Diarrhoea; Nausea; Stomach pain; Loss of appetite; Tiredness; Skin rash
+alc: C
+preg: U
+bf: U
+drive: C
+kid: C
+liv: U Liver blood tests are needed.
+warn: Call your doctor for yellow skin, dark urine, severe stomach pain, or unusual bleeding.
+tip: Do not smoke: it makes treatment less effective.
+ix: Blood thinners = Moderate | Raise the risk of bleeding with nintedanib.
+ix: Fluvoxamine, ciprofloxacin = Severe | Can raise the level of pirfenidone.
+
+# bone | Osteoporosis medicine
+how: It slows the cells that break down bone, so bones become stronger.
+use: Take it first thing in the morning with a full glass of plain water. Stay upright, and do not eat for at least 30 minutes.
+side: Stomach pain; Heartburn; Nausea; Muscle or joint pain
+alc: C
+preg: D
+bf: D
+drive: S
+kid: U It is not recommended in severe kidney disease.
+liv: S
+warn: Stop it and call your doctor for pain on swallowing or new heartburn, jaw pain, or new thigh pain.
+tip: Do not lie down after taking it.
+tip: Have a dental check before you start.
+ix: Calcium, antacids = Moderate | Stop it from being absorbed. Take them later in the day.
+ix: Ibuprofen, aspirin = Moderate | Raise the risk of stomach irritation.
+
+# boneinject | Bone-building hormone
+how: It stimulates the cells that build new bone.
+use: Inject it under the skin once a day, as you were shown.
+side: Nausea; Leg cramps; Dizziness; Joint pain; Headache
+alc: C
+preg: U
+bf: U
+drive: C It can cause dizziness.
+kid: C
+liv: C
+tip: Sit down for the first few injections, in case you feel dizzy.
+tip: Keep it in the fridge.
+ix: Digoxin = Moderate | Raised calcium can make it more toxic.
+
+# vitd | Vitamin D
+how: It helps the body to absorb calcium, which keeps bones and muscles healthy.
+use: Take it with a meal that contains some fat, as advised.
+side: Nausea; Constipation; Thirst (if too much is taken)
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+warn: Too much vitamin D raises calcium. Call your doctor for vomiting, weakness, confusion, or passing a lot of urine.
+tip: Short daily time in the sun, eggs, fish and fortified milk also provide vitamin D.
+ix: Digoxin = Moderate | Raised calcium can make it more toxic.
+ix: Thiazide diuretics = Moderate | Can raise calcium.
+
+# vitamin | Vitamin and mineral supplement
+how: It supplies vitamins or minerals that the body needs when the diet does not provide enough.
+use: Take it after food, as advised on the pack or by your doctor.
+side: Nausea; Stomach upset; Constipation or diarrhoea
+alc: S
+preg: D
+bf: D
+drive: S
+kid: C
+liv: S
+tip: It does not replace a balanced diet.
+tip: Do not take more than the recommended amount.
+
+# vitb12 | B vitamin
+how: It supports healthy nerves and the production of red blood cells.
+use: Take it as prescribed. Injections are given by a doctor or nurse.
+side: Nausea; Diarrhoea; Headache; Pain at the injection site
+alc: C Heavy drinking lowers vitamin B levels.
+preg: D
+bf: S
+drive: S
+kid: S
+liv: S
+ix: Metformin, acid reducers = Minor | Long-term use can lower vitamin B12.
+
+# iron | Iron supplement
+how: It supplies the iron that the body needs to make haemoglobin, which carries oxygen in the blood.
+use: Take it as advised. Vitamin C helps absorption, while tea, coffee and milk reduce it.
+side: Dark stools; Constipation; Nausea; Stomach pain
+alc: C
+preg: S It is often prescribed in pregnancy.
+bf: S
+drive: S
+kid: D
+liv: C
+warn: An iron overdose can kill a child. Keep it locked away.
+tip: Dark stools are harmless, but black, sticky stools are not: see a doctor.
+ix: Thyroid hormone, tetracycline and quinolone antibiotics = Moderate | Iron stops them from being absorbed. Keep them apart.
+ix: Antacids, calcium = Minor | Reduce iron absorption.
+
+# ironinject | Iron injection
+how: It puts iron directly into the blood, so that the body can make haemoglobin.
+use: It is given by a doctor or nurse, slowly into a vein.
+side: Nausea; Headache; Dizziness; Muscle cramps; Change in taste; Pain at the injection site
+alc: C
+preg: D
+bf: D
+drive: C It can cause dizziness.
+kid: S
+liv: C
+warn: Tell the nurse at once about itching, swelling, chest tightness or trouble breathing during the injection.
+tip: You should be watched for at least 30 minutes after each dose.
+
+# epo | Red blood cell booster
+how: It copies the hormone that tells the bone marrow to make red blood cells.
+use: It is injected under the skin or into a vein, with regular blood tests.
+side: High blood pressure; Headache; Joint pain; Flu-like symptoms; Pain at the injection site
+alc: C
+preg: D
+bf: D
+drive: C
+kid: D It is often used in kidney disease, under close supervision.
+liv: C
+warn: It can raise the risk of blood clots, stroke and heart attack. Get help for chest pain, a swollen leg, weakness on one side, or a severe headache.
+tip: Have your blood pressure and haemoglobin checked regularly.
+tip: Keep it in the fridge, and do not shake it.
+
+# antioxidant | Antioxidant supplement
+how: It helps to protect cells from damage by free radicals. Evidence of benefit for many claimed uses is limited.
+use: Use it as advised by your doctor or on the pack.
+side: Stomach upset; Skin rash; Nausea
+alc: C
+preg: D
+bf: D
+drive: S
+kid: D
+liv: D
+tip: It is not a proven or approved way to lighten the skin. Injections for this purpose can be harmful.
+tip: It does not replace treatment prescribed by your doctor.
+
+# nootropic | Brain function medicine
+how: It is thought to support the function of nerve cells and blood flow in the brain. The evidence is limited.
+use: Take it as prescribed, earlier in the day.
+side: Headache; Nervousness; Difficulty sleeping; Nausea; Stomach upset
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: Use it only if your doctor recommends it.
+ix: Blood thinners = Moderate | Some medicines of this type can raise the risk of bleeding.
+
+# vertigo | Vertigo medicine
+how: It improves blood flow in, or calms signals from, the inner ear, which controls balance.
+use: Take it with food, as prescribed.
+side: Headache; Nausea; Indigestion; Sleepiness
+alc: C
+preg: D
+bf: D
+drive: C Vertigo itself makes driving unsafe.
+kid: S
+liv: C
+tip: Stand up and turn your head slowly.
+tip: Tell your doctor if you have asthma or a stomach ulcer.
+
+# bladder | Bladder medicine
+how: It relaxes the bladder muscle, so that it can hold more urine and the urge is less.
+use: Take it at the same time each day. Swallow extended-release tablets whole.
+side: Dry mouth; Constipation; Headache; Urinary infection; Blurred vision
+alc: C
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+tip: Cut down on tea, coffee and fizzy drinks.
+tip: Call your doctor if you cannot pass urine.
+
+# bladderpain | Bladder lining protector
+how: It is thought to coat the bladder wall and protect it from irritation.
+use: Take it with water, 1 hour before or 2 hours after meals.
+side: Hair loss; Diarrhoea; Nausea; Headache
+alc: C
+preg: D
+bf: D
+drive: S
+kid: S
+liv: C
+warn: Report any change in vision: long-term use has been linked to eye damage.
+tip: Have regular eye checks.
+ix: Blood thinners = Moderate | Raise the risk of bleeding.
+
+# urineantiseptic | Urinary antibiotic
+how: It collects in the urine and kills the bacteria that cause bladder infections.
+use: Take it as prescribed, with plenty of water, and finish the course.
+side: Nausea; Headache; Diarrhoea; Dark or brown urine
+alc: C
+preg: D
+bf: D
+drive: C
+kid: U It does not work well, and can cause harm, in poor kidney function.
+liv: C
+warn: Call your doctor for cough, breathlessness, numbness, or yellow skin. Fever with back pain may mean a kidney infection.
+tip: Drink plenty of water, and do not hold your urine.
+ix: Antacids with magnesium = Moderate | Can reduce absorption.
+
+# alcoholdep | Alcohol or opioid dependence medicine
+how: It reduces craving, or blocks the rewarding effect of alcohol or opioids.
+use: Take it as prescribed, together with counselling.
+side: Nausea; Headache; Diarrhoea; Dizziness; Tiredness; Difficulty sleeping
+alc: U The aim of treatment is to avoid alcohol.
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Get help for low mood, thoughts of self-harm, or yellow skin.
+tip: Support from family and counselling makes success more likely.
+
+# smoking | Stop-smoking medicine
+how: It eases craving and withdrawal, and makes smoking less satisfying.
+use: Take it after food with a full glass of water. Start before your quit date, as your doctor advised.
+side: Nausea; Vivid dreams; Difficulty sleeping; Headache; Constipation; Gas
+alc: C Alcohol can have a stronger effect than usual.
+preg: D
+bf: D
+drive: C It can cause dizziness or sleepiness.
+kid: C
+liv: S
+warn: Stop it and call your doctor for agitation, low mood, thoughts of self-harm, or seizures.
+tip: Combine it with support or counselling.
+ix: Nicotine patches = Minor | Can add to nausea and headache.
+
+# localanaesthetic | Local anaesthetic
+how: It blocks pain signals in the nerves of the area where it is used.
+use: Use it only on the area, and for the time, advised.
+side: Numbness; Burning or stinging; Redness; Swelling
+alc: S
+preg: D
+bf: D
+drive: C
+kid: C
+liv: C
+warn: Too much can be absorbed and affect the heart and brain. Get emergency help for dizziness, ringing ears, seizures, or a slow heartbeat.
+tip: Do not use it on large areas or broken skin, or under a tight bandage.
+tip: Protect numb skin from heat and injury.
+ix: Heart rhythm medicines = Moderate | Can add to effects on the heart.
+
+# anaesthetic | Anaesthetic
+how: It slows brain activity quickly, which causes sleep and loss of awareness.
+use: It is given only by an anaesthetist, in hospital.
+side: Pain at the injection site; Low blood pressure; Slow breathing; Nausea
+alc: U Avoid alcohol for at least 24 hours after.
+preg: D
+bf: D
+drive: U Do not drive for at least 24 hours after.
+kid: C
+liv: C
+warn: It must never be used outside a hospital: it can stop breathing.
+tip: Have an adult take you home after the procedure.
+
+# emergency | Emergency injection
+how: It acts on the heart, blood vessels and airways to raise blood pressure and open the airways.
+use: It is given in an emergency, by or on the advice of a health professional.
+side: Fast or pounding heartbeat; Tremor; Anxiety; Headache; Sweating
+alc: D
+preg: D In a life-threatening reaction, treatment should not be delayed.
+bf: S
+drive: C
+kid: C
+liv: S
+warn: Always call for emergency help after it is used for a severe allergic reaction.
+tip: Know your allergy triggers, and tell family and friends.
+ix: Beta blockers = Moderate | Can make it less effective.
+
+# hospital | Hospital injection
+how: It is used in hospital to correct a specific medical problem.
+use: It is given by a doctor or nurse, who will watch you closely.
+side: Pain at the injection site; Flushing; Nausea; Headache
+alc: D
+preg: D
+bf: D
+drive: D
+kid: C
+liv: C
+tip: Tell the doctor about allergies and all the medicines you take.
+
+# botulinum | Muscle-relaxing injection
+how: It blocks the nerve signals that make muscles contract, for several months.
+use: It is injected only by a trained doctor.
+side: Pain or bruising at the injection site; Headache; Drooping eyelid; Weakness nearby
+alc: C
+preg: D
+bf: D
+drive: C It can affect vision or cause weakness.
+kid: S
+liv: S
+warn: Get emergency help for trouble swallowing, speaking or breathing, even days or weeks later.
+tip: Do not rub the treated area for a day.
+ix: Aminoglycoside antibiotics, muscle relaxants = Moderate | Can add to weakness.
+
+# growthhormone | Growth hormone
+how: It replaces the natural hormone that controls growth and metabolism.
+use: Inject it under the skin as prescribed, changing the site each time.
+side: Pain at the injection site; Headache; Swelling; Joint or muscle pain; Raised blood sugar
+alc: C
+preg: D
+bf: D
+drive: S
+kid: D
+liv: D
+warn: It must not be used for body building or anti-ageing. Report a severe headache, changes in vision, or a limp in a child.
+tip: Keep it in the fridge. Do not shake it.
+ix: Diabetes medicines = Moderate | Blood sugar may rise.
+
+# desmopressin | Water-balance hormone
+how: It tells the kidneys to hold on to water, so less urine is made.
+use: Take it as prescribed. Limit fluids as your doctor advises.
+side: Headache; Nausea; Stomach pain; Low sodium
+alc: C
+preg: D
+bf: D
+drive: C
+kid: U
+liv: S
+warn: Too much water can cause dangerously low sodium. Get help for a severe headache, vomiting, confusion, or seizures.
+tip: Stop it during vomiting, diarrhoea or fever, until you speak to your doctor.
+ix: Ibuprofen, SSRIs, carbamazepine = Moderate | Raise the risk of low sodium.
+
+# eyeantibiotic | Antibiotic eye or ear drops
+how: It kills the bacteria that cause the infection.
+use: Wash your hands. Use the drops as prescribed, without touching the tip to the eye or ear.
+side: Mild burning or stinging; Itching; Redness; Bad taste
+alc: S
+preg: D
+bf: D
+drive: C Vision may be blurred for a few minutes.
+kid: S
+liv: S
+tip: Finish the course, and do not share drops or towels.
+tip: Do not wear contact lenses during an eye infection.
+tip: Throw the bottle away 4 weeks after opening.
+
+# eyesteroid | Anti-inflammatory eye drops
+how: It reduces swelling, redness and pain in the eye.
+use: Use it only as prescribed, for the time advised. Do not touch the tip to the eye.
+side: Burning or stinging; Blurred vision; Raised eye pressure
+alc: S
+preg: D
+bf: D
+drive: C Vision may be blurred for a few minutes.
+kid: S
+liv: S
+warn: Long use can cause glaucoma and cataract, and can make an eye infection worse. Do not use it without an eye doctor's advice.
+tip: Eye pressure should be checked if you use it for more than 10 days.
+tip: Remove contact lenses first.
+
+# eyecombo | Antibiotic and steroid eye drops
+how: The antibiotic treats the infection, while the steroid reduces swelling and redness.
+use: Use it only as prescribed, for the time advised. Do not touch the tip to the eye.
+side: Burning or stinging; Blurred vision; Itching
+alc: S
+preg: D
+bf: D
+drive: C Vision may be blurred for a few minutes.
+kid: S
+liv: S
+warn: Do not use it without an eye doctor's advice: a steroid can make some eye infections much worse.
+tip: Do not wear contact lenses during treatment.
+tip: Throw the bottle away 4 weeks after opening.
+
+# glaucoma | Glaucoma eye drops
+how: It lowers the pressure inside the eye, which protects the optic nerve.
+use: Use it at the same time each day. Press the inner corner of the eye for a minute afterwards.
+side: Redness; Itching; Burning; Dry eyes; Blurred vision
+alc: C
+preg: D
+bf: D
+drive: C Wait until your vision is clear.
+kid: C
+liv: S
+tip: Glaucoma has no early symptoms. Do not stop the drops.
+tip: Wait at least 5 minutes between different eye drops. Remove contact lenses first.
+
+# prostaglandineye | Prostaglandin eye drops
+how: It helps fluid to drain from the eye, which lowers eye pressure. It also makes eyelashes grow.
+use: Use it once a day, in the evening.
+side: Redness; Itching; Darker eyelids; Longer, thicker lashes; Dry eyes
+alc: S
+preg: D
+bf: D
+drive: C Wait until your vision is clear.
+kid: S
+liv: S
+warn: It can make the coloured part of the eye darker for good.
+tip: Remove contact lenses, and wait 15 minutes before you put them back.
+tip: Using it more than once a day makes it less effective.
+
+# dryeye | Dry eye treatment
+how: It moistens the eye, or helps the eye to make more tears.
+use: Use it as directed, without touching the tip to the eye.
+side: Mild burning; Blurred vision for a few minutes; Redness
+alc: S
+preg: D
+bf: D
+drive: C Wait until your vision is clear.
+kid: S
+liv: S
+tip: Blink often, and rest your eyes from screens.
+
+# eyeallergy | Allergy eye drops
+how: It blocks histamine in the eye, which relieves itching and redness.
+use: Use it as prescribed, without touching the tip to the eye.
+side: Burning or stinging; Redness; Headache
+alc: S
+preg: D
+bf: D
+drive: C Wait until your vision is clear.
+kid: S
+liv: S
+tip: Remove contact lenses first. Do not rub your eyes.
+
+# pupil | Pupil-widening eye drops
+how: It relaxes the muscle that makes the pupil small, so the doctor can examine the back of the eye.
+use: It is used by an eye doctor before an examination.
+side: Stinging; Blurred near vision; Sensitivity to light
+alc: S
+preg: D
+bf: D
+drive: U Do not drive until your vision is clear, which can take several hours.
+kid: S
+liv: S
+tip: Bring sunglasses to your appointment.
+
+# eyeantifungal | Antifungal eye drops
+how: It damages the cell wall of the fungus that infects the eye.
+use: Use it as often as your eye doctor prescribed. Shake the bottle well.
+side: Irritation; Redness; Blurred vision
+alc: S
+preg: D
+bf: D
+drive: C Wait until your vision is clear.
+kid: S
+liv: S
+warn: A fungal eye infection can threaten sight. Keep all appointments with your eye doctor.
+tip: Do not wear contact lenses.
+
+# device | Medical device
+how: Follow the manufacturer's instructions in the box.
+use: Read the instructions before use, and check that the pack is sealed and in date.
+tip: Use single-use items once only, and never share them.
+tip: Put used needles in a puncture-proof container.
+nosafety: 1
+
+# monitor | Health monitoring device
+how: It measures a health reading at home, so that you and your doctor can follow it over time.
+use: Read the instructions before use, and take readings the same way each time.
+tip: Keep a record of your readings to show your doctor.
+tip: Do not change your medicines based on one reading.
+nosafety: 1
+
+# herbal | Herbal or wellness product
+how: It contains plant or mineral ingredients used in traditional medicine. Scientific evidence of benefit is limited.
+use: Use it as directed on the pack.
+side: Stomach upset; Nausea; Allergic reaction
+alc: D
+preg: D
+bf: D
+drive: S
+kid: D
+liv: D
+tip: Tell your doctor about herbal products you use: some interact with medicines.
+tip: It does not replace treatment prescribed by your doctor.
+
+# lubricant | Lubricant
+how: It reduces friction and eases dryness.
+use: Apply as needed to the outside area, or as directed on the pack.
+side: Mild irritation
+alc: S
+preg: S
+bf: S
+drive: S
+kid: S
+liv: S
+tip: Check the pack to see if it is safe to use with condoms.
+
+# misc | Medicine
+how: Ask your doctor or pharmacist how this medicine works for your condition.
+use: Use it exactly as your doctor prescribed.
+side: Nausea; Headache; Dizziness; Stomach upset
+alc: D
+preg: D
+bf: D
+drive: D
+kid: D
+liv: D
+tip: Tell your doctor about all the medicines you take.

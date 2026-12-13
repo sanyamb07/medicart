@@ -3,7 +3,7 @@
 // set and each is a few lines.
 import { useState } from "react";
 import { Heart, Minus, Pill, Plus, Trash2 } from "lucide-react";
-import { formatPaise } from "../../lib/money";
+import { usdDiscountPercent, usdUnit } from "../../lib/usdPrice";
 import { useWishlist } from "../../lib/prefs";
 import { useToast } from "../Toast";
 
@@ -18,15 +18,16 @@ export function Price({
   discountPercent: number;
   size?: "sm" | "md" | "lg";
 }) {
+  discountPercent = usdDiscountPercent(pricePaise, mrpPaise);
   const main = size === "lg" ? "text-3xl" : size === "sm" ? "text-[15px]" : "text-lg";
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular">
-      <span className={`${main} font-bold text-ink-900 leading-none`}>{formatPaise(pricePaise)}</span>
+      <span className={`${main} font-bold text-ink-900 leading-none`}>{usdUnit(pricePaise)}</span>
       {discountPercent > 0 && (
         <>
           <span className={`${size === "lg" ? "text-base" : "text-xs"} text-ink-400 line-through`}>
             <span className="sr-only">MRP </span>
-            {formatPaise(mrpPaise)}
+            {usdUnit(mrpPaise)}
           </span>
           <span className={`badge badge-save ${size === "lg" ? "text-sm" : ""}`}>{discountPercent}% off</span>
         </>
@@ -74,6 +75,7 @@ export function QtyStepper({
   size = "md",
   label,
   removeAtOne = true,
+  step = 1,
 }: {
   qty: number;
   max: number;
@@ -82,10 +84,12 @@ export function QtyStepper({
   size?: "sm" | "md";
   label: string;
   removeAtOne?: boolean;
+  /** Pills per click for bulk packs (10 for tablets/capsules). */
+  step?: number;
 }) {
   const h = size === "sm" ? "h-9" : "h-11";
   const w = size === "sm" ? "w-9" : "w-11";
-  const showTrash = removeAtOne && qty === 1;
+  const showTrash = removeAtOne && qty <= step;
   return (
     <div
       className={`inline-flex ${h} items-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200 ${busy ? "opacity-70" : ""}`}
@@ -94,8 +98,8 @@ export function QtyStepper({
     >
       <button
         type="button"
-        onClick={() => onChange(qty - 1)}
-        disabled={busy || (!removeAtOne && qty <= 1)}
+        onClick={() => onChange(showTrash ? 0 : qty - step)}
+        disabled={busy || (!removeAtOne && qty <= step)}
         aria-label={showTrash ? `Remove ${label}` : `Decrease quantity of ${label}`}
         className={`${h} ${w} inline-flex items-center justify-center rounded-l-xl hover:bg-brand-100 disabled:text-brand-300`}
       >
@@ -106,8 +110,8 @@ export function QtyStepper({
       </span>
       <button
         type="button"
-        onClick={() => onChange(qty + 1)}
-        disabled={busy || qty >= max}
+        onClick={() => onChange(qty + step)}
+        disabled={busy || qty + step > max}
         aria-label={`Increase quantity of ${label}`}
         className={`${h} ${w} inline-flex items-center justify-center rounded-r-xl hover:bg-brand-100 disabled:text-brand-300`}
       >

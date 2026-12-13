@@ -91,6 +91,9 @@ type Info struct {
 	Unmatched            []string   `json:"unmatchedIngredients"`
 	LastVerifiedAt       *time.Time `json:"lastVerifiedAt"`
 	LastError            *string    `json:"lastError,omitempty"`
+	// Guide is general information composed from our own ingredient guides;
+	// null when no ingredient has one, or when the text is on hold.
+	Guide *Guide `json:"guide,omitempty"`
 }
 
 const infoColumns = `
@@ -161,6 +164,18 @@ func (h *Handlers) publicInfo(c *gin.Context) {
 	if err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	var held bool
+	if err := h.svc.pool.QueryRow(c.Request.Context(), `SELECT hold_generated_text FROM product_enrichment WHERE product_id = $1`, i.ProductID).Scan(&held); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if !held && i.GenericName != nil {
+		form := ""
+		if i.DosageForm != nil {
+			form = *i.DosageForm
+		}
+		i.Guide = BuildGuide(i.Name, *i.GenericName, form, i.RegulatoryGroup != nil && *i.RegulatoryGroup == "veterinary")
 	}
 	// Review internals are for staff only.
 	i.LastError, i.RegulatoryGroup, i.ManufacturerEvidence, i.ImageResearchNote, i.CatalogueCleanup = nil, nil, nil, nil, nil

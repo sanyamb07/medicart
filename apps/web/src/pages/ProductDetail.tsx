@@ -22,18 +22,21 @@ import {
   Truck,
 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { formatPaise } from "../lib/money";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY } from "../lib/features";
+import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
+import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, canOrder } from "../lib/features";
 import type { MedicineInfo, Product } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
 import { compositionKey, marketerShort } from "../lib/catalog";
+import { illustrationTint } from "../lib/tint";
 import { titleCase } from "../lib/categories";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import { Price, ProductImage, QtyStepper, WishlistButton } from "../components/product/bits";
 import PinSelector from "../components/PinSelector";
+import { guideSections } from "../components/product/MedicineGuide";
 
 const FORM_IMAGES = new Set([
   "capsule", "cream", "device", "drops", "gel", "inhaler", "injection", "lotion", "ointment", "powder", "sachet", "solution", "spray", "suspension", "syrup", "tablet",
@@ -81,8 +84,8 @@ export default function ProductDetail() {
         ? `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. Product information.${
             product.requiresPrescription ? " Prescription-only medicine." : ""
           }`
-        : `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${formatPaise(product.pricePaise)}${
-          product.discountPercent > 0 ? ` (${product.discountPercent}% off MRP)` : ""
+        : `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${usdUnit(product.pricePaise)}${
+          usdDiscountPercent(product.pricePaise, product.mrpPaise) > 0 ? ` (${usdDiscountPercent(product.pricePaise, product.mrpPaise)}% off MRP)` : ""
         }.${product.requiresPrescription ? " Prescription required." : ""}`
       : undefined,
     path: `/products/${slug}`,
@@ -178,11 +181,15 @@ export default function ProductDetail() {
         <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
           {/* Gallery */}
           <div className="min-w-0 lg:sticky lg:top-36 lg:self-start">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border border-ink-200/80 bg-gradient-to-b from-white to-ink-50 sm:aspect-[4/3]">
+            <div
+              className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 shadow-card lg:aspect-square ${
+                isIllustration ? illustrationTint(product.genericName ?? product.name) : "bg-white"
+              }`}
+            >
               <ProductImage
                 src={images[imageIdx]?.src ?? null}
                 alt={isIllustration ? `Illustration of a ${form || "medicine"} pack` : name}
-                pad={isIllustration ? "p-8 sm:p-14" : "p-4 sm:p-8"}
+                pad={isIllustration ? "p-10 sm:p-16" : "p-4 sm:p-6"}
                 eager
               />
               <WishlistButton slug={product.slug} name={name} className="absolute right-4 top-4 h-11 w-11" />
@@ -256,15 +263,16 @@ export default function ProductDetail() {
                 ))}
             </dl>
 
-            {CATALOGUE_ONLY ? (
+            {!canOrder(product) ? (
               <EnquiryBox product={product} />
             ) : (
             <div className="mt-6 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
               <Price pricePaise={product.pricePaise} mrpPaise={product.mrpPaise} discountPercent={product.discountPercent} size="lg" />
+              {isBulk(product.dosageForm) && <p className="mt-1 text-sm font-medium text-ink-600">per {unitWord(product.dosageForm, 1)}</p>}
               <p className="mt-2 text-sm text-ink-500">
-                {product.discountPercent > 0 ? (
+                {usdDiscountPercent(product.pricePaise, product.mrpPaise) > 0 ? (
                   <>
-                    MRP {formatPaise(product.mrpPaise)} · <span className="font-semibold text-save-700">You save {formatPaise(product.mrpPaise - product.pricePaise)}</span> ·{" "}
+                    MRP {usdUnit(product.mrpPaise)} · <span className="font-semibold text-save-700">You save {formatUsd(pillUsdCents(product.mrpPaise) - pillUsdCents(product.pricePaise))}</span> ·{" "}
                   </>
                 ) : null}
                 Inclusive of all taxes
@@ -292,20 +300,24 @@ export default function ProductDetail() {
 
               <ul className="mt-5 grid grid-cols-3 gap-2 border-t border-ink-100 pt-4 text-center text-xs text-ink-600">
                 <li className="flex flex-col items-center gap-1.5">
-                  <ClipboardCheck size={18} className="text-brand-600" /> Pharmacist reviewed
+                  <ClipboardCheck size={18} className="text-brand-600" /> {LIMITED_ORDERING ? "Confirmed on WhatsApp" : "Pharmacist reviewed"}
                 </li>
                 <li className="flex flex-col items-center gap-1.5">
                   <BadgeIndianRupee size={18} className="text-brand-600" /> Price vs MRP shown
                 </li>
                 <li className="flex flex-col items-center gap-1.5">
-                  <Lock size={18} className="text-brand-600" /> Secure checkout
+                  <Lock size={18} className="text-brand-600" /> {LIMITED_ORDERING ? "Pay after confirmation" : "Secure checkout"}
                 </li>
               </ul>
             </div>
             )}
 
             {product.isDemoData && (
-              <p className="mt-3 text-xs text-ink-500">This is a demonstration product listing with sample data.</p>
+              <p className="mt-3 text-xs text-ink-500">{LIMITED_ORDERING
+                  ? canOrder(product)
+                    ? "We confirm price and stock with you on WhatsApp before you pay."
+                    : "Sample listing: details have not been verified with the manufacturer."
+                  : "This is a demonstration product listing with sample data."}</p>
             )}
           </div>
         </div>
@@ -319,7 +331,7 @@ export default function ProductDetail() {
         <RecentlyViewed exclude={product.slug} />
       </div>
 
-      {CATALOGUE_ONLY ? <MobileEnquiryBar product={product} /> : <MobileBuyBar product={product} qty={qty} name={name} />}
+      {!canOrder(product) ? <MobileEnquiryBar product={product} /> : <MobileBuyBar product={product} qty={qty} name={name} />}
     </div>
   );
 }
@@ -338,13 +350,13 @@ function Availability({ product }: { product: Product }) {
   return (
     <div className="mt-5 space-y-2 text-sm">
       <p className="flex items-center gap-2 font-semibold text-save-700">
-        <Check size={16} /> In stock
+        <Check size={16} /> {LIMITED_ORDERING ? "Available to order. We confirm stock on WhatsApp" : "In stock"}
       </p>
       <PinSelector compact />
       {eta && area && (
         <p className="flex items-center gap-2 pl-0.5 text-ink-600">
           <Truck size={15} className="text-brand-600" />
-          {area.deliveryFeePaise === 0 ? "Free delivery" : `${formatPaise(area.deliveryFeePaise)} delivery fee`}
+          {area.deliveryFeePaise === 0 ? "Free delivery" : `${usdFlat(area.deliveryFeePaise)} delivery fee`}
           {area.codAvailable && " · Cash on delivery available"}
         </p>
       )}
@@ -357,22 +369,72 @@ function BuyActions({ product, qty, setQty, name }: { product: Product; qty: num
   const add = useAddToCart();
   const { qtyOf } = useCart();
   const inCart = qtyOf(product.id);
-  const max = Math.max(1, Math.min(product.maxQtyPerOrder, product.availableQty));
+  const [packSize, setPackSize] = useState<number>(PACK_SIZES[0]);
+  const bulk = isBulk(product.dosageForm);
+  const maxUnits = Math.min(product.maxQtyPerOrder, product.availableQty);
+  // Bulk: qty counts packs of the chosen size; otherwise it counts units.
+  const max = bulk ? Math.max(1, Math.floor(maxUnits / packSize)) : Math.max(1, maxUnits);
+  const units = bulk ? qty * packSize : qty;
+  const fits = units <= maxUnits;
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-3">
+      {bulk && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-ink-900">Choose pack</legend>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {PACK_SIZES.map((size) => {
+              const available = size <= maxUnits;
+              const selected = size === packSize;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={!available}
+                  onClick={() => {
+                    setPackSize(size);
+                    setQty(1);
+                  }}
+                  className={`relative rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                    selected ? "border-brand-600 bg-brand-50" : "border-ink-200 bg-white hover:border-brand-300"
+                  } disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {selected && <Check size={16} strokeWidth={3} className="absolute right-2.5 top-2.5 text-brand-700" aria-hidden />}
+                  <span className="block text-sm font-semibold text-ink-900">{packName(size, product.dosageForm)}</span>
+                  <span className="block text-sm font-bold text-ink-900 tabular">{usdLine(product.pricePaise, size)}</span>
+                  <span className="block text-xs text-ink-500 tabular">
+                    {available ? `${usdUnit(product.pricePaise)} per ${unitWord(product.dosageForm, 1)}` : "Not enough stock"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-sm font-semibold text-ink-900">Number of packs</p>
+        </fieldset>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         <QtyStepper qty={qty} max={max} onChange={setQty} label={name} removeAtOne={false} />
         <button
-          onClick={() => add.mutate({ productId: product.id, qty, pricePaise: product.pricePaise, name })}
-          disabled={!product.inStock || add.isPending}
+          onClick={() => add.mutate({ productId: product.id, qty: units, pricePaise: product.pricePaise, name })}
+          disabled={!product.inStock || add.isPending || !fits}
           className="btn btn-primary btn-lg flex-1 min-w-[12rem]"
         >
           <ShoppingCart size={18} />
-          {!product.inStock ? "Out of stock" : add.isPending ? "Adding…" : inCart > 0 ? "Add more to cart" : "Add to cart"}
+          {!product.inStock
+            ? "Out of stock"
+            : add.isPending
+              ? "Adding…"
+              : bulk
+                ? `Add ${units} ${unitWord(product.dosageForm, units)} · ${usdLine(product.pricePaise, units)}`
+                : inCart > 0
+                  ? "Add more to cart"
+                  : "Add to cart"}
         </button>
       </div>
       <p className="mt-2.5 text-xs text-ink-500">
-        Up to {product.maxQtyPerOrder} per order
+        {bulk
+          ? `Sold in strips of 10, boxes of 100 and bulk packs of 500 · up to ${maxUnits.toLocaleString("en-US")} ${unitWord(product.dosageForm, maxUnits)} per order`
+          : `Up to ${product.maxQtyPerOrder} per order`}
         {inCart > 0 && (
           <>
             {" · "}
@@ -395,11 +457,11 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold leading-none text-ink-900 tabular">{formatPaise(product.pricePaise)}</p>
-          {product.discountPercent > 0 && (
+          <p className="text-lg font-bold leading-none text-ink-900 tabular">{usdUnit(product.pricePaise)}</p>
+          {usdDiscountPercent(product.pricePaise, product.mrpPaise) > 0 && (
             <p className="mt-1 text-xs text-ink-500">
-              <span className="line-through">{formatPaise(product.mrpPaise)}</span>{" "}
-              <span className="font-semibold text-save-700">{product.discountPercent}% off</span>
+              <span className="line-through">{usdUnit(product.mrpPaise)}</span>{" "}
+              <span className="font-semibold text-save-700">{usdDiscountPercent(product.pricePaise, product.mrpPaise)}% off</span>
             </p>
           )}
         </div>
@@ -408,6 +470,7 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
             <QtyStepper
               qty={inCart}
               max={Math.min(product.maxQtyPerOrder, product.availableQty)}
+              step={packStep(product.dosageForm)}
               onChange={(q) => setCartQty.mutate({ productId: product.id, qty: q })}
               busy={setCartQty.isPending}
               label={name}
@@ -418,7 +481,7 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
           </>
         ) : (
           <button
-            onClick={() => add.mutate({ productId: product.id, qty, pricePaise: product.pricePaise, name })}
+            onClick={() => add.mutate({ productId: product.id, qty: qty * packStep(product.dosageForm), pricePaise: product.pricePaise, name })}
             disabled={!product.inStock || add.isPending}
             className="btn btn-primary flex-1 max-w-[12rem]"
           >
@@ -523,9 +586,22 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
   const usesText = info?.uses ?? product.keyUses;
   const shortList = usesText && usesText.length < 160 && !usesText.includes("\n") ? usesText.split(/[,;]\s*/).filter(Boolean) : null;
 
+  const guide = info?.guide;
+  // Quoted label text. With a guide it moves below as one collapsed section,
+  // except a boxed warning, which always stays in view.
+  const label = [
+    { title: "Uses", text: usesText },
+    { title: "How it works", text: info?.mechanismOfAction },
+    { title: "Precautions", text: info?.precautions },
+    { title: "Side effects", text: info?.sideEffects },
+    { title: "Who should not use it", text: info?.contraindications },
+  ].filter((l): l is { title: string; text: string } => !!l.text);
+
   type Section = { id: string; title: string; body: React.ReactNode; note?: string; tone?: "warn" };
   const sections = [
-    overview && {
+    ...(guide ? guideSections(product.name, guide) : []),
+    // A description written by hand for this product is never dropped.
+    overview && (!guide || !generated) && {
       id: "overview",
       title: "Overview",
       body: (
@@ -539,8 +615,8 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
         </div>
       ),
     },
-    info?.warnings && { id: "important", title: "Important warning", body: <Expandable text={info.warnings} />, tone: "warn" as const },
-    usesText && {
+    info?.warnings && { id: "important", title: guide ? "Warning on the official label" : "Important warning", body: <Expandable text={info.warnings} />, tone: "warn" as const },
+    !guide && usesText && {
       id: "uses",
       title: "Uses",
       body: shortList ? (
@@ -555,10 +631,29 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
         <Expandable text={usesText} />
       ),
     },
-    info?.mechanismOfAction && { id: "how", title: "How it works", body: <Expandable text={info.mechanismOfAction} /> },
-    info?.precautions && { id: "precautions", title: "Precautions", body: <Expandable text={info.precautions} /> },
-    info?.sideEffects && { id: "side-effects", title: "Side effects", body: <Expandable text={info.sideEffects} /> },
-    info?.contraindications && { id: "contraindications", title: "Who should not use it", body: <Expandable text={info.contraindications} /> },
+    !guide && info?.mechanismOfAction && { id: "how", title: "How it works", body: <Expandable text={info.mechanismOfAction} /> },
+    !guide && info?.precautions && { id: "precautions", title: "Precautions", body: <Expandable text={info.precautions} /> },
+    !guide && info?.sideEffects && { id: "side-effects", title: "Side effects", body: <Expandable text={info.sideEffects} /> },
+    !guide && info?.contraindications && { id: "contraindications", title: "Who should not use it", body: <Expandable text={info.contraindications} /> },
+    guide && info?.infoSource && label.length > 0 && {
+      id: "label",
+      title: "Official label information",
+      body: (
+        <details>
+          <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">Read the detailed label text</summary>
+          <div className="mt-4 space-y-5">
+            {label.map((l) => (
+              <div key={l.title}>
+                <h3 className="font-sans font-semibold text-ink-900">{l.title}</h3>
+                <div className="mt-1">
+                  <Expandable text={l.text} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      ),
+    },
     ((product.ingredients && product.ingredients.length > 0) || product.genericName) && {
       id: "composition",
       title: "Composition",
@@ -654,14 +749,26 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
 }
 
 function SourceNote({ info }: { info?: MedicineInfo }) {
+  const guideNote = info?.guide && (
+    <p>
+      The guide above is general information that we wrote about the ingredients, not about this brand. It does not list every side effect or
+      interaction, and our pharmacist has not yet reviewed it. Always follow your doctor's advice and the leaflet in the pack.
+    </p>
+  );
   if (!info?.infoSource && !(info?.unmatchedIngredients?.length)) {
-    return <p className="mt-3 text-xs text-ink-500">General guidance only. It is not a substitute for advice from your doctor or pharmacist.</p>;
+    return (
+      <div className="mt-3 space-y-1.5 text-xs leading-relaxed text-ink-500">
+        {guideNote}
+        <p>General guidance only. It is not a substitute for advice from your doctor or pharmacist.</p>
+      </div>
+    );
   }
   return (
     <div className="mt-3 space-y-1.5 text-xs leading-relaxed text-ink-500">
+      {guideNote}
       {info.infoSource && (
         <p>
-          Medicine information is quoted from the {info.infoSource.replace(/\s*\(openFDA\)/, "")} for the active ingredient and describes the
+          {info.guide ? "The official label information" : "Medicine information"} is quoted from the {info.infoSource.replace(/\s*\(openFDA\)/, "")} for the active ingredient and describes the
           ingredient in general, not this brand specifically.{" "}
           {info.infoSourceUrl && (
             <a href={info.infoSourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-brand-700 hover:underline">
@@ -757,7 +864,7 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
       </span>
       {!CATALOGUE_ONLY && (
       <span className="shrink-0 text-right">
-        <span className="block font-bold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>
+        <span className="block font-bold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>
         {!current && diff > 0 && <span className="block text-xs font-semibold text-save-700">{diff}% lower price</span>}
         {!current && diff < 0 && <span className="block text-xs text-ink-500">{Math.abs(diff)}% higher</span>}
         {!current && !comparable && <span className="block text-xs text-ink-500">Different strength</span>}

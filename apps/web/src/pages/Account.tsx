@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, FileText, FileUp, Heart, LogOut, Package, PackageSearch, RotateCcw, User } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatPaise } from "../lib/money";
+import { formatUsd } from "../lib/usdPrice";
 import { STATUS_LABELS, type CartSummary, type Order, type OrderListItem } from "../types";
 import { useAuth, useLogout } from "../hooks/useAuth";
 import { useWishlist } from "../lib/prefs";
@@ -223,7 +224,7 @@ function OrderRow({ order: o }: { order: OrderListItem }) {
             {o.itemCount === 1 ? "" : "s"} · <span className="font-mono text-xs">{o.reference}</span>
           </p>
         </div>
-        <p className="text-lg font-bold text-ink-900 tabular">{formatPaise(o.totalPaise)}</p>
+        <p className="text-lg font-bold text-ink-900 tabular">{o.totalUsdCents != null ? formatUsd(o.totalUsdCents) : formatPaise(o.totalPaise)}</p>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={reorder} disabled={busy} className="btn btn-sm btn-soft">

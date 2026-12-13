@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Search, TrendingUp, X } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
-import { formatPaise } from "../lib/money";
+import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { CATALOGUE_ONLY } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
@@ -215,7 +215,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           autoComplete="off"
           spellCheck={false}
           placeholder={hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
-          className={`h-full w-full min-w-0 bg-transparent outline-none placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
+          className={`h-full w-full min-w-0 bg-transparent outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
             hero ? "pl-14 pr-32 text-base sm:text-lg" : "pl-10 pr-10 text-[15px]"
           }`}
           role="combobox"
@@ -386,11 +386,11 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
             </span>
           </span>
           <span className="shrink-0 text-right">
-            {!CATALOGUE_ONLY && <span className="block text-sm font-semibold text-ink-900 tabular">{formatPaise(p.pricePaise)}</span>}
+            {!CATALOGUE_ONLY && <span className="block text-sm font-semibold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>}
             {p.requiresPrescription ? (
               <span className="block text-xs font-medium text-rx-700">Rx required</span>
-            ) : p.discountPercent > 0 ? (
-              <span className="block text-xs font-medium text-save-700">{p.discountPercent}% off</span>
+            ) : usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 ? (
+              <span className="block text-xs font-medium text-save-700">{usdDiscountPercent(p.pricePaise, p.mrpPaise)}% off</span>
             ) : null}
           </span>
         </>

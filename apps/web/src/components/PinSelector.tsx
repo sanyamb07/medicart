@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, Loader2, MapPin, XCircle } from "lucide-react";
 import { useDeliveryEstimate, useServiceability } from "../hooks/useDelivery";
-import { formatPaise } from "../lib/money";
+import { usdFlat } from "../lib/usdPrice";
 
 // Delivery-location selector. Uses the real serviceability endpoint so the
 // ETA, fee and COD shown here are the same numbers checkout will use.
@@ -108,7 +108,7 @@ export default function PinSelector({ compact = false }: { compact?: boolean }) 
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-save-600" />
                 <span>
                   Delivers to <strong>{preview.data.city}</strong> in {preview.data.etaMinDays}–{preview.data.etaMaxDays} days ·{" "}
-                  {preview.data.deliveryFeePaise === 0 ? "free delivery" : `${formatPaise(preview.data.deliveryFeePaise)} delivery`}
+                  {preview.data.deliveryFeePaise === 0 ? "free delivery" : `${usdFlat(preview.data.deliveryFeePaise)} delivery`}
                   {preview.data.codAvailable && " · Cash on delivery available"}
                 </span>
               </p>

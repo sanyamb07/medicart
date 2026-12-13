@@ -5,10 +5,12 @@ import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCircle2, CreditCard, MapPin, PackageCheck, Search, XCircle } from "lucide-react";
 import { openRazorpayCheckout, type RazorpayCheckoutParams } from "../lib/razorpay";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { formatPaise } from "../lib/money";
+import { formatUsd, usdLine, usdOrderTotal } from "../lib/usdPrice";
 import { STATUS_LABELS, type Order } from "../types";
 import { useAuth } from "../hooks/useAuth";
 import { titleCase } from "../lib/categories";
+import { LIMITED_ORDERING } from "../lib/features";
+import { BRAND_NAME } from "../lib/brand";
 
 // Lifecycle order of statuses (mirrors services/api/internal/orders/state.go).
 const ORDER = [
@@ -31,7 +33,7 @@ const MILESTONES = [
   { label: "Order placed", hint: "We've received your order", reachedAt: "CREATED" },
   { label: "Confirmed on WhatsApp", hint: "Confirm your order in the WhatsApp chat we opened", reachedAt: "AWAITING_PRESCRIPTION_REVIEW" },
   { label: "Prescription reviewed", hint: "A pharmacist is checking your prescription", reachedAt: "AWAITING_PAYMENT", rxOnly: true },
-  { label: "Payment received", hint: "Complete payment to continue", reachedAt: "PAID" },
+  { label: "Payment received", hint: LIMITED_ORDERING ? "We will agree payment with you on WhatsApp" : "Complete payment to continue", reachedAt: "PAID" },
   { label: "Packed", hint: "Your order is being prepared", reachedAt: "READY_FOR_DISPATCH" },
   { label: "Shipped", hint: "On its way", reachedAt: "SHIPPED" },
   { label: "Delivered", hint: "", reachedAt: "DELIVERED" },
@@ -60,7 +62,7 @@ export default function OrderTracking() {
   const justPaid = params.get("justPaid");
 
   useEffect(() => {
-    document.title = "Track your order | MediCart";
+    document.title = `Track your order | ${BRAND_NAME}`;
   }, []);
   useEffect(() => {
     if (user?.mobile) setMobile((m) => m || user.mobile!.replace(/\D/g, "").slice(-10));
@@ -183,7 +185,7 @@ export default function OrderTracking() {
             </div>
             <div className="text-right">
               <p className="text-xs text-ink-500">Total</p>
-              <p className="text-xl font-bold text-ink-900 tabular">{formatPaise(order.totalPaise)}</p>
+              <p className="text-xl font-bold text-ink-900 tabular">{formatUsd(usdOrderTotal(order))}</p>
             </div>
           </div>
 
@@ -200,7 +202,12 @@ export default function OrderTracking() {
               <Timeline order={order} />
             )}
 
-            {canPayNow && (
+            {canPayNow && LIMITED_ORDERING && (
+              <p className="flex items-center gap-2 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
+                <CreditCard size={17} className="shrink-0" /> Your order is confirmed. We will agree payment with you on WhatsApp.
+              </p>
+            )}
+            {canPayNow && !LIMITED_ORDERING && (
               <div className="rounded-xl bg-brand-50 p-4 ring-1 ring-inset ring-brand-100">
                 <p className="flex items-center gap-2 font-semibold text-brand-800">
                   <CreditCard size={17} /> Your order is confirmed. Complete payment to proceed.
@@ -233,7 +240,7 @@ export default function OrderTracking() {
                     <span>
                       {titleCase(it.productName)} <span className="text-ink-400">× {it.qty}</span>
                     </span>
-                    <span className="font-medium text-ink-900 tabular">{formatPaise(it.lineTotalPaise)}</span>
+                    <span className="font-medium text-ink-900 tabular">{usdLine(it.unitPricePaise, it.qty)}</span>
                   </li>
                 ))}
               </ul>

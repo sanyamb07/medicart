@@ -4,17 +4,20 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, FileUp, Lock, MapPin, MessageCircle, Truck, User } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { formatPaise } from "../lib/money";
+import { flatUsdCents, formatUsd, usdFlat, usdItemTotals, usdLine } from "../lib/usdPrice";
 import type { Order, Prescription } from "../types";
 import { PRESCRIPTION_STATUS_LABELS } from "../types";
 import { useAuth } from "../hooks/useAuth";
-import { cartTotals, useCart, useSetCartQty } from "../hooks/useCart";
+import { useCart, useSetCartQty } from "../hooks/useCart";
 import { useServiceability } from "../hooks/useDelivery";
 import { useDeliveryPin, useSavedForLater } from "../lib/prefs";
 import { titleCase } from "../lib/categories";
 import { track } from "../lib/analytics";
 import { getStoredReferralCode } from "../lib/affiliateRef";
 import { ProductImage } from "../components/product/bits";
+import { LIMITED_ORDERING } from "../lib/features";
+import { BRAND_NAME } from "../lib/brand";
+import { deliveryFeeFor } from "../lib/deliveryFee";
 
 // One page, three clearly numbered sections — no wizard to click through.
 // The request body and endpoint are unchanged from the original checkout:
@@ -41,7 +44,7 @@ export default function Checkout() {
   const errorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    document.title = "Checkout | MediCart";
+    document.title = `Checkout | ${BRAND_NAME}`;
     track("checkout_started");
   }, []);
 
@@ -120,15 +123,16 @@ export default function Checkout() {
     );
   }
 
-  const { mrp, discount } = cartTotals(cart);
+  // Shown in US dollars (lib/usdPrice); the order itself is recorded in rupees.
+  const { mrp, discount, subtotal } = usdItemTotals(cart.lines);
   const pinComplete = form.pinCode.length === 6;
   const notServiceable = pinComplete && !checkingPin && (area === null || area?.isServiceable === false);
-  const deliveryFee = area?.isServiceable ? area.deliveryFeePaise : 0;
-  const total = cart.subtotalPaise + deliveryFee;
+  const deliveryFee = area?.isServiceable ? deliveryFeeFor(area, cart.subtotalPaise) : 0;
+  const total = subtotal + flatUsdCents(deliveryFee);
   const prescriptions = rxRes?.data ?? [];
   const usableRx = prescriptions.filter((p) => p.status === "APPROVED" || p.status === "PENDING_REVIEW");
   const placeDisabled = checkout.isPending || notServiceable || cart.hasIssues;
-  const placeLabel = checkout.isPending ? "Placing order…" : `Place order · ${formatPaise(total)}`;
+  const placeLabel = checkout.isPending ? "Placing order…" : `Place order · ${formatUsd(total)}`;
 
   return (
     <div className="pb-28 md:pb-0">
@@ -169,7 +173,7 @@ export default function Checkout() {
             </div>
             {/* 1. Contact & address */}
             <Section n={1} icon={MapPin} title="Delivery address">
-              {!user && (
+              {!user && !LIMITED_ORDERING && (
                 <p className="mb-4 flex flex-wrap items-center gap-1.5 rounded-xl bg-ink-50 px-3.5 py-2.5 text-sm text-ink-600">
                   <User size={15} />
                   <Link to="/login" state={{ from: "/checkout" }} className="font-semibold text-brand-700 hover:underline">
@@ -263,7 +267,7 @@ export default function Checkout() {
                   </p>
                 </div>
                 <p className="font-semibold text-ink-900 tabular">
-                  {area?.isServiceable ? (area.deliveryFeePaise === 0 ? "Free" : formatPaise(area.deliveryFeePaise)) : "—"}
+                  {area?.isServiceable ? (deliveryFee === 0 ? "Free" : usdFlat(deliveryFee)) : "—"}
                 </p>
               </div>
             </Section>
@@ -321,12 +325,20 @@ export default function Checkout() {
                 <li className="flex gap-3">
                   <Lock size={18} className="shrink-0 text-brand-600" />
                   <span>
-                    <strong className="text-ink-900">Pay securely.</strong> You'll get a secure link to pay by UPI, card or net banking
-                    {area?.codAvailable ? ". Cash on delivery is also available for your PIN code." : "."}
+                    {LIMITED_ORDERING ? (
+                      <>
+                        <strong className="text-ink-900">Pay after we confirm.</strong> We check stock, then agree payment with you on WhatsApp.
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-ink-900">Pay securely.</strong> You'll get a secure link to pay by UPI, card or net banking
+                        {area?.codAvailable ? ". Cash on delivery is also available for your PIN code." : "."}
+                      </>
+                    )}
                   </span>
                 </li>
               </ol>
-              <p className="mt-4 text-xs text-ink-500">Nothing is charged when you place the order. This demo runs payments in test mode.</p>
+              <p className="mt-4 text-xs text-ink-500">Nothing is charged when you place the order.{LIMITED_ORDERING ? " We never ask for card details, PINs or one-time codes on WhatsApp." : " This demo runs payments in test mode."}</p>
             </Section>
 
 
@@ -351,24 +363,24 @@ export default function Checkout() {
                       <span className="block truncate text-sm font-medium text-ink-900">{titleCase(l.productName)}</span>
                       <span className="block text-xs text-ink-500">Qty {l.qty}{l.requiresPrescription ? " · Rx" : ""}</span>
                     </span>
-                    <span className="text-sm font-semibold text-ink-900 tabular">{formatPaise(l.lineTotalPaise)}</span>
+                    <span className="text-sm font-semibold text-ink-900 tabular">{usdLine(l.unitPricePaise, l.qty)}</span>
                   </li>
                 ))}
               </ul>
               <dl className="mt-5 space-y-2.5 border-t border-ink-100 pt-4 text-[15px]">
-                <SummaryRow label="Item total (MRP)" value={formatPaise(mrp)} />
-                {discount > 0 && <SummaryRow label="Discount on MRP" value={`−${formatPaise(discount)}`} valueClass="text-save-700" />}
+                <SummaryRow label="Item total (MRP)" value={formatUsd(mrp)} />
+                {discount > 0 && <SummaryRow label="Discount on MRP" value={`−${formatUsd(discount)}`} valueClass="text-save-700" />}
                 <SummaryRow
                   label="Delivery fee"
-                  value={area?.isServiceable ? (deliveryFee === 0 ? "Free" : formatPaise(deliveryFee)) : "Enter PIN"}
+                  value={area?.isServiceable ? (deliveryFee === 0 ? "Free" : usdFlat(deliveryFee)) : "Enter PIN"}
                   valueClass={!area?.isServiceable ? "text-ink-500 text-sm" : deliveryFee === 0 ? "text-save-700" : ""}
                 />
                 <div className="flex items-baseline justify-between border-t border-dashed border-ink-200 pt-3">
                   <dt className="font-semibold text-ink-900">To pay</dt>
-                  <dd className="text-xl font-bold text-ink-900 tabular">{formatPaise(total)}</dd>
+                  <dd className="text-xl font-bold text-ink-900 tabular">{formatUsd(total)}</dd>
                 </div>
               </dl>
-              {discount > 0 && <p className="mt-3 rounded-xl bg-save-50 px-3 py-2 text-sm font-semibold text-save-700">You save {formatPaise(discount)}</p>}
+              {discount > 0 && <p className="mt-3 rounded-xl bg-save-50 px-3 py-2 text-sm font-semibold text-save-700">You save {formatUsd(discount)}</p>}
               <button type="submit" disabled={placeDisabled} className="btn btn-primary btn-lg mt-5 hidden w-full md:inline-flex">
                 {placeLabel}
               </button>

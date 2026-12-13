@@ -1,6 +1,7 @@
 package cart
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -67,7 +68,7 @@ func (h *Handlers) get(c *gin.Context) {
 
 type addItemReq struct {
 	ProductID string `json:"productId" binding:"required,uuid"`
-	Qty       int    `json:"qty" binding:"required,gte=1,lte=100"`
+	Qty       int    `json:"qty" binding:"required,gte=1,lte=10000"`
 }
 
 func (h *Handlers) addItem(c *gin.Context) {
@@ -81,6 +82,10 @@ func (h *Handlers) addItem(c *gin.Context) {
 		return
 	}
 	if err := h.svc.AddItem(c.Request.Context(), id, req.ProductID, req.Qty); err != nil {
+		if errors.Is(err, ErrNotOrderable) {
+			httpx.Fail(c, httpx.ErrNotOrderable)
+			return
+		}
 		httpx.Fail(c, httpx.ErrBadRequest.WithInternal(err))
 		return
 	}
@@ -93,7 +98,7 @@ func (h *Handlers) addItem(c *gin.Context) {
 }
 
 type setQtyReq struct {
-	Qty int `json:"qty" binding:"gte=0,lte=100"`
+	Qty int `json:"qty" binding:"gte=0,lte=10000"`
 }
 
 func (h *Handlers) setQty(c *gin.Context) {
@@ -107,6 +112,10 @@ func (h *Handlers) setQty(c *gin.Context) {
 		return
 	}
 	if err := h.svc.SetQty(c.Request.Context(), id, c.Param("productId"), req.Qty); err != nil {
+		if errors.Is(err, ErrNotOrderable) {
+			httpx.Fail(c, httpx.ErrNotOrderable)
+			return
+		}
 		if err == ErrLineNotFound {
 			httpx.Fail(c, httpx.ErrNotFound.WithMessage("That item is not in your cart."))
 			return

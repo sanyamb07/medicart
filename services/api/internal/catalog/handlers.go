@@ -24,13 +24,14 @@ func (h *Handlers) Register(r gin.IRouter) {
 
 func (h *Handlers) listProducts(c *gin.Context) {
 	f := ListFilter{
-		Query:        c.Query("q"),
-		CategorySlug: c.Query("category"),
-		BrandSlug:    c.Query("brand"),
-		WithPhoto:    c.Query("photo") == "1",
-		Sort:         c.Query("sort"),
-		Page:         httpx.QueryInt(c, "page", 1, 1, 10000),
-		PageSize:     httpx.QueryInt(c, "pageSize", 20, 1, 100),
+		Query:         c.Query("q"),
+		CategorySlug:  c.Query("category"),
+		BrandSlug:     c.Query("brand"),
+		WithPhoto:     c.Query("photo") == "1",
+		OrderableOnly: c.Query("orderable") == "true",
+		Sort:          c.Query("sort"),
+		Page:          httpx.QueryInt(c, "page", 1, 1, 10000),
+		PageSize:      httpx.QueryInt(c, "pageSize", 20, 1, 100),
 	}
 	if v := c.Query("minPrice"); v != "" {
 		if n, err := strconv.ParseInt(v, 10, 64); err == nil {

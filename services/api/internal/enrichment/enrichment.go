@@ -67,6 +67,7 @@ func NewService(pool *db.Pool, apiKey string) *Service {
 // misspellings in the source price list) to the US adopted name the label
 // database indexes by.
 var synonyms = map[string]string{
+	"ORS":       "ORAL REHYDRATION SALTS",
 	"ACICLOVIR": "ACYCLOVIR", "AMOXYCILLIN": "AMOXICILLIN", "AMOXYCILIN": "AMOXICILLIN", "AMOXICILIN": "AMOXICILLIN",
 	"PARACETAMOL": "ACETAMINOPHEN", "SALBUTAMOL": "ALBUTEROL", "LEVOSALBUTAMOL": "LEVALBUTEROL",
 	"FRUSEMIDE": "FUROSEMIDE", "LIGNOCAINE": "LIDOCAINE", "LIGNOCAIN": "LIDOCAINE", "ADRENALINE": "EPINEPHRINE",

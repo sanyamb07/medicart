@@ -4,18 +4,22 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Bookmark, FileText, FileUp, Lock, ShoppingCart, Trash2, Truck } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
-import { formatPaise } from "../lib/money";
+import { flatUsdCents, formatUsd, pillUsdCents, usdFlat, usdItemTotals, usdLine, usdUnit } from "../lib/usdPrice";
+import { describePacks, unitWord } from "../lib/bulk";
 import type { CartLine, CartSummary, Product } from "../types";
 import { track } from "../lib/analytics";
 import { titleCase } from "../lib/categories";
 import { useRecentlyViewed, useSavedForLater, useWishlist } from "../lib/prefs";
-import { cartTotals, useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
+import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { rankEssentials } from "../lib/catalog";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import { ProductImage, QtyStepper } from "../components/product/bits";
 import PinSelector from "../components/PinSelector";
 import { useToast } from "../components/Toast";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, canOrder } from "../lib/features";
+import { BRAND_NAME } from "../lib/brand";
+import { deliveryFeeFor } from "../lib/deliveryFee";
 
 export default function Cart() {
   useNoIndex();
@@ -24,7 +28,7 @@ export default function Cart() {
   const { area, eta } = useDeliveryEstimate();
 
   useEffect(() => {
-    document.title = "Your cart | MediCart";
+    document.title = `Your cart | ${BRAND_NAME}`;
   }, []);
   useEffect(() => {
     if (cart) track("cart_viewed", { itemCount: cart.itemCount, subtotalPaise: cart.subtotalPaise });
@@ -45,9 +49,10 @@ export default function Cart() {
 
   if (!cart || cart.lines.length === 0) return <EmptyCart />;
 
-  const { mrp, discount } = cartTotals(cart);
-  const deliveryFee = area?.isServiceable ? area.deliveryFeePaise : null;
-  const total = cart.subtotalPaise + (deliveryFee ?? 0);
+  // Shown in US dollars (lib/usdPrice); the cart itself stays in rupees.
+  const { mrp, discount, subtotal } = usdItemTotals(cart.lines);
+  const deliveryFee = area?.isServiceable ? deliveryFeeFor(area, cart.subtotalPaise) : null;
+  const total = subtotal + flatUsdCents(deliveryFee ?? 0);
 
   return (
     <div className="pb-28 md:pb-0">
@@ -86,21 +91,21 @@ export default function Cart() {
             <div className="rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
               <h2 className="font-sans text-lg font-semibold text-ink-900">Price details</h2>
               <dl className="mt-4 space-y-3 text-[15px]">
-                <Row label={`Item total (MRP)`} value={formatPaise(mrp)} />
-                {discount > 0 && <Row label="Discount on MRP" value={`−${formatPaise(discount)}`} valueClass="text-save-700" />}
+                <Row label={`Item total (MRP)`} value={formatUsd(mrp)} />
+                {discount > 0 && <Row label="Discount on MRP" value={`−${formatUsd(discount)}`} valueClass="text-save-700" />}
                 <Row
                   label="Delivery fee"
-                  value={deliveryFee == null ? "At checkout" : deliveryFee === 0 ? "Free" : formatPaise(deliveryFee)}
+                  value={deliveryFee == null ? "At checkout" : deliveryFee === 0 ? "Free" : usdFlat(deliveryFee)}
                   valueClass={deliveryFee === 0 ? "text-save-700" : deliveryFee == null ? "text-ink-500 text-sm" : ""}
                 />
                 <div className="flex items-baseline justify-between border-t border-dashed border-ink-200 pt-3">
                   <dt className="font-semibold text-ink-900">{deliveryFee == null ? "Total (before delivery)" : "Total"}</dt>
-                  <dd className="text-xl font-bold text-ink-900 tabular">{formatPaise(total)}</dd>
+                  <dd className="text-xl font-bold text-ink-900 tabular">{formatUsd(total)}</dd>
                 </div>
               </dl>
               {discount > 0 && (
                 <p className="mt-4 rounded-xl bg-save-50 px-3 py-2 text-sm font-semibold text-save-700">
-                  You save {formatPaise(discount)} on this order
+                  You save {formatUsd(discount)} on this order
                 </p>
               )}
 
@@ -141,9 +146,9 @@ export default function Cart() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <p className="text-lg font-bold leading-none text-ink-900 tabular">{formatPaise(total)}</p>
+            <p className="text-lg font-bold leading-none text-ink-900 tabular">{formatUsd(total)}</p>
             {discount > 0 ? (
-              <p className="mt-1 text-xs font-semibold text-save-700">You save {formatPaise(discount)}</p>
+              <p className="mt-1 text-xs font-semibold text-save-700">You save {formatUsd(discount)}</p>
             ) : (
               <p className="mt-1 text-xs text-ink-500">{deliveryFee == null ? "+ delivery" : "incl. delivery"}</p>
             )}
@@ -184,6 +189,11 @@ function CartRow({ line }: { line: CartLine }) {
               {name}
             </Link>
             <p className="mt-0.5 text-sm text-ink-500">{[line.brandName, line.packSize].filter(Boolean).join(" · ")}</p>
+            {(line.packStep ?? 1) > 1 && (
+              <p className="mt-0.5 text-sm text-ink-600">
+                {line.qty} {unitWord(line.dosageForm, line.qty)} ({describePacks(line.qty)}) · {usdUnit(line.unitPricePaise)} each
+              </p>
+            )}
             {line.requiresPrescription && (
               <span className="badge badge-rx mt-1.5">
                 <FileText size={12} /> Rx required
@@ -191,9 +201,9 @@ function CartRow({ line }: { line: CartLine }) {
             )}
           </div>
           <div className="shrink-0 text-right tabular">
-            <p className="font-bold text-ink-900">{formatPaise(line.lineTotalPaise)}</p>
-            {line.unitMrpPaise > line.unitPricePaise && (
-              <p className="text-xs text-ink-400 line-through">{formatPaise(line.unitMrpPaise * line.qty)}</p>
+            <p className="font-bold text-ink-900">{usdLine(line.unitPricePaise, line.qty)}</p>
+            {pillUsdCents(line.unitMrpPaise) > pillUsdCents(line.unitPricePaise) && (
+              <p className="text-xs text-ink-400 line-through">{usdLine(line.unitMrpPaise, line.qty)}</p>
             )}
           </div>
         </div>
@@ -216,6 +226,7 @@ function CartRow({ line }: { line: CartLine }) {
             max={max}
             busy={setQty.isPending}
             label={name}
+            step={line.packStep ?? 1}
             // At quantity 1 the "−" becomes a bin icon and removes the line,
             // the same as on product cards (it used to be disabled here).
             onChange={(q) => setQty.mutate({ productId: line.productId, qty: q })}
@@ -266,7 +277,7 @@ function SavedForLater() {
                 {titleCase(p.name)}
               </Link>
               <p className="text-sm text-ink-600 tabular">
-                {formatPaise(p.pricePaise)} {!p.inStock && <span className="text-red-700">· Currently unavailable</span>}
+                {canOrder(p) && usdUnit(p.pricePaise)} {!p.inStock && <span className="text-red-700">· Currently unavailable</span>}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -282,7 +293,7 @@ function SavedForLater() {
                     },
                   )
                 }
-                disabled={!p.inStock || add.isPending}
+                disabled={!p.inStock || !canOrder(p) || add.isPending}
                 className="btn btn-sm btn-soft"
               >
                 Move to cart
@@ -317,7 +328,7 @@ function CartRecommendations({ cart }: { cart: CartSummary }) {
   // Everyday items people commonly add, used to top up the list.
   const { data: otc } = useQuery({
     queryKey: ["products", "otc-recs"],
-    queryFn: () => api.get<Envelope<Product[]>>("/api/v1/products?rxOnly=false&pageSize=24"),
+    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?rxOnly=false&pageSize=24${LIMITED_ORDERING ? "&orderable=true" : ""}`),
     staleTime: 5 * 60_000,
   });
   const inCart = new Set(cart.lines.map((l) => l.productId));
@@ -326,7 +337,7 @@ function CartRecommendations({ cart }: { cart: CartSummary }) {
   // by a "you might also need" shelf.
   const recs = [...(a?.data.related ?? []), ...(b?.data.related ?? []), ...rankEssentials(otc?.data ?? [])]
     .filter((p) => {
-      if (p.requiresPrescription || !p.inStock || inCart.has(p.id) || seen.has(p.id)) return false;
+      if (p.requiresPrescription || !canOrder(p) || !p.inStock || inCart.has(p.id) || seen.has(p.id)) return false;
       seen.add(p.id);
       return true;
     })
@@ -346,14 +357,16 @@ function EmptyCart() {
           <ShoppingCart size={34} strokeWidth={1.75} />
         </span>
         <h1 className="mt-5 text-2xl font-bold text-ink-900">Your cart is empty</h1>
-        <p className="mt-2 text-ink-600">Search for a medicine or browse categories to get started.</p>
+        <p className="mt-2 text-ink-600">{LIMITED_ORDERING ? "See the health devices and supplies you can order online." : "Search for a medicine or browse categories to get started."}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to="/products" className="btn btn-primary btn-lg">
+          <Link to={LIMITED_ORDERING ? "/products?order=1" : "/products"} className="btn btn-primary btn-lg">
             Start shopping
           </Link>
+          {!CATALOGUE_ONLY && (
           <Link to="/upload-prescription" className="btn btn-secondary btn-lg">
             <FileUp size={18} /> Upload prescription
           </Link>
+          )}
         </div>
       </div>
       <div className="mt-14 space-y-14">

@@ -13,40 +13,44 @@ import (
 	"strings"
 
 	"github.com/sanyam/medicart/services/api/internal/db"
+	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/platform/money"
 )
 
 // Product is the catalogue listing/detail shape returned to clients.
 type Product struct {
-	ID                   string        `json:"id"`
-	SKU                  string        `json:"sku"`
-	Slug                 string        `json:"slug"`
-	Name                 string        `json:"name"`
-	BrandName            *string       `json:"brandName"`
-	BrandSlug            *string       `json:"brandSlug"`
-	Manufacturer         *string       `json:"manufacturer"`
-	GenericName          *string       `json:"genericName"`
-	Strength             *string       `json:"strength"`
-	DosageForm           *string       `json:"dosageForm"`
-	PackSize             *string       `json:"packSize"`
-	Description          *string       `json:"description"`
-	KeyUses              *string       `json:"keyUses"`
-	StorageInfo          *string       `json:"storageInfo"`
-	ManufacturerInfo     *string       `json:"manufacturerInfo"`
-	MRPPaise             int64         `json:"mrpPaise"`
-	PricePaise           int64         `json:"pricePaise"`
-	DiscountPercent      int           `json:"discountPercent"`
-	RequiresPrescription bool          `json:"requiresPrescription"`
-	MaxQtyPerOrder       int           `json:"maxQtyPerOrder"`
-	IsDemoData           bool          `json:"isDemoData"`
-	IsFeatured           bool          `json:"isFeatured"`
-	IsActive             bool          `json:"isActive"`
-	InStock              bool          `json:"inStock"`
-	AvailableQty         int           `json:"availableQty"`
-	ImageURL             *string       `json:"imageUrl"`
-	Images               []string      `json:"images,omitempty"`
-	Ingredients          []Ingredient  `json:"ingredients,omitempty"`
-	Categories           []CategoryRef `json:"categories,omitempty"`
+	ID                   string  `json:"id"`
+	SKU                  string  `json:"sku"`
+	Slug                 string  `json:"slug"`
+	Name                 string  `json:"name"`
+	BrandName            *string `json:"brandName"`
+	BrandSlug            *string `json:"brandSlug"`
+	Manufacturer         *string `json:"manufacturer"`
+	GenericName          *string `json:"genericName"`
+	Strength             *string `json:"strength"`
+	DosageForm           *string `json:"dosageForm"`
+	PackSize             *string `json:"packSize"`
+	Description          *string `json:"description"`
+	KeyUses              *string `json:"keyUses"`
+	StorageInfo          *string `json:"storageInfo"`
+	ManufacturerInfo     *string `json:"manufacturerInfo"`
+	MRPPaise             int64   `json:"mrpPaise"`
+	PricePaise           int64   `json:"pricePaise"`
+	DiscountPercent      int     `json:"discountPercent"`
+	RequiresPrescription bool    `json:"requiresPrescription"`
+	MaxQtyPerOrder       int     `json:"maxQtyPerOrder"`
+	IsDemoData           bool    `json:"isDemoData"`
+	IsFeatured           bool    `json:"isFeatured"`
+	IsActive             bool    `json:"isActive"`
+	InStock              bool    `json:"inStock"`
+	// Orderable is false when this storefront does not sell the product
+	// online (internal/orderpolicy); the UI then offers an enquiry instead.
+	Orderable    bool          `json:"orderable"`
+	AvailableQty int           `json:"availableQty"`
+	ImageURL     *string       `json:"imageUrl"`
+	Images       []string      `json:"images,omitempty"`
+	Ingredients  []Ingredient  `json:"ingredients,omitempty"`
+	Categories   []CategoryRef `json:"categories,omitempty"`
 }
 
 type Ingredient struct {
@@ -93,6 +97,8 @@ type ListFilter struct {
 	// WithPhoto keeps only products that have a pharmacist-approved genuine
 	// pack photo (not the illustration).
 	WithPhoto bool
+	// OrderableOnly keeps only products that can be ordered online.
+	OrderableOnly bool
 }
 
 // hasPhotoSQL is true when a product has an approved genuine photo that
@@ -101,7 +107,19 @@ type ListFilter struct {
 const hasPhotoSQL = `EXISTS (SELECT 1 FROM customer_product_images cpi WHERE cpi.product_id = p.id AND cpi.display_order < 1000000)`
 
 // Repo provides read access to the catalogue.
-type Repo struct{ pool *db.Pool }
+type Repo struct {
+	pool   *db.Pool
+	policy *orderpolicy.Policy
+}
+
+// SetOrderPolicy limits which products are reported as orderable.
+func (r *Repo) SetOrderPolicy(p *orderpolicy.Policy) { r.policy = p }
+
+func (r *Repo) markOrderable(ps ...*Product) {
+	for _, p := range ps {
+		p.Orderable = r.policy.Allows(p.SKU, p.RequiresPrescription)
+	}
+}
 
 func NewRepo(pool *db.Pool) *Repo { return &Repo{pool: pool} }
 

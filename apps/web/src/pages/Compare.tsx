@@ -7,7 +7,8 @@ import { api, type Envelope } from "../lib/api";
 import type { Product } from "../types";
 import { titleCase } from "../lib/categories";
 import { compositionKey, marketerShort } from "../lib/catalog";
-import { formatPaise } from "../lib/money";
+import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
+import { packStep } from "../lib/bulk";
 import { ProductImage, QtyStepper } from "../components/product/bits";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 
@@ -199,7 +200,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
           {comparable && lowest !== highest && (
             <>
               {" "}
-              · {formatPaise(lowest)} – {formatPaise(highest)}
+              · {usdUnit(lowest)} – {usdUnit(highest)}
             </>
           )}
         </p>
@@ -252,8 +253,8 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
               <td className="truncate px-3 py-3 text-ink-700">{p.brandName ?? marketerShort(p.manufacturerInfo) ?? <span className="text-ink-400">Not confirmed</span>}</td>
               <td className="px-3 py-3 text-ink-700">{p.packSize ?? <span className="text-ink-400">—</span>}</td>
               <td className="px-3 py-3 text-right tabular">
-                <span className="block font-bold text-ink-900">{formatPaise(p.pricePaise)}</span>
-                {p.mrpPaise > p.pricePaise && <span className="block text-xs text-ink-500 line-through">{formatPaise(p.mrpPaise)}</span>}
+                <span className="block font-bold text-ink-900">{usdUnit(p.pricePaise)}</span>
+                {usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 && <span className="block text-xs text-ink-500 line-through">{usdUnit(p.mrpPaise)}</span>}
               </td>
               <td className="px-3 py-3">
                 {p.inStock ? <span className="font-medium text-save-700">In stock</span> : <span className="font-medium text-red-700">Unavailable</span>}
@@ -286,8 +287,8 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
                 )}
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <span className="tabular">
-                    <span className="font-bold text-ink-900">{formatPaise(p.pricePaise)}</span>
-                    {p.mrpPaise > p.pricePaise && <span className="ml-1.5 text-xs text-ink-500 line-through">{formatPaise(p.mrpPaise)}</span>}
+                    <span className="font-bold text-ink-900">{usdUnit(p.pricePaise)}</span>
+                    {usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 && <span className="ml-1.5 text-xs text-ink-500 line-through">{usdUnit(p.mrpPaise)}</span>}
                   </span>
                   <AddButton product={p} />
                 </div>
@@ -312,6 +313,7 @@ function AddButton({ product }: { product: Product }) {
         size="sm"
         qty={inCart}
         max={Math.min(product.maxQtyPerOrder, product.availableQty)}
+        step={packStep(product.dosageForm)}
         busy={setQty.isPending}
         label={name}
         onChange={(q) => setQty.mutate({ productId: product.id, qty: q })}
@@ -321,7 +323,7 @@ function AddButton({ product }: { product: Product }) {
   return (
     <button
       type="button"
-      onClick={() => add.mutate({ productId: product.id, qty: 1, pricePaise: product.pricePaise, name })}
+      onClick={() => add.mutate({ productId: product.id, qty: packStep(product.dosageForm), pricePaise: product.pricePaise, name })}
       disabled={!product.inStock || add.isPending}
       aria-label={`Add ${name} to cart`}
       className="btn btn-sm bg-brand-50 text-brand-800 hover:bg-brand-600 hover:text-white disabled:bg-ink-50 disabled:text-ink-400"

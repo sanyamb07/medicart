@@ -20,6 +20,9 @@ type Area struct {
 	ETAMaxDays       *int   `json:"etaMaxDays"`
 	CODAvailable     bool   `json:"codAvailable"`
 	DeliveryFeePaise int64  `json:"deliveryFeePaise"`
+	// FreeAbovePaise: orders with at least this item subtotal ship free. The
+	// UI needs it to show the same total the order will be recorded with.
+	FreeAbovePaise int64 `json:"freeAbovePaise"`
 }
 
 type Service struct {
@@ -63,6 +66,7 @@ func (s *Service) Check(ctx context.Context, businessID, pin string) (*Area, err
 	if err != nil {
 		return nil, fmt.Errorf("check pin code: %w", err)
 	}
+	a.FreeAbovePaise = s.freeAboveFeePaise
 	a.DeliveryFeePaise = s.defaultFeePaise
 	if feeOverride != nil {
 		a.DeliveryFeePaise = *feeOverride

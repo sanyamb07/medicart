@@ -10,12 +10,27 @@
 // been verified. Deploying the site is not regulatory approval.
 export const CATALOGUE_ONLY = import.meta.env.VITE_CATALOGUE_ONLY === "true";
 
+// LIMITED_ORDERING: the catalogue stays information-only, except for an
+// approved list of products the API marks `orderable` (ORDERING_ALLOWED_SKUS).
+// Those get prices, a cart, guest checkout and the WhatsApp handoff; payment
+// is agreed on WhatsApp. Everything else keeps the enquiry form.
+export const LIMITED_ORDERING = CATALOGUE_ONLY && import.meta.env.VITE_LIMITED_ORDERING === "true";
+/** Cart, checkout and order tracking exist on this storefront. */
+export const CAN_ORDER = !CATALOGUE_ONLY || LIMITED_ORDERING;
+/** This product can be bought here (the API enforces the same list). */
+export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMITED_ORDERING && p.orderable === true);
+
 // One wording for the catalogue-only notice, used by the site banner, the
 // footer and the enquiry page. Changing it here changes it everywhere.
-export const CATALOGUE_NOTICE_SHORT =
-  "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
+export const CATALOGUE_NOTICE_SHORT = LIMITED_ORDERING
+  ? "Selected health devices and supplies can be ordered online. Medicines are shown for information only."
+  : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
 export const CATALOGUE_NOTICE_LONG =
-  "OneTrueDose is a product information catalogue. We do not currently sell, dispense, prescribe or ship " +
-  "medicines, and we take no payments. Products listed are not represented as approved or available in your " +
+  (LIMITED_ORDERING
+    ? "Selected health devices and supplies can be ordered here for delivery in India. Medicines on OneTrueDose are " +
+      "shown for information only: we do not currently sell, dispense, prescribe or ship them. Medicines "
+    : "OneTrueDose is a product information catalogue. We do not currently sell, dispense, prescribe or ship " +
+      "medicines, and we take no payments. Products ") +
+  "listed are not represented as approved or available in your " +
   "country (including the United States, United Kingdom and Australia). Nothing on this site is medical advice: " +
   "always consult a licensed healthcare professional and use a pharmacy licensed where you live.";

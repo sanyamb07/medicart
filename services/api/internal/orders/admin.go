@@ -9,6 +9,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
 	"github.com/sanyam/medicart/services/api/internal/inventory"
+	"github.com/sanyam/medicart/services/api/internal/platform/usdprice"
 )
 
 // ListFilter narrows an admin order listing.
@@ -22,12 +23,14 @@ type ListFilter struct {
 
 // ListItem is the row shape for the admin order table.
 type ListItem struct {
-	ID            string    `json:"id"`
-	Reference     string    `json:"reference"`
-	Status        string    `json:"status"`
-	RecipientName string    `json:"recipientName"`
-	ContactMobile string    `json:"contactMobile"`
-	TotalPaise    int64     `json:"totalPaise"`
+	ID            string `json:"id"`
+	Reference     string `json:"reference"`
+	Status        string `json:"status"`
+	RecipientName string `json:"recipientName"`
+	ContactMobile string `json:"contactMobile"`
+	TotalPaise    int64  `json:"totalPaise"`
+	// TotalUSDCents is the dollar total shown to the customer (customer list only).
+	TotalUSDCents int64     `json:"totalUsdCents,omitempty"`
 	ItemCount     int       `json:"itemCount"`
 	PlacedAt      time.Time `json:"placedAt"`
 }
@@ -105,7 +108,10 @@ func (s *Service) ListForCustomer(ctx context.Context, customerID string, page, 
 	rows, err := s.pool.Query(ctx, `
 		SELECT o.id::text, o.reference, o.status, o.recipient_name, o.contact_mobile,
 		       o.total_paise, o.placed_at,
-		       (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = o.id)
+		       (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = o.id),
+		       o.delivery_fee_paise, o.tax_paise,
+		       COALESCE((SELECT array_agg(qty::bigint ORDER BY id) FROM order_items WHERE order_id = o.id), '{}'),
+		       COALESCE((SELECT array_agg(unit_price_paise ORDER BY id) FROM order_items WHERE order_id = o.id), '{}')
 		  FROM orders o
 		 WHERE o.customer_id = $1
 		 ORDER BY o.placed_at DESC
@@ -118,10 +124,17 @@ func (s *Service) ListForCustomer(ctx context.Context, customerID string, page, 
 	out := make([]*ListItem, 0, pageSize)
 	for rows.Next() {
 		var it ListItem
+		var delivery, tax int64
+		var qtys, units []int64
 		if err := rows.Scan(&it.ID, &it.Reference, &it.Status, &it.RecipientName, &it.ContactMobile,
-			&it.TotalPaise, &it.PlacedAt, &it.ItemCount); err != nil {
+			&it.TotalPaise, &it.PlacedAt, &it.ItemCount, &delivery, &tax, &qtys, &units); err != nil {
 			return nil, 0, err
 		}
+		lines := make([]usdprice.Line, len(qtys))
+		for i := range qtys {
+			lines[i] = usdprice.Line{Qty: qtys[i], UnitPaise: units[i]}
+		}
+		it.TotalUSDCents = usdprice.OrderCents(lines, delivery, tax)
 		out = append(out, &it)
 	}
 	return out, total, rows.Err()

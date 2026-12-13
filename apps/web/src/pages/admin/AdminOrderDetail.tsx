@@ -4,6 +4,8 @@ import { CheckCircle2, CreditCard, Mail, Package, PackageCheck, Truck, X } from 
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { formatPaise } from "../../lib/money";
 import { STATUS_LABELS, type Order } from "../../types";
+import { LIMITED_ORDERING } from "../../lib/features";
+import { formatUsd, usdOrderTotal } from "../../lib/usdPrice";
 
 // Admin order detail: this is where the "operator confirms the order" and
 // "initiate payment in sandbox / verify webhook" steps of the brief happen
@@ -46,6 +48,23 @@ export default function AdminOrderDetail() {
     onSuccess: (res) => qc.setQueryData(["admin-order", id], res),
   });
 
+  // Payment agreed outside the site (LIMITED_ORDERING): staff record it. The
+  // status table requires the pending step, so both are written.
+  const recordPayment = useMutation({
+    mutationFn: async () => {
+      const reason = "payment received, recorded by staff";
+      if (data?.data.status === "AWAITING_PAYMENT") {
+        await api.post(`/api/v1/admin/orders/${id}/status`, { status: "PAYMENT_PENDING", reason });
+      }
+      return api.post<Envelope<Order>>(`/api/v1/admin/orders/${id}/status`, { status: "PAID", reason });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin-order", id] }),
+  });
+  const cancelOrder = useMutation({
+    mutationFn: (reason: string) => api.post<Envelope<Order>>(`/api/v1/admin/orders/${id}/cancel`, { reason }),
+    onSuccess: (res) => qc.setQueryData(["admin-order", id], res),
+  });
+
   if (isError && error instanceof ApiError && error.status === 401) {
     navigate("/admin");
     return null;
@@ -71,6 +90,7 @@ export default function AdminOrderDetail() {
         <div className="text-right">
           <div className="text-xs text-slate-400">Total</div>
           <div className="font-bold text-slate-900">{formatPaise(order.totalPaise)}</div>
+          <div className="text-xs text-slate-500">Customer was shown {formatUsd(usdOrderTotal(order))}</div>
         </div>
       </div>
 
@@ -82,12 +102,29 @@ export default function AdminOrderDetail() {
               <CheckCircle2 size={15} /> Confirm WhatsApp order
             </ActionButton>
           )}
-          {order.status === "AWAITING_PAYMENT" && (
+          {LIMITED_ORDERING && (order.status === "AWAITING_PAYMENT" || order.status === "PAYMENT_PENDING") && (
+            <ActionButton onClick={() => recordPayment.mutate()} pending={recordPayment.isPending} tone="success">
+              <CreditCard size={15} /> Record payment received
+            </ActionButton>
+          )}
+          {["AWAITING_CUSTOMER_CONFIRMATION", "AWAITING_PAYMENT", "PAYMENT_PENDING"].includes(order.status) && (
+            <ActionButton
+              onClick={() => {
+                const reason = window.prompt("Reason for cancelling (the customer can see this)");
+                if (reason?.trim()) cancelOrder.mutate(reason.trim());
+              }}
+              pending={cancelOrder.isPending}
+              tone="danger"
+            >
+              <X size={15} /> Cancel order
+            </ActionButton>
+          )}
+          {!LIMITED_ORDERING && order.status === "AWAITING_PAYMENT" && (
             <ActionButton onClick={() => createPayment.mutate()} pending={createPayment.isPending}>
               <CreditCard size={15} /> Create sandbox payment
             </ActionButton>
           )}
-          {order.status === "PAYMENT_PENDING" && (
+          {!LIMITED_ORDERING && order.status === "PAYMENT_PENDING" && (
             <>
               <ActionButton onClick={() => simulate.mutate(true)} pending={simulate.isPending} tone="success">
                 <CheckCircle2 size={15} /> Simulate payment success
@@ -118,7 +155,7 @@ export default function AdminOrderDetail() {
             </ActionButton>
           )}
         </div>
-        {(confirm.isError || createPayment.isError || simulate.isError || setStatus.isError) && (
+        {(confirm.isError || createPayment.isError || simulate.isError || setStatus.isError || recordPayment.isError || cancelOrder.isError) && (
           <p className="text-sm text-red-600 mt-3">Action failed. Please refresh and try again.</p>
         )}
       </div>

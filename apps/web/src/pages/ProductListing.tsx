@@ -24,10 +24,10 @@ const ALL_SORTS = [
 const SORTS = CATALOGUE_ONLY ? ALL_SORTS.filter(([v]) => !v.startsWith("price_")) : ALL_SORTS;
 
 const PRICE_BANDS = [
-  { label: "Under ₹100", min: "", max: "100" },
-  { label: "₹100 – ₹500", min: "100", max: "500" },
-  { label: "₹500 – ₹1,000", min: "500", max: "1000" },
-  { label: "Over ₹1,000", min: "1000", max: "" },
+  { label: "Under $2", min: "", max: "100" },
+  { label: "$2 – $10", min: "100", max: "500" },
+  { label: "$10 – $20", min: "500", max: "1000" },
+  { label: "Over $20", min: "1000", max: "" },
 ];
 
 interface Brand {
@@ -42,6 +42,7 @@ export default function ProductListing() {
   const category = params.get("category") ?? "";
   const brand = params.get("brand") ?? "";
   const rx = params.get("rx") ?? ""; // "" | "otc" | "rx"
+  const order = params.get("order") === "1" ? "1" : ""; // only products sold online
   const min = params.get("min") ?? "";
   const max = params.get("max") ?? "";
   const sort = params.get("sort") ?? "relevance";
@@ -60,13 +61,14 @@ export default function ProductListing() {
   });
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["products", { q, category, brand, rx, min, max, sort, page }],
+    queryKey: ["products", { q, category, brand, rx, order, min, max, sort, page }],
     queryFn: () => {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
       if (category) qs.set("category", category);
       if (brand) qs.set("brand", brand);
       if (rx) qs.set("rxOnly", rx === "rx" ? "true" : "false");
+      if (order) qs.set("orderable", "true");
       if (min) qs.set("minPrice", min);
       if (max) qs.set("maxPrice", max);
       qs.set("sort", sort);
@@ -88,7 +90,7 @@ export default function ProductListing() {
 
   const categoryName = categories?.data.find((c) => c.slug === category)?.name;
   const brandName = brands?.data.find((b) => b.slug === brand)?.name;
-  const title = q ? `Results for “${q}”` : categoryName ?? (rx === "otc" ? "Everyday essentials" : rx === "rx" ? "Prescription medicines" : "All products");
+  const title = q ? `Results for “${q}”` : categoryName ?? (order ? "Order online" : rx === "otc" ? "Everyday essentials" : rx === "rx" ? "Prescription medicines" : "All products");
 
   useSeo({
     title: q ? `${q} – search` : title,
@@ -96,7 +98,7 @@ export default function ProductListing() {
       ? `${categoryName}: compare brands and prices against MRP. Prescriptions are checked by a pharmacist.`
       : undefined,
     path: category ? `/products?category=${encodeURIComponent(category)}` : "/products",
-    noindex: !!q || !!brand || !!rx,
+    noindex: !!q || !!brand || !!rx || !!order,
   });
 
   function update(patch: Record<string, string>, resetPage = true) {
@@ -130,7 +132,7 @@ export default function ProductListing() {
     category && { key: "category", label: categoryName ?? category },
     brand && { key: "brand", label: brandName ?? brand },
     rx && { key: "rx", label: rx === "otc" ? "No prescription needed" : "Prescription only" },
-    (min || max) && { key: "price", label: PRICE_BANDS.find((b) => b.min === min && b.max === max)?.label ?? `₹${min || 0} – ₹${max || "∞"}` },
+    (min || max) && { key: "price", label: PRICE_BANDS.find((b) => b.min === min && b.max === max)?.label ?? `$${(Number(min) || 0) / 50} – ${max ? "$" + Number(max) / 50 : "∞"}` },
   ].filter(Boolean) as { key: string; label: string }[];
 
   const filters = (
@@ -185,11 +187,11 @@ export default function ProductListing() {
       </div>
 
       {saltMatch && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 sm:p-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 sm:p-4">
           <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-brand-200 sm:flex">
             <FlaskConical size={20} />
           </span>
-          <p className="flex-1 text-sm text-ink-700">
+          <p className="basis-full text-sm text-ink-700 sm:flex-1 sm:basis-0">
             <strong className="text-ink-900">{saltMatch.n} brands contain {titleCase(saltMatch.salt)}.</strong>
             <span className="hidden sm:inline">
               {CATALOGUE_ONLY
@@ -247,6 +249,7 @@ export default function ProductListing() {
             <label className="ml-auto flex items-center gap-2 text-sm text-ink-500">
               <span className="hidden sm:inline">Sort by</span>
               <select
+                aria-label="Sort by"
                 value={sort}
                 onChange={(e) => update({ sort: e.target.value === "relevance" ? "" : e.target.value })}
                 className="h-9 rounded-lg border border-ink-200 bg-white pl-3 pr-8 text-sm font-medium text-ink-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none"

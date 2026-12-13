@@ -20,13 +20,19 @@ import (
 	"strings"
 
 	"github.com/sanyam/medicart/services/api/internal/platform/money"
+	"github.com/sanyam/medicart/services/api/internal/platform/usdprice"
 )
 
 type OrderSummary struct {
+	// Brand greets the storefront by name (default "MediCart").
+	Brand      string
 	Reference  string
 	PINCode    string
 	Items      []LineSummary
 	TotalPaise int64
+	// AmountUSDCents, when set, is the dollar total the customer was shown
+	// (internal/platform/usdprice); the message then quotes it instead of rupees.
+	AmountUSDCents int64
 }
 
 type LineSummary struct {
@@ -42,7 +48,11 @@ type LineSummary struct {
 // headers, so it must not carry anything sensitive.
 func BuildHandoffLink(businessNumberE164NoPlus string, o OrderSummary) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Hi MediCart, I'd like to confirm order %s:\n", o.Reference)
+	brand := o.Brand
+	if brand == "" {
+		brand = "MediCart"
+	}
+	fmt.Fprintf(&b, "Hi %s, I'd like to confirm order %s:\n", brand, o.Reference)
 	for _, it := range o.Items {
 		pack := it.PackSize
 		if pack != "" {
@@ -50,7 +60,11 @@ func BuildHandoffLink(businessNumberE164NoPlus string, o OrderSummary) string {
 		}
 		fmt.Fprintf(&b, "- %s%s x%d\n", it.Name, pack, it.Qty)
 	}
-	fmt.Fprintf(&b, "Amount: Rs. %s\n", money.Paise(o.TotalPaise).Format())
+	if o.AmountUSDCents > 0 {
+		fmt.Fprintf(&b, "Amount: %s\n", usdprice.Format(o.AmountUSDCents))
+	} else {
+		fmt.Fprintf(&b, "Amount: Rs. %s\n", money.Paise(o.TotalPaise).Format())
+	}
 	fmt.Fprintf(&b, "Delivery PIN: %s\n", o.PINCode)
 	b.WriteString("Please confirm availability. Thank you!")
 

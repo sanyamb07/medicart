@@ -1,0 +1,22 @@
+# Products that may be ordered online (one SKU per line). Non-medicine items only.
+# Prescription products are refused by the API even if listed here.
+IMP-0020
+IMP-0274
+IMP-0275
+IMP-0276
+IMP-0277
+IMP-0463
+IMP-0517
+IMP-0772
+IMP-0773
+IMP-0774
+IMP-0775
+IMP-0776
+IMP-0805
+IMP-0958
+IMP-1242
+IMP-1243
+IMP-1933
+IMP-2022
+IMP-2067
+IMP-2165

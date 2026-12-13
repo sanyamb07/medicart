@@ -1,11 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, MessageCircle, PackageSearch } from "lucide-react";
-import { formatPaise } from "../lib/money";
+import { formatUsd, usdFlat, usdItemTotals, usdLine, usdOrderTotal } from "../lib/usdPrice";
 import type { Order } from "../types";
 import { track } from "../lib/analytics";
 import { titleCase } from "../lib/categories";
+import { LIMITED_ORDERING } from "../lib/features";
 
 interface LocationState {
   order: Order;
@@ -13,8 +14,24 @@ interface LocationState {
   mobile: string;
 }
 
-// Shown immediately after checkout. The WhatsApp link is opened in a new tab
-// — opening it is NOT proof the message was sent, so the order stays
+// How long the "order placed" message shows before WhatsApp opens.
+const REDIRECT_MS = 2000;
+
+// Records that the customer was handed to WhatsApp. keepalive lets the
+// request finish although the page is being left.
+function recordHandoff(reference: string, mobile: string) {
+  track("whatsapp_handoff_opened", { orderReference: reference });
+  fetch(`${import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080"}/api/v1/orders/${reference}/whatsapp-handoff`, {
+    method: "POST",
+    credentials: "include",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contactMobile: mobile }),
+  }).catch(() => {});
+}
+
+// Shown immediately after checkout, then WhatsApp opens by itself (once per
+// order; coming back shows this page with the button). Opening it is NOT proof the message was sent, so the order stays
 // AWAITING_CUSTOMER_CONFIRMATION until staff record an explicit confirmation.
 // This page just makes that next step obvious and gives the customer a way
 // back to the site (the order reference + mobile + /track page).
@@ -27,6 +44,22 @@ export default function OrderConfirmation() {
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ["cart"] });
   }, [qc]);
+
+  // Same tab on purpose: browsers block a new tab that no click opened.
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!state?.order || !state.whatsappLink) return;
+    const key = `wa-opened:${state.order.reference}`;
+    if (sessionStorage.getItem(key)) return;
+    setOpening(true);
+    const id = setTimeout(() => {
+      sessionStorage.setItem(key, "1");
+      setOpening(false);
+      recordHandoff(state.order.reference, state.mobile);
+      window.location.assign(state.whatsappLink);
+    }, REDIRECT_MS);
+    return () => clearTimeout(id);
+  }, [state]);
 
   if (!state?.order) {
     return (
@@ -71,26 +104,21 @@ export default function OrderConfirmation() {
           target="_blank"
           rel="noreferrer"
           onClick={() => {
-            track("whatsapp_handoff_opened", { orderReference: order.reference });
-            fetch(
-              `${import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080"}/api/v1/orders/${order.reference}/whatsapp-handoff`,
-              {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ contactMobile: state.mobile }),
-              },
-            );
+            sessionStorage.setItem(`wa-opened:${order.reference}`, "1");
+            recordHandoff(order.reference, state.mobile);
           }}
           className="btn btn-lg mt-5 w-full bg-[#1fa855] text-white hover:bg-[#178a45]"
         >
           <MessageCircle size={19} /> Confirm on WhatsApp
         </a>
+        <p className="mt-2 min-h-[1.25rem] text-center text-sm text-ink-500" aria-live="polite">
+          {opening && "Opening WhatsApp…"}
+        </p>
         <ol className="mt-5 grid gap-2 text-sm text-ink-600 sm:grid-cols-3">
           {[
             "Send the WhatsApp message",
             order.requiresPrescription ? "Pharmacist reviews your prescription" : "We confirm your order",
-            "Pay securely and we dispatch",
+            LIMITED_ORDERING ? "We agree payment and dispatch" : "Pay securely and we dispatch",
           ].map((t, i) => (
             <li key={t} className="flex items-start gap-2 rounded-xl bg-ink-50 p-3">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-white">{i + 1}</span>
@@ -108,24 +136,24 @@ export default function OrderConfirmation() {
               <span>
                 {titleCase(it.productName)} <span className="text-ink-400">× {it.qty}</span>
               </span>
-              <span className="font-medium text-ink-900 tabular">{formatPaise(it.lineTotalPaise)}</span>
+              <span className="font-medium text-ink-900 tabular">{usdLine(it.unitPricePaise, it.qty)}</span>
             </li>
           ))}
         </ul>
         <dl className="mt-2 space-y-1.5 border-t border-ink-100 pt-3 text-sm">
-          {order.discountPaise > 0 && (
+          {usdItemTotals(order.items).discount > 0 && (
             <div className="flex justify-between text-save-700">
               <dt>Discount</dt>
-              <dd className="tabular">−{formatPaise(order.discountPaise)}</dd>
+              <dd className="tabular">−{formatUsd(usdItemTotals(order.items).discount)}</dd>
             </div>
           )}
           <div className="flex justify-between text-ink-600">
             <dt>Delivery</dt>
-            <dd className="tabular">{order.deliveryFeePaise === 0 ? "Free" : formatPaise(order.deliveryFeePaise)}</dd>
+            <dd className="tabular">{order.deliveryFeePaise === 0 ? "Free" : usdFlat(order.deliveryFeePaise)}</dd>
           </div>
           <div className="flex justify-between pt-1 text-base font-bold text-ink-900">
             <dt>Total</dt>
-            <dd className="tabular">{formatPaise(order.totalPaise)}</dd>
+            <dd className="tabular">{formatUsd(usdOrderTotal(order))}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-ink-500">

@@ -55,6 +55,9 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	if f.WithPhoto {
 		where = append(where, hasPhotoSQL)
 	}
+	if f.OrderableOnly && r.policy != nil {
+		where = append(where, fmt.Sprintf("p.sku = ANY(%s) AND bp.requires_prescription = FALSE", addArg(r.policy.SKUs())))
+	}
 
 	q := strings.TrimSpace(f.Query)
 	if q != "" {
@@ -144,6 +147,7 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		if err != nil {
 			return nil, 0, err
 		}
+		r.markOrderable(p)
 		out = append(out, p)
 	}
 	return out, total, rows.Err()
@@ -163,6 +167,7 @@ func (r *Repo) GetBySlugForBusiness(ctx context.Context, businessID, slug string
 	if err != nil {
 		return nil, err
 	}
+	r.markOrderable(p)
 	if err := r.attachImages(ctx, p); err != nil {
 		return nil, err
 	}
@@ -222,6 +227,7 @@ func (r *Repo) RelatedProductsForBusiness(ctx context.Context, businessID, produ
 		if err != nil {
 			return nil, err
 		}
+		r.markOrderable(p)
 		out = append(out, p)
 	}
 	return out, rows.Err()

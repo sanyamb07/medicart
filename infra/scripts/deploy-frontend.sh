@@ -19,9 +19,24 @@ SITE_URL="${SITE_URL:-https://onetruedose.com}"
 SITE_INDEXING="${SITE_INDEXING:-noindex}"
 PROJECT="${PAGES_PROJECT:-onetruedose}"
 
+# LIMITED_ORDERING=true adds cart, guest checkout and the WhatsApp handoff for
+# the products the API marks orderable (ORDERING_ALLOWED_SKUS). Left unset, it
+# follows the live API, so a routine deploy can never disagree with it.
+if [ -z "${LIMITED_ORDERING:-}" ]; then
+  code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$API_URL/api/v1/cart" || true)"
+  case "$code" in
+    200) LIMITED_ORDERING=true ;;
+    403) LIMITED_ORDERING=false ;;
+    *) echo "✗ cannot tell whether the API has ordering on (HTTP $code); set LIMITED_ORDERING"; exit 1 ;;
+  esac
+fi
+echo "→ limited ordering: $LIMITED_ORDERING"
+
 cd "$WEB"
-npm ci --no-audit --no-fund
-VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true \
+# SKIP_INSTALL=1 keeps node_modules as it is (npm ci deletes it, which breaks
+# a dev server running from this folder).
+[ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
+VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" \
 VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true \
   npm run build
 
@@ -65,7 +80,10 @@ fi
 . "$ROOT/infra/scripts/lib/env-file.sh"
 load_env_file "$HOME/.config/onetruedose/deploy.env" --strict
 export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-: "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"
+# USE_WRANGLER_LOGIN=1 publishes with the browser sign-in instead of the token:
+#   npx wrangler@4 login --scopes account:read user:read pages:write
+if [ "${USE_WRANGLER_LOGIN:-0}" = 1 ]; then unset CLOUDFLARE_API_TOKEN
+else : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"; fi
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
 REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo manual)"
 npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true

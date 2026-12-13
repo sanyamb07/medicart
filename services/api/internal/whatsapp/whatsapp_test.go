@@ -58,3 +58,12 @@ func TestBuildHandoffLinkExcludesSensitiveData(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildHandoffLinkQuotesDollarsWhenSet(t *testing.T) {
+	link := BuildHandoffLink("918149400150", OrderSummary{Reference: "R1", PINCode: "400001", TotalPaise: 17200, AmountUSDCents: 344})
+	u, _ := url.Parse(link)
+	text := u.Query().Get("text")
+	if !strings.Contains(text, "Amount: $3.44") || strings.Contains(text, "Rs.") {
+		t.Fatalf("want dollar amount only:\n%s", text)
+	}
+}

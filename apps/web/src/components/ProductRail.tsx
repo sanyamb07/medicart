@@ -84,12 +84,12 @@ export default function ProductRail({ id, title, subtitle, seeAllTo, products, l
       >
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[calc((100%-5*1rem)/6)]">
+              <div key={i} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[calc((100%-4*1rem)/5)]">
                 <ProductCardSkeleton />
               </div>
             ))
           : products!.map((p) => (
-              <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[calc((100%-5*1rem)/6)]">
+              <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[calc((100%-4*1rem)/5)]">
                 <ProductCard product={p} />
               </div>
             ))}

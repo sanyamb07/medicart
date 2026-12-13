@@ -8,6 +8,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/auth"
 	"github.com/sanyam/medicart/services/api/internal/cart"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/platform/usdprice"
 	"github.com/sanyam/medicart/services/api/internal/whatsapp"
 )
 
@@ -16,6 +17,7 @@ type Handlers struct {
 	cartSvc        *cart.Service
 	rec            *audit.Recorder
 	whatsappNumber string
+	brand          string
 	// affiliateSvc may be nil (tests that don't exercise the affiliate
 	// program): every call site below checks for nil first.
 	affiliateSvc *affiliate.Service
@@ -23,6 +25,15 @@ type Handlers struct {
 
 func NewHandlers(svc *Service, cartSvc *cart.Service, rec *audit.Recorder, whatsappNumber string, affiliateSvc *affiliate.Service) *Handlers {
 	return &Handlers{svc: svc, cartSvc: cartSvc, rec: rec, whatsappNumber: whatsappNumber, affiliateSvc: affiliateSvc}
+}
+
+// WithBrand sets the storefront name used in the WhatsApp message.
+func (h *Handlers) WithBrand(name string) *Handlers { h.brand = name; return h }
+
+func (h *Handlers) handoffLink(o *Order) string {
+	s := toWhatsAppSummary(o)
+	s.Brand = h.brand
+	return whatsapp.BuildHandoffLink(h.whatsappNumber, s)
 }
 
 // Register mounts the public (customer-facing) order routes.
@@ -118,20 +129,23 @@ func (h *Handlers) checkout(c *gin.Context) {
 		affiliateApplied, _ = h.affiliateSvc.AttributeOrder(c.Request.Context(), order.ID, businessID, req.AffiliateCode)
 	}
 
-	link := whatsapp.BuildHandoffLink(h.whatsappNumber, toWhatsAppSummary(order))
+	link := h.handoffLink(order)
 	httpx.Created(c, gin.H{"order": order, "whatsappLink": link, "affiliateApplied": affiliateApplied})
 }
 
 func toWhatsAppSummary(o *Order) whatsapp.OrderSummary {
 	lines := make([]whatsapp.LineSummary, 0, len(o.Items))
+	priced := make([]usdprice.Line, 0, len(o.Items))
 	for _, it := range o.Items {
 		pack := ""
 		if it.PackSize != nil {
 			pack = *it.PackSize
 		}
 		lines = append(lines, whatsapp.LineSummary{Name: it.ProductName, PackSize: pack, Qty: it.Qty})
+		priced = append(priced, usdprice.Line{Qty: int64(it.Qty), UnitPaise: it.UnitPricePaise})
 	}
-	return whatsapp.OrderSummary{Reference: o.Reference, PINCode: o.PINCode, Items: lines, TotalPaise: o.TotalPaise}
+	return whatsapp.OrderSummary{Reference: o.Reference, PINCode: o.PINCode, Items: lines, TotalPaise: o.TotalPaise,
+		AmountUSDCents: usdprice.OrderCents(priced, o.DeliveryFeePaise, o.TaxPaise)}
 }
 
 type trackReq struct {
@@ -178,7 +192,7 @@ func (h *Handlers) whatsappHandoff(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	link := whatsapp.BuildHandoffLink(h.whatsappNumber, toWhatsAppSummary(order))
+	link := h.handoffLink(order)
 	httpx.OK(c, gin.H{"whatsappLink": link})
 }
 
