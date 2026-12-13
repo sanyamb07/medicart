@@ -44,6 +44,9 @@ func OrderReference(now time.Time) string {
 // SupportReference returns e.g. "SR-4KD92MXQ".
 func SupportReference() string { return "SR-" + randomString(8) }
 
+// QuoteReference returns e.g. "QR-4KD92MXQ".
+func QuoteReference() string { return "QR-" + randomString(8) }
+
 // BatchNumberSuffix helps admins name a batch when the supplier gave none.
 func BatchNumberSuffix() string { return randomString(6) }
 

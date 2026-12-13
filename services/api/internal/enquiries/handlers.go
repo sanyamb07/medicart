@@ -16,6 +16,8 @@ type Handlers struct {
 	mailer   *notifications.Mailer
 	notifyTo []string
 	siteURL  string
+	waNumber string
+	brand    string
 }
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
@@ -39,6 +41,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 // it in a per-IP rate limit.
 func (h *Handlers) RegisterPublic(r gin.IRouter) {
 	r.POST("/enquiries", h.createPublic)
+	r.POST("/enquiries/quote", h.createQuote)
 }
 
 type publicReq struct {

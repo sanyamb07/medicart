@@ -1,6 +1,6 @@
 import { productImage } from "../lib/illustration";
 import { Link } from "react-router-dom";
-import { FileText, MessageSquareText, ShoppingCart, Truck } from "lucide-react";
+import { FileText, ShoppingCart, Truck } from "lucide-react";
 import { LIMITED_ORDERING, canOrder } from "../lib/features";
 import type { Product } from "../types";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
@@ -10,6 +10,7 @@ import { ProductImage, QtyStepper, WishlistButton } from "./product/bits";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { isBulk, packStep, unitWord } from "../lib/bulk";
 import { marketerShort } from "../lib/catalog";
+import QuoteButton from "./QuoteButton";
 import { illustrationTint } from "../lib/tint";
 
 // The storefront's one product card. Information order follows how people
@@ -85,13 +86,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
 
         {!canOrder(product) ? (
           <div className="relative z-10 mt-auto pt-3">
-            <Link
-              to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
-              className="btn btn-sm btn-secondary w-full"
-              aria-label={`Enquire about ${name}`}
-            >
-              <MessageSquareText size={15} aria-hidden /> Enquire
-            </Link>
+            <QuoteButton product={product} />
           </div>
         ) : (
         <div className="mt-auto pt-3">

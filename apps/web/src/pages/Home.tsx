@@ -13,6 +13,7 @@ import {
   MessageCircle,
   PackageCheck,
   ShieldCheck,
+  ClipboardList,
   ShoppingCart,
   Thermometer,
   Truck,
@@ -250,13 +251,13 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2 !text-brand-200">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
-            {LIMITED_ORDERING ? "Health products, delivered in India" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {LIMITED_ORDERING ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
             {LIMITED_ORDERING ? (
               <>
-                Health essentials,
-                <span className="block text-[#f2c879]">ordered in minutes.</span>
+                Medicine quotes,
+                <span className="block text-[#f2c879]">in one list.</span>
               </>
             ) : CATALOGUE_ONLY ? (
               <>
@@ -273,7 +274,7 @@ function Hero() {
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
               ? LIMITED_ORDERING
-                ? "Browse more than 3,000 medicines and health products. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
+                ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock on WhatsApp."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
@@ -300,8 +301,8 @@ function Hero() {
 
           {LIMITED_ORDERING && (
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link to="/products?order=1" className="btn btn-lg bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
-                <ShoppingCart size={18} aria-hidden /> Shop now
+              <Link to="/products" className="btn btn-lg bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
+                <ClipboardList size={18} aria-hidden /> Browse medicines
               </Link>
               <a href="#how-it-works" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">
                 How it works
@@ -329,7 +330,7 @@ function Hero() {
           <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-brand-50 sm:mt-8 sm:grid-cols-4 sm:text-sm">
             {LIMITED_ORDERING ? (
               <>
-                <HeroPoint icon={MessageCircle}>Confirm on WhatsApp</HeroPoint>
+                <HeroPoint icon={MessageCircle}>Quotes on WhatsApp</HeroPoint>
                 <HeroPoint icon={BadgeIndianRupee}>Pay after confirmation</HeroPoint>
                 <HeroPoint icon={Truck}>{eta ? `${area?.city || pin}: ${eta}` : "Delivery time by PIN"}</HeroPoint>
                 <HeroPoint icon={Lock}>No account needed</HeroPoint>
@@ -366,27 +367,42 @@ function HowItWorks() {
     { icon: MessageCircle, title: "Confirm on WhatsApp", body: "WhatsApp opens with your order written out. Send it, and we confirm price and stock." },
     { icon: PackageCheck, title: "Pay, then we deliver", body: "Agree payment with us after confirmation and follow your order on the Track order page." },
   ];
+  const quoteSteps = [
+    { icon: ClipboardList, title: "Add to quote", body: "Tap Add to quote on every medicine you need, then set the quantities." },
+    { icon: MessageCircle, title: "Send your list", body: "Enter your business details. WhatsApp opens with the full list written out." },
+    { icon: PackageCheck, title: "Get your price", body: "We reply with price, stock and delivery time, and you decide." },
+  ];
   return (
     <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-40 rounded-3xl bg-brand-900 p-6 text-white sm:p-8">
       <h2 id="how-title" className="font-display text-xl font-bold sm:text-2xl">
-        How ordering works
+        How it works
       </h2>
-      <ol className="mt-5 grid gap-5 sm:grid-cols-3 sm:gap-8">
-        {steps.map(({ icon: Icon, title, body }, i) => (
-          <li key={title} className="flex gap-4">
+      <HowSteps title="Medicines: ask for a quote" steps={quoteSteps} />
+      <HowSteps title="Health products: order online" steps={steps} />
+    </section>
+  );
+}
+
+function HowSteps({ title, steps }: { title: string; steps: { icon: typeof ShoppingCart; title: string; body: string }[] }) {
+  return (
+    <div className="mt-6">
+      <h3 className="font-sans text-sm font-semibold text-brand-200">{title}</h3>
+      <ol className="mt-3 grid gap-5 sm:grid-cols-3 sm:gap-8">
+        {steps.map(({ icon: Icon, title: step, body }, i) => (
+          <li key={step} className="flex gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-200">
               <Icon size={21} aria-hidden />
             </span>
             <span>
               <span className="block font-semibold">
-                {i + 1}. {title}
+                {i + 1}. {step}
               </span>
               <span className="mt-1 block text-sm leading-relaxed text-brand-100">{body}</span>
             </span>
           </li>
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 
@@ -639,10 +655,13 @@ function HealthGuides() {
 function CatalogueFAQ() {
   const faqs = [
     LIMITED_ORDERING
-      ? ["What can I order on OneTrueDose?", RX_ORDERING ? "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines need a valid prescription, which our pharmacist checks before you pay." : "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
+      ? ["What can I order on OneTrueDose?", RX_ORDERING ? "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines need a valid prescription, which our pharmacist checks before you pay." : "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. For other products, add them to your quote list."]
       : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
     ...(LIMITED_ORDERING
-      ? [["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."]]
+      ? [
+          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your business details and send. WhatsApp opens with your list and we reply with price, stock and delivery time. Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence."],
+          ["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."],
+        ]
       : []),
     ["Are these products approved in my country?", "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
     ["How do I compare brands of the same medicine?", "Search by the salt name (for example \"atorvastatin\"), or open any product to see other brands with the same composition."],

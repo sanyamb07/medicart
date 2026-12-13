@@ -17,6 +17,7 @@ import ProductDetail from "./pages/ProductDetail";
 const Compare = lazy(() => import("./pages/Compare"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Cart = lazy(() => import("./pages/Cart"));
+const Quote = lazy(() => import("./pages/Quote"));
 const Enquiry = lazy(() => import("./pages/Enquiry"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
@@ -116,6 +117,7 @@ export default function App() {
           <Route path="/products" element={<ProductListing />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
           <Route path="/enquiry" element={<Enquiry />} />
+          <Route path="/quote" element={<Quote />} />
           {CATALOGUE_ONLY ? (
             <>
               {/* Catalogue-only: shopping and customer-account pages lead to the enquiry form. */}

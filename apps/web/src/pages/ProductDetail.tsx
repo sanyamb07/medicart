@@ -1,3 +1,4 @@
+import QuoteButton from "../components/QuoteButton";
 import { productImage } from "../lib/illustration";
 import { useEffect, useState } from "react";
 import { absoluteUrl, useSeo } from "../lib/seo";
@@ -16,7 +17,6 @@ import {
   ExternalLink,
   Info,
   Lock,
-  MessageSquareText,
   Pill,
   ShieldAlert,
   ShoppingCart,
@@ -519,7 +519,7 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
 // Label text arrives as plain paragraphs; " - " runs are list items and an
 // "Ingredient: …" prefix (multi-ingredient products) is shown as a heading.
 // Catalogue-only replacement for the price and buy box: no price, no cart,
-// one way to act — ask a question.
+// one way to act — add it to a quote list (or ask a question).
 function EnquiryBox({ product }: { product: Product }) {
   return (
     <div className="mt-6 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
@@ -530,12 +530,16 @@ function EnquiryBox({ product }: { product: Product }) {
         </div>
       )}
       <p className="text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
-      <Link
-        to={`/enquiry?product=${encodeURIComponent(product.slug)}`}
-        className="btn btn-primary btn-lg mt-5 w-full"
-      >
-        <MessageSquareText size={18} aria-hidden /> Enquire about this product
-      </Link>
+      <QuoteButton product={product} className="btn-lg mt-5 w-full" />
+      {product.quotable && (
+        <p className="mt-3 text-center text-sm text-ink-500">
+          Add more products, then send one list. Or{" "}
+          <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="font-medium text-brand-700 underline underline-offset-2">
+            ask a question
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }
@@ -543,9 +547,7 @@ function EnquiryBox({ product }: { product: Product }) {
 function MobileEnquiryBar({ product }: { product: Product }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
-      <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="btn btn-primary w-full">
-        <MessageSquareText size={18} aria-hidden /> Enquire about this product
-      </Link>
+      <QuoteButton product={product} className="w-full" />
     </div>
   );
 }

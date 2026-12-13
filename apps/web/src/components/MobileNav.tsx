@@ -1,8 +1,9 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { FileUp, Heart, Home, LayoutGrid, MessageSquareText, ShoppingBag, ShoppingCart, User } from "lucide-react";
+import { FileUp, Heart, ClipboardList, Home, LayoutGrid, ShoppingBag, ShoppingCart, User } from "lucide-react";
 import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
+import { useQuoteList } from "../lib/quote";
 import { useMarket } from "../hooks/useMarket";
 
 // Thumb-reach navigation for phones. Hidden on pages that render their own
@@ -14,6 +15,7 @@ export default function MobileNav() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const { t } = useMarket();
+  const quoteCount = useQuoteList().length;
   if (PAGES_WITH_ACTION_BAR.some((r) => r.test(pathname))) return null;
   const count = cart?.itemCount ?? 0;
 
@@ -27,7 +29,7 @@ export default function MobileNav() {
         ...(LIMITED_ORDERING
           ? [{ to: "/cart", label: t("nav.cart"), icon: ShoppingCart, badge: count }]
           : [{ to: "/wishlist", label: "Saved", icon: Heart }]),
-        { to: "/enquiry", label: "Enquire", icon: MessageSquareText },
+        { to: "/quote", label: "Quote", icon: ClipboardList, badge: quoteCount },
       ]
     : [
     { to: "/", label: t("nav.home"), icon: Home, end: true },

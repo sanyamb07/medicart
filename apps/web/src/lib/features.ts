@@ -32,15 +32,16 @@ export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMI
 export const CATALOGUE_NOTICE_SHORT = RX_ORDERING
   ? "Prescription medicines need a valid prescription, checked by our pharmacist before you pay."
   : LIMITED_ORDERING
-  ? "Selected health products can be ordered online. Prescription medicines are shown for information only."
+  ? "Build a list and get quotes on WhatsApp. Prescription medicines are quoted to licensed businesses only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
 export const CATALOGUE_NOTICE_LONG =
   (RX_ORDERING
     ? "Products with an Add to cart button can be ordered here for delivery in India. Prescription medicines are supplied only " +
       "after our pharmacist approves a valid prescription. Products "
     : LIMITED_ORDERING
-    ? "Products with an Add to cart button can be ordered here for delivery in India. Everything else, including all " +
-      "prescription medicines, is shown for information only: we do not currently sell, dispense, prescribe or ship it. Medicines "
+    ? "OneTrueDose connects buyers with suppliers. Products with an Add to cart button can be ordered here for delivery in India. " +
+      "For everything else you can request a quote: no sale is made on this website, and prescription medicines are quoted only to " +
+      "pharmacies, distributors and hospitals with a drug licence. We do not sell prescription medicines to patients. Medicines "
     : "OneTrueDose is a product information catalogue. We do not currently sell, dispense, prescribe or ship " +
       "medicines, and we take no payments. Products ") +
   "listed are not represented as approved or available in your " +

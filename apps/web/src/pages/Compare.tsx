@@ -1,3 +1,4 @@
+import QuoteButton from "../components/QuoteButton";
 import { productImage } from "../lib/illustration";
 import { useMemo } from "react";
 import { useSeo } from "../lib/seo";
@@ -312,11 +313,7 @@ function AddButton({ product }: { product: Product }) {
   const inCart = qtyOf(product.id);
   const name = titleCase(product.name);
   if (!canOrder(product)) {
-    return (
-      <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="btn btn-sm btn-secondary" aria-label={`Enquire about ${name}`}>
-        Enquire
-      </Link>
-    );
+    return <QuoteButton product={product} className="btn-sm" />;
   }
   if (inCart > 0) {
     return (

@@ -68,7 +68,12 @@ func BuildHandoffLink(businessNumberE164NoPlus string, o OrderSummary) string {
 	fmt.Fprintf(&b, "Delivery PIN: %s\n", o.PINCode)
 	b.WriteString("Please confirm availability. Thank you!")
 
+	return Link(businessNumberE164NoPlus, b.String())
+}
+
+// Link returns a wa.me URL that opens a chat with text already written.
+func Link(businessNumberE164NoPlus, text string) string {
 	q := url.Values{}
-	q.Set("text", b.String())
+	q.Set("text", text)
 	return fmt.Sprintf("https://wa.me/%s?%s", businessNumberE164NoPlus, q.Encode())
 }

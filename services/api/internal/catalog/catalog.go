@@ -45,7 +45,10 @@ type Product struct {
 	InStock              bool    `json:"inStock"`
 	// Orderable is false when this storefront does not sell the product
 	// online (internal/orderpolicy); the UI then offers an enquiry instead.
-	Orderable    bool          `json:"orderable"`
+	Orderable bool `json:"orderable"`
+	// Quotable is false for controlled substances, which can only be asked
+	// about through the enquiry form (internal/enquiries/quotes.go).
+	Quotable     bool          `json:"quotable"`
 	AvailableQty int           `json:"availableQty"`
 	ImageURL     *string       `json:"imageUrl"`
 	Images       []string      `json:"images,omitempty"`
@@ -143,7 +146,7 @@ const productColumns = `
 	p.generic_name, p.strength, p.dosage_form, p.pack_size,
 	p.description, p.key_uses, p.storage_info, p.manufacturer_info,
 	p.mrp_paise, p.price_paise, p.requires_prescription, p.max_qty_per_order,
-	p.is_demo_data, p.is_featured, p.is_active,
+	p.is_demo_data, p.is_featured, p.is_active, p.is_controlled_substance,
 	COALESCE((
 		SELECT SUM(ib.qty_on_hand - ib.qty_reserved)
 		  FROM inventory_batches ib
@@ -157,6 +160,7 @@ const productColumns = `
 func scanProduct(row rowScanner) (*Product, error) {
 	var p Product
 	var availQty int64
+	var controlled bool
 	var imageKey *string
 	if err := row.Scan(
 		&p.ID, &p.SKU, &p.Slug, &p.Name,
@@ -164,7 +168,7 @@ func scanProduct(row rowScanner) (*Product, error) {
 		&p.GenericName, &p.Strength, &p.DosageForm, &p.PackSize,
 		&p.Description, &p.KeyUses, &p.StorageInfo, &p.ManufacturerInfo,
 		&p.MRPPaise, &p.PricePaise, &p.RequiresPrescription, &p.MaxQtyPerOrder,
-		&p.IsDemoData, &p.IsFeatured, &p.IsActive,
+		&p.IsDemoData, &p.IsFeatured, &p.IsActive, &controlled,
 		&availQty, &imageKey,
 	); err != nil {
 		return nil, err
@@ -172,6 +176,7 @@ func scanProduct(row rowScanner) (*Product, error) {
 	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
 	p.AvailableQty = int(availQty)
 	p.InStock = availQty > 0
+	p.Quotable = !controlled
 	p.ImageURL = imageKey
 	return &p, nil
 }
@@ -298,6 +303,7 @@ func (r *Repo) List(ctx context.Context, f ListFilter) ([]*Product, int, error) 
 func scanProductWithRank(row rowScanner, rank *float64) (*Product, error) {
 	var p Product
 	var availQty int64
+	var controlled bool
 	var imageKey *string
 	if err := row.Scan(
 		&p.ID, &p.SKU, &p.Slug, &p.Name,
@@ -305,7 +311,7 @@ func scanProductWithRank(row rowScanner, rank *float64) (*Product, error) {
 		&p.GenericName, &p.Strength, &p.DosageForm, &p.PackSize,
 		&p.Description, &p.KeyUses, &p.StorageInfo, &p.ManufacturerInfo,
 		&p.MRPPaise, &p.PricePaise, &p.RequiresPrescription, &p.MaxQtyPerOrder,
-		&p.IsDemoData, &p.IsFeatured, &p.IsActive,
+		&p.IsDemoData, &p.IsFeatured, &p.IsActive, &controlled,
 		&availQty, &imageKey, rank,
 	); err != nil {
 		return nil, err
@@ -313,6 +319,7 @@ func scanProductWithRank(row rowScanner, rank *float64) (*Product, error) {
 	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
 	p.AvailableQty = int(availQty)
 	p.InStock = availQty > 0
+	p.Quotable = !controlled
 	p.ImageURL = imageKey
 	return &p, nil
 }

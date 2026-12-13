@@ -21,7 +21,7 @@ const businessProductColumns = `
 	p.description, p.key_uses, p.storage_info, p.manufacturer_info,
 	bp.mrp_minor, bp.price_minor, bp.requires_prescription,
 	p.max_qty_per_order,
-	p.is_demo_data, bp.is_featured, p.is_active,
+	p.is_demo_data, bp.is_featured, p.is_active, p.is_controlled_substance,
 	COALESCE((
 		SELECT SUM(ib.qty_on_hand - ib.qty_reserved)
 		  FROM inventory_batches ib

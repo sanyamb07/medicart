@@ -1,7 +1,8 @@
+import { useQuoteList } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, MessageSquareText, Package, ShoppingCart, User, ShoppingBag } from "lucide-react";
+import { FileUp, Heart, ClipboardList, Package, ShoppingCart, User, ShoppingBag } from "lucide-react";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
@@ -83,6 +84,7 @@ export default function Header() {
     io.observe(el);
     return () => io.disconnect();
   }, [location.pathname]);
+  const quoteCount = useQuoteList().length;
   const firstName = user?.fullName?.split(" ")[0];
 
   return (
@@ -122,8 +124,11 @@ export default function Header() {
               <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
                 {CATALOGUE_ONLY ? (
                   <>
-                  <Link to="/enquiry" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1">
-                    <MessageSquareText size={16} aria-hidden /> Enquire
+                  <Link to="/quote" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1" aria-label={`Quote list, ${quoteCount} products`}>
+                    <ClipboardList size={16} aria-hidden /> Quote list
+                    {quoteCount > 0 && (
+                      <span className="rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white tabular">{quoteCount}</span>
+                    )}
                   </Link>
                   {CAN_ORDER && (
                     <Link to="/track" className="icon-btn xl:w-auto xl:gap-1.5 xl:px-2.5 xl:text-sm xl:font-medium" aria-label={t("nav.trackOrder")} title={t("nav.trackOrder")}>

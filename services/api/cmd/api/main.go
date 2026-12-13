@@ -134,7 +134,8 @@ func run() error {
 		Host: cfg.Email.SMTPHost, Port: cfg.Email.SMTPPort, Username: cfg.Email.SMTPUsername,
 		Password: cfg.Email.SMTPPassword, From: cfg.Email.From, TLS: cfg.Email.SMTPTLS,
 	}, log)
-	enquiryHandlers := enquiries.NewHandlers(enquiryRepo).WithEmailAlerts(mailer, cfg.Email.EnquiryTo, cfg.PublicSiteURL)
+	enquiryHandlers := enquiries.NewHandlers(enquiryRepo).WithEmailAlerts(mailer, cfg.Email.EnquiryTo, cfg.PublicSiteURL).
+		WithWhatsApp(cfg.WhatsApp.BusinessNumber, cfg.BrandName)
 
 	cartSvc := cart.NewService(pool)
 	cartSvc.SetOrderPolicy(orderPolicy)
