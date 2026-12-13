@@ -28,7 +28,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -273,7 +273,7 @@ function Hero() {
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
               ? LIMITED_ORDERING
-                ? "Monitors, syringes, masks, skin care and wellness. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
+                ? "Browse more than 3,000 medicines and health products. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
@@ -639,7 +639,7 @@ function HealthGuides() {
 function CatalogueFAQ() {
   const faqs = [
     LIMITED_ORDERING
-      ? ["What can I order on OneTrueDose?", "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
+      ? ["What can I order on OneTrueDose?", RX_ORDERING ? "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines need a valid prescription, which our pharmacist checks before you pay." : "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
       : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
     ...(LIMITED_ORDERING
       ? [["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."]]

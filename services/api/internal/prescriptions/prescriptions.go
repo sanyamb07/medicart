@@ -1,9 +1,9 @@
 // Package prescriptions implements upload and pharmacist review of
 // prescription images/PDFs. This is deliberately independent of order
 // checkout: FEATURE_RX_SALES_ENABLED gates whether a prescription-required
-// item can be bought at all, and that gate is untouched by this package. A
-// customer can upload a prescription for pharmacist review regardless, but
-// nothing here unblocks a sale.
+// item can be bought at all, and that gate is untouched by this package. An
+// order with prescription items goes ahead only once the prescription attached
+// to it is approved here (orders.requireApprovedRx).
 package prescriptions
 
 import (
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,8 +48,25 @@ type Prescription struct {
 	IssuedOn     *time.Time `json:"issuedOn"`
 	ValidUntil   *time.Time `json:"validUntil"`
 	UploadedAt   time.Time  `json:"uploadedAt"`
+	// Order is what the prescription was uploaded for (review queue only).
+	Order *OrderContext `json:"order,omitempty"`
 
 	storageKey string
+}
+
+// OrderContext lets the pharmacist compare the prescription with the order.
+type OrderContext struct {
+	Reference     string   `json:"reference"`
+	RecipientName string   `json:"recipientName"`
+	Items         []string `json:"items"`
+}
+
+// Prescriber is read from the prescription by the pharmacist.
+type Prescriber struct {
+	DoctorName  string
+	DoctorRegNo string
+	IssuedOn    *time.Time
+	ValidUntil  *time.Time
 }
 
 type Review struct {
@@ -173,13 +191,34 @@ func (s *Service) ListForCustomer(ctx context.Context, customerID string) ([]Pre
 func (s *Service) ListPendingReview(ctx context.Context, businessID string) ([]Prescription, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, customer_id, business_id, original_name, content_type, size_bytes, status, doctor_name, doctor_reg_no, issued_on, valid_until, uploaded_at
-		FROM prescriptions WHERE business_id = $1 AND status = 'PENDING_REVIEW' ORDER BY uploaded_at ASC
+		FROM prescriptions WHERE business_id = $1 AND status = 'PENDING_REVIEW'
+		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.prescription_id = prescriptions.id AND o.status = 'CANCELLED')
+		ORDER BY uploaded_at ASC
 	`, businessID)
 	if err != nil {
 		return nil, fmt.Errorf("list pending prescriptions: %w", err)
 	}
-	defer rows.Close()
-	return scanList(rows)
+	list, err := scanList(rows)
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		var o OrderContext
+		err := s.pool.QueryRow(ctx, `
+			SELECT o.reference, o.recipient_name,
+			       ARRAY(SELECT oi.product_name || ' x ' || oi.qty FROM order_items oi
+			              WHERE oi.order_id = o.id AND oi.requires_prescription ORDER BY oi.created_at)
+			  FROM orders o WHERE o.prescription_id = $1 LIMIT 1`, list[i].ID).Scan(&o.Reference, &o.RecipientName, &o.Items)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("load order for prescription: %w", err)
+		}
+		list[i].Order = &o
+	}
+	return list, nil
 }
 
 func scanList(rows pgx.Rows) ([]Prescription, error) {
@@ -227,6 +266,12 @@ func (s *Service) SignedURL(ctx context.Context, prescriptionID string, requeste
 // Only the decision + note are customer-visible; the full review history is
 // kept for audit regardless.
 func (s *Service) Review(ctx context.Context, businessID, prescriptionID, reviewerStaffID, decision string, notes *string) (*Prescription, error) {
+	return s.ReviewWithPrescriber(ctx, businessID, prescriptionID, reviewerStaffID, decision, notes, Prescriber{})
+}
+
+// ReviewWithPrescriber is Review plus the prescriber's details. They are
+// required to approve a prescription that releases an order.
+func (s *Service) ReviewWithPrescriber(ctx context.Context, businessID, prescriptionID, reviewerStaffID, decision string, notes *string, by Prescriber) (*Prescription, error) {
 	if decision != "APPROVED" && decision != "REJECTED" && decision != "MORE_INFO_NEEDED" {
 		return nil, httpx.ErrValidation.WithMessage("decision must be APPROVED, REJECTED, or MORE_INFO_NEEDED")
 	}
@@ -241,6 +286,23 @@ func (s *Service) Review(ctx context.Context, businessID, prescriptionID, review
 		}
 		if !owns {
 			return httpx.ErrNotFound
+		}
+
+		if decision == "APPROVED" {
+			var forOrder bool
+			if err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM orders WHERE prescription_id = $1)`, prescriptionID).Scan(&forOrder); err != nil {
+				return fmt.Errorf("check order: %w", err)
+			}
+			if forOrder && (strings.TrimSpace(by.DoctorName) == "" || strings.TrimSpace(by.DoctorRegNo) == "" || by.IssuedOn == nil) {
+				return httpx.ErrValidation.WithMessage("Enter the doctor's name, registration number and the prescription date before approving.")
+			}
+			now := time.Now()
+			if by.IssuedOn != nil && by.IssuedOn.After(now) {
+				return httpx.ErrValidation.WithMessage("The prescription date is in the future.")
+			}
+			if by.ValidUntil != nil && by.ValidUntil.AddDate(0, 0, 1).Before(now) {
+				return httpx.ErrValidation.WithMessage("This prescription has expired.")
+			}
 		}
 
 		if _, err := q.Exec(ctx, `
@@ -258,9 +320,12 @@ func (s *Service) Review(ctx context.Context, businessID, prescriptionID, review
 		}
 
 		return q.QueryRow(ctx, `
-			UPDATE prescriptions SET status = $2 WHERE id = $1
+			UPDATE prescriptions SET status = $2, doctor_name = COALESCE(NULLIF($3, ''), doctor_name),
+			       doctor_reg_no = COALESCE(NULLIF($4, ''), doctor_reg_no),
+			       issued_on = COALESCE($5, issued_on), valid_until = COALESCE($6, valid_until)
+			 WHERE id = $1
 			RETURNING id, customer_id, business_id, original_name, content_type, size_bytes, status, doctor_name, doctor_reg_no, issued_on, valid_until, uploaded_at
-		`, prescriptionID, newStatus).Scan(
+		`, prescriptionID, newStatus, strings.TrimSpace(by.DoctorName), strings.TrimSpace(by.DoctorRegNo), by.IssuedOn, by.ValidUntil).Scan(
 			&p.ID, &p.CustomerID, &p.BusinessID, &p.OriginalName, &p.ContentType, &p.SizeBytes, &p.Status,
 			&p.DoctorName, &p.DoctorRegNo, &p.IssuedOn, &p.ValidUntil, &p.UploadedAt,
 		)

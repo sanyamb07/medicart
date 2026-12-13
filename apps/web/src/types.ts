@@ -149,6 +149,8 @@ export interface Order {
   items: OrderItem[];
   history?: StatusEvent[];
   payment?: PaymentSummary | null;
+  /** The prescription attached to this order, once uploaded. */
+  prescription?: { id: string; status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "EXPIRED"; note: string | null } | null;
 }
 
 export interface OrderListItem {
@@ -189,6 +191,8 @@ export interface Prescription {
   issuedOn: string | null;
   validUntil: string | null;
   uploadedAt: string;
+  /** What it was uploaded for (pharmacist queue only). */
+  order?: { reference: string; recipientName: string; items: string[] };
 }
 
 export const PRESCRIPTION_STATUS_LABELS: Record<Prescription["status"], string> = {

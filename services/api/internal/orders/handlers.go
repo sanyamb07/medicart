@@ -9,6 +9,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/cart"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
 	"github.com/sanyam/medicart/services/api/internal/platform/usdprice"
+	"github.com/sanyam/medicart/services/api/internal/prescriptions"
 	"github.com/sanyam/medicart/services/api/internal/whatsapp"
 )
 
@@ -21,7 +22,11 @@ type Handlers struct {
 	// affiliateSvc may be nil (tests that don't exercise the affiliate
 	// program): every call site below checks for nil first.
 	affiliateSvc *affiliate.Service
+	rxSvc        *prescriptions.Service
 }
+
+// WithPrescriptions lets a guest attach a prescription to their order.
+func (h *Handlers) WithPrescriptions(svc *prescriptions.Service) *Handlers { h.rxSvc = svc; return h }
 
 func NewHandlers(svc *Service, cartSvc *cart.Service, rec *audit.Recorder, whatsappNumber string, affiliateSvc *affiliate.Service) *Handlers {
 	return &Handlers{svc: svc, cartSvc: cartSvc, rec: rec, whatsappNumber: whatsappNumber, affiliateSvc: affiliateSvc}
@@ -42,6 +47,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.POST("/orders/:reference/track", h.track)
 	r.POST("/orders/:reference/whatsapp-handoff", h.whatsappHandoff)
 	r.POST("/orders/:reference/cancel", h.customerCancel)
+	r.POST("/orders/:reference/prescription", h.uploadPrescription)
 
 	// Signed-in customer's own order history — an alternative to
 	// reference+mobile tracking, gated by session rather than a shared secret.
@@ -194,6 +200,52 @@ func (h *Handlers) whatsappHandoff(c *gin.Context) {
 	}
 	link := h.handoffLink(order)
 	httpx.OK(c, gin.H{"whatsappLink": link})
+}
+
+// uploadPrescription takes multipart fields "contactMobile" and "file". The
+// order reference plus mobile number authorise it, as for tracking.
+func (h *Handlers) uploadPrescription(c *gin.Context) {
+	if h.rxSvc == nil {
+		httpx.Fail(c, httpx.ErrNotFound)
+		return
+	}
+	file, header, err := c.Request.FormFile("file")
+	if err != nil {
+		httpx.Fail(c, httpx.ErrValidation.WithMessage("No file was attached."))
+		return
+	}
+	defer file.Close()
+	ctx := c.Request.Context()
+	mobile := auth.NormaliseMobile(c.Request.FormValue("contactMobile"))
+	order, err := h.svc.GetByReferenceForCustomer(ctx, c.Param("reference"), mobile)
+	if err == ErrOrderNotFound {
+		httpx.Fail(c, httpx.ErrNotFound.WithMessage("We could not find an order matching those details."))
+		return
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	customerID, businessID, err := h.svc.PrescriptionTarget(ctx, order.ID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	rx, err := h.rxSvc.Upload(ctx, businessID, customerID, header.Filename, header.Header.Get("Content-Type"), header.Size, file)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if err := h.svc.AttachPrescription(ctx, order.ID, rx.ID); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	order, err = h.svc.GetByReferenceForCustomer(ctx, order.Reference, mobile)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.Created(c, order)
 }
 
 type cancelReq struct {

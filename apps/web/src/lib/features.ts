@@ -15,6 +15,13 @@ export const CATALOGUE_ONLY = import.meta.env.VITE_CATALOGUE_ONLY === "true";
 // Those get prices, a cart, guest checkout and the WhatsApp handoff; payment
 // is agreed on WhatsApp. Everything else keeps the enquiry form.
 export const LIMITED_ORDERING = CATALOGUE_ONLY && import.meta.env.VITE_LIMITED_ORDERING === "true";
+// RX_ORDERING: prescription medicines cleared by the pharmacist can be ordered
+// too. Every such order needs an uploaded prescription, and the API lets
+// nothing reach payment before a pharmacist approves it.
+export const RX_ORDERING = LIMITED_ORDERING && import.meta.env.VITE_RX_ORDERING === "true";
+/** Shown in the footer when prescription medicines are sold. */
+export const PHARMACY_LICENCE = (import.meta.env.VITE_PHARMACY_LICENCE as string | undefined) ?? "";
+export const PHARMACIST = (import.meta.env.VITE_PHARMACIST as string | undefined) ?? "";
 /** Cart, checkout and order tracking exist on this storefront. */
 export const CAN_ORDER = !CATALOGUE_ONLY || LIMITED_ORDERING;
 /** This product can be bought here (the API enforces the same list). */
@@ -22,11 +29,16 @@ export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMI
 
 // One wording for the catalogue-only notice, used by the site banner, the
 // footer and the enquiry page. Changing it here changes it everywhere.
-export const CATALOGUE_NOTICE_SHORT = LIMITED_ORDERING
+export const CATALOGUE_NOTICE_SHORT = RX_ORDERING
+  ? "Prescription medicines need a valid prescription, checked by our pharmacist before you pay."
+  : LIMITED_ORDERING
   ? "Selected health products can be ordered online. Prescription medicines are shown for information only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
 export const CATALOGUE_NOTICE_LONG =
-  (LIMITED_ORDERING
+  (RX_ORDERING
+    ? "Products with an Add to cart button can be ordered here for delivery in India. Prescription medicines are supplied only " +
+      "after our pharmacist approves a valid prescription. Products "
+    : LIMITED_ORDERING
     ? "Products with an Add to cart button can be ordered here for delivery in India. Everything else, including all " +
       "prescription medicines, is shown for information only: we do not currently sell, dispense, prescribe or ship it. Medicines "
     : "OneTrueDose is a product information catalogue. We do not currently sell, dispense, prescribe or ship " +

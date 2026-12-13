@@ -121,6 +121,18 @@ func (r *Repo) markOrderable(ps ...*Product) {
 	}
 }
 
+// ApprovedRxSKUs lists the prescription products cleared for online sale.
+func (r *Repo) ApprovedRxSKUs(ctx context.Context) ([]string, error) {
+	var skus []string
+	err := r.pool.QueryRow(ctx, `
+		SELECT COALESCE(array_agg(sku), '{}') FROM products
+		 WHERE online_rx_approved AND requires_prescription AND is_active AND NOT is_controlled_substance`).Scan(&skus)
+	if err != nil {
+		return nil, fmt.Errorf("approved prescription products: %w", err)
+	}
+	return skus, nil
+}
+
 func NewRepo(pool *db.Pool) *Repo { return &Repo{pool: pool} }
 
 // scanColumns is the shared SELECT list for a product row, used by both List

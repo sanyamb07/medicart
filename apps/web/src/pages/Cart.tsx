@@ -72,9 +72,13 @@ export default function Cart() {
                   <p className="mt-0.5">
                     A pharmacist must verify your prescription before the order is confirmed, and payment is requested only after that.
                   </p>
-                  <Link to="/upload-prescription" className="mt-1.5 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
-                    <FileUp size={14} /> Upload prescription now
-                  </Link>
+                  {LIMITED_ORDERING ? (
+                    <p className="mt-1.5 font-semibold">You upload it on the next page.</p>
+                  ) : (
+                    <Link to="/upload-prescription" className="mt-1.5 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                      <FileUp size={14} /> Upload prescription now
+                    </Link>
+                  )}
                 </div>
               </div>
             )}

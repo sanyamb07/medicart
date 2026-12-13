@@ -3,6 +3,7 @@ package prescriptions
 import (
 	"errors"
 	"io"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -141,6 +142,22 @@ func (h *Handlers) signedURLAdmin(c *gin.Context) {
 type reviewReq struct {
 	Decision string  `json:"decision" binding:"required"`
 	Notes    *string `json:"notes"`
+	// Read from the prescription by the pharmacist; dates are YYYY-MM-DD.
+	DoctorName  string `json:"doctorName" binding:"max=160"`
+	DoctorRegNo string `json:"doctorRegNo" binding:"max=80"`
+	IssuedOn    string `json:"issuedOn"`
+	ValidUntil  string `json:"validUntil"`
+}
+
+func parseDate(s string) (*time.Time, error) {
+	if s == "" {
+		return nil, nil
+	}
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		return nil, httpx.ErrValidation.WithMessage("Enter dates as YYYY-MM-DD.")
+	}
+	return &t, nil
 }
 
 func (h *Handlers) review(c *gin.Context) {
@@ -158,7 +175,18 @@ func (h *Handlers) review(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	rec, err := h.svc.Review(c.Request.Context(), businessID, c.Param("id"), p.UserID, req.Decision, req.Notes)
+	issued, err := parseDate(req.IssuedOn)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	until, err := parseDate(req.ValidUntil)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	rec, err := h.svc.ReviewWithPrescriber(c.Request.Context(), businessID, c.Param("id"), p.UserID, req.Decision, req.Notes,
+		Prescriber{DoctorName: req.DoctorName, DoctorRegNo: req.DoctorRegNo, IssuedOn: issued, ValidUntil: until})
 	if err != nil {
 		httpx.Fail(c, err)
 		return

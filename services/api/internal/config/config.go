@@ -64,6 +64,9 @@ type Config struct {
 	// OrderingAllowedSKUs limits online ordering to these products (empty =
 	// the whole catalogue, development only). See internal/orderpolicy.
 	OrderingAllowedSKUs []string
+	// Pharmacy identifies who is legally responsible for prescription sales.
+	// FEATURE_RX_SALES_ENABLED cannot be switched on in production without it.
+	Pharmacy PharmacyConfig
 	// CustomerAccounts=false refuses customer sign-in (one-time codes),
 	// account pages, prescription uploads and affiliate sign-up while guest
 	// ordering stays open. Needed where no SMS provider delivers the codes.
@@ -215,9 +218,13 @@ func Load() (*Config, error) {
 		RxSales:             boolean("FEATURE_RX_SALES_ENABLED", false),
 		OrderingEnabled:     boolean("FEATURE_ORDERING_ENABLED", true),
 		OrderingAllowedSKUs: list("ORDERING_ALLOWED_SKUS", ""),
-		CustomerAccounts:    boolean("FEATURE_CUSTOMER_ACCOUNTS_ENABLED", true),
-		BrandName:           str("BRAND_NAME", "MediCart"),
-		DemoDataFlag:        boolean("FEATURE_DEMO_DATA_BANNER", true),
+		Pharmacy: PharmacyConfig{
+			LicenceNumbers: str("PHARMACY_LICENCE_NUMBERS", ""), LicenceValidUntil: str("PHARMACY_LICENCE_VALID_UNTIL", ""),
+			PharmacistName: str("PHARMACIST_NAME", ""), PharmacistRegNo: str("PHARMACIST_REG_NO", ""),
+		},
+		CustomerAccounts: boolean("FEATURE_CUSTOMER_ACCOUNTS_ENABLED", true),
+		BrandName:        str("BRAND_NAME", "MediCart"),
+		DemoDataFlag:     boolean("FEATURE_DEMO_DATA_BANNER", true),
 	}
 	return c, c.Validate()
 }
@@ -238,6 +245,31 @@ func (c *Config) MFAKey() ([]byte, error) {
 		return nil, fmt.Errorf("MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded")
 	}
 	return k, nil
+}
+
+// PharmacyConfig is the licence and pharmacist behind prescription sales.
+type PharmacyConfig struct {
+	LicenceNumbers    string
+	LicenceValidUntil string // YYYY-MM-DD
+	PharmacistName    string
+	PharmacistRegNo   string
+}
+
+func (p PharmacyConfig) problems(now time.Time) []string {
+	var errs []string
+	for name, v := range map[string]string{"PHARMACY_LICENCE_NUMBERS": p.LicenceNumbers,
+		"PHARMACIST_NAME": p.PharmacistName, "PHARMACIST_REG_NO": p.PharmacistRegNo} {
+		if strings.TrimSpace(v) == "" {
+			errs = append(errs, "FEATURE_RX_SALES_ENABLED=true requires "+name)
+		}
+	}
+	until, err := time.Parse("2006-01-02", p.LicenceValidUntil)
+	if err != nil {
+		errs = append(errs, "FEATURE_RX_SALES_ENABLED=true requires PHARMACY_LICENCE_VALID_UNTIL (YYYY-MM-DD)")
+	} else if !now.Before(until.AddDate(0, 0, 1)) {
+		errs = append(errs, "PHARMACY_LICENCE_VALID_UNTIL has passed: prescription sales cannot run on an expired licence")
+	}
+	return errs
 }
 
 func (c *Config) IsProduction() bool { return strings.EqualFold(c.AppEnv, "production") }
@@ -271,10 +303,14 @@ func (c *Config) Validate() error {
 	if c.Payments.Driver == "none" && c.OrderingEnabled {
 		errs = append(errs, "PAYMENT_DRIVER=none requires FEATURE_ORDERING_ENABLED=false")
 	}
-	// Manual payment has no prescription or payment checks of its own, so it
-	// may only be used for an explicit list of products, never for Rx sales.
-	if c.Payments.Driver == "manual" && c.OrderingEnabled && (len(c.OrderingAllowedSKUs) == 0 || c.RxSales) {
-		errs = append(errs, "PAYMENT_DRIVER=manual requires ORDERING_ALLOWED_SKUS and FEATURE_RX_SALES_ENABLED=false")
+	// Manual payment may only be used for an explicit list of products.
+	// Prescription products have their own list (products.online_rx_approved)
+	// and go ahead only after a pharmacist approves the order's prescription.
+	if c.Payments.Driver == "manual" && c.OrderingEnabled && len(c.OrderingAllowedSKUs) == 0 {
+		errs = append(errs, "PAYMENT_DRIVER=manual requires ORDERING_ALLOWED_SKUS")
+	}
+	if c.RxSales && (c.IsProduction() || c.Payments.Driver == "manual") {
+		errs = append(errs, c.Pharmacy.problems(time.Now())...)
 	}
 	if c.RxSales && !c.OrderingEnabled {
 		errs = append(errs, "FEATURE_RX_SALES_ENABLED=true contradicts FEATURE_ORDERING_ENABLED=false")

@@ -86,9 +86,20 @@ func TestLimitedOrdering(t *testing.T) {
 	if err := limited().Validate(); err != nil {
 		t.Fatalf("limited ordering rejected: %v", err)
 	}
+	rx := func(c *Config) {
+		c.RxSales = true
+		c.Pharmacy = PharmacyConfig{"TEST-20B-1", "2099-12-31", "Test Pharmacist", "TEST-REG-1"}
+	}
+	withRx := limited()
+	rx(withRx)
+	if err := withRx.Validate(); err != nil {
+		t.Fatalf("licensed prescription sales rejected: %v", err)
+	}
 	for name, mutate := range map[string]func(*Config){
 		"no product list":    func(c *Config) { c.OrderingAllowedSKUs = nil },
-		"rx sales":           func(c *Config) { c.RxSales = true },
+		"rx without licence": func(c *Config) { c.RxSales = true },
+		"expired licence":    func(c *Config) { rx(c); c.Pharmacy.LicenceValidUntil = "2020-01-01" },
+		"no pharmacist":      func(c *Config) { rx(c); c.Pharmacy.PharmacistRegNo = " " },
 		"no whatsapp number": func(c *Config) { c.WhatsApp.BusinessNumber = "" },
 	} {
 		c := limited()

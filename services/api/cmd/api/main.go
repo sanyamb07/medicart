@@ -112,6 +112,17 @@ func run() error {
 	catalogRepo := catalog.NewRepo(pool)
 	// Online ordering can be limited to an approved list of products.
 	orderPolicy := orderpolicy.New(cfg.OrderingAllowedSKUs)
+	if cfg.RxSales && orderPolicy != nil {
+		// Read once: restart the API after changing products.online_rx_approved.
+		rxCtx, rxCancel := context.WithTimeout(context.Background(), 15*time.Second)
+		rxSKUs, err := catalogRepo.ApprovedRxSKUs(rxCtx)
+		rxCancel()
+		if err != nil {
+			return err
+		}
+		orderPolicy.WithRx(rxSKUs)
+		log.Info("prescription products open for online ordering", "count", len(rxSKUs))
+	}
 	catalogRepo.SetOrderPolicy(orderPolicy)
 	catalogHandlers := catalog.NewHandlers(catalogRepo)
 
@@ -167,6 +178,9 @@ func run() error {
 	prescriptionSvc.SetScanner(scanner)
 	log.Info("upload malware scanner", "driver", scanner.Name())
 	prescriptionHandlers := prescriptions.NewHandlers(prescriptionSvc)
+	if cfg.RxSales {
+		orderHandlers.WithPrescriptions(prescriptionSvc)
+	}
 
 	assistantSvc := assistant.NewService(catalogRepo, shipSvc, orderSvc, crmRepo, enquiryRepo)
 	assistantHandlers := assistant.NewHandlers(assistantSvc)
@@ -288,7 +302,12 @@ func run() error {
 			paymentAdmin := admin.Group("", tenancy.RequireBusinessRole(bizRepo, httpx.RoleAdmin, httpx.RoleOrderManager))
 			paymentHandlers.RegisterAdmin(paymentAdmin)
 
-			rxAdmin := admin.Group("", tenancy.RequireBusinessRole(bizRepo, httpx.RoleAdmin, httpx.RolePharmacist))
+			// Once prescriptions unlock real sales, only a pharmacist reviews them.
+			rxRoles := []string{httpx.RolePharmacist}
+			if !cfg.RxSales {
+				rxRoles = append(rxRoles, httpx.RoleAdmin)
+			}
+			rxAdmin := admin.Group("", tenancy.RequireBusinessRole(bizRepo, rxRoles...))
 			prescriptionHandlers.RegisterAdmin(rxAdmin)
 
 			// A business's own catalog selection + pricing + inventory —

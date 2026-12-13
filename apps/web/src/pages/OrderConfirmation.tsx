@@ -7,6 +7,7 @@ import type { Order } from "../types";
 import { track } from "../lib/analytics";
 import { titleCase } from "../lib/categories";
 import { LIMITED_ORDERING } from "../lib/features";
+import OrderPrescription from "../components/OrderPrescription";
 
 interface LocationState {
   order: Order;
@@ -40,6 +41,9 @@ export default function OrderConfirmation() {
   const location = useLocation();
   const state = location.state as LocationState | undefined;
   const qc = useQueryClient();
+  const [uploaded, setUploaded] = useState<Order | null>(null);
+  // WhatsApp waits until the prescription has been sent.
+  const rxMissing = LIMITED_ORDERING && !!state?.order?.requiresPrescription && !(uploaded ?? state.order).prescription;
 
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ["cart"] });
@@ -48,7 +52,7 @@ export default function OrderConfirmation() {
   // Same tab on purpose: browsers block a new tab that no click opened.
   const [opening, setOpening] = useState(false);
   useEffect(() => {
-    if (!state?.order || !state.whatsappLink) return;
+    if (!state?.order || !state.whatsappLink || rxMissing) return;
     const key = `wa-opened:${state.order.reference}`;
     if (sessionStorage.getItem(key)) return;
     setOpening(true);
@@ -59,7 +63,7 @@ export default function OrderConfirmation() {
       window.location.assign(state.whatsappLink);
     }, REDIRECT_MS);
     return () => clearTimeout(id);
-  }, [state]);
+  }, [state, rxMissing]);
 
   if (!state?.order) {
     return (
@@ -78,7 +82,8 @@ export default function OrderConfirmation() {
     );
   }
 
-  const { order, whatsappLink } = state;
+  const { whatsappLink } = state;
+  const order = uploaded ?? state.order;
 
   return (
     <div className="page max-w-2xl py-10 sm:py-14">
@@ -91,6 +96,12 @@ export default function OrderConfirmation() {
           Reference <span className="font-mono font-semibold text-ink-900">{order.reference}</span>
         </p>
       </div>
+
+      {LIMITED_ORDERING && order.requiresPrescription && (
+        <div className="mt-8">
+          <OrderPrescription order={order} mobile={state.mobile} onUploaded={setUploaded} />
+        </div>
+      )}
 
       <div className="mt-8 rounded-2xl border-2 border-[#25D366]/40 bg-white p-5 sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#128C4B]">Next step</p>

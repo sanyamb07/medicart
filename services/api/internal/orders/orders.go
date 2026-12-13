@@ -47,6 +47,8 @@ type Order struct {
 	Items                []Item          `json:"items"`
 	History              []StatusEvent   `json:"history,omitempty"`
 	Payment              *PaymentSummary `json:"payment,omitempty"`
+	// Prescription is set once a file has been uploaded for this order.
+	Prescription *PrescriptionSummary `json:"prescription,omitempty"`
 }
 
 type Item struct {

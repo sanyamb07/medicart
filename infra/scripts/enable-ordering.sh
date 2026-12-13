@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns on limited online ordering on the live site: the products in
 # infra/deployment/ordering-skus.txt, guest checkout, WhatsApp handoff, payment
-# agreed on WhatsApp. Prescription sales stay off (the API enforces it).
+# agreed on WhatsApp. Prescription medicines: see enable-prescriptions.sh.
 #
 #   infra/scripts/enable-ordering.sh            # switch on and publish the site
 #   infra/scripts/enable-ordering.sh --off      # back to information-only
@@ -57,7 +57,7 @@ rollback() { echo "✗ failed: putting the API settings back"; cp "$BACKUP" "$EN
 trap rollback ERR
 if [ "$MODE" = --off ]; then
   LIMITED=false
-  set_env FEATURE_ORDERING_ENABLED false; set_env PAYMENT_DRIVER none
+  set_env FEATURE_ORDERING_ENABLED false; set_env PAYMENT_DRIVER none; set_env FEATURE_RX_SALES_ENABLED false
 else
   LIMITED=true
   number="$(sed -nE 's/^WHATSAPP_BUSINESS_NUMBER=([^#]*).*/\1/p' "$SRC/.env" | tail -1 | tr -cd 0-9)"
@@ -66,7 +66,9 @@ else
   set_env WHATSAPP_BUSINESS_NUMBER "$number"
   set_env ORDERING_ALLOWED_SKUS "$skus"
   set_env PAYMENT_DRIVER manual
-  set_env FEATURE_RX_SALES_ENABLED false
+  # Prescription sales: kept as they are unless enable-prescriptions.sh says so.
+  RX="${RX_MODE:-$(sed -nE 's/^FEATURE_RX_SALES_ENABLED=(.*)$/\1/p' "$ENV" | tail -1)}"
+  set_env FEATURE_RX_SALES_ENABLED "${RX:-false}"; export RX_ORDERING="${RX:-false}"
   set_env FEATURE_CUSTOMER_ACCOUNTS_ENABLED false
   set_env BRAND_NAME OneTrueDose
   set_env FEATURE_ORDERING_ENABLED true

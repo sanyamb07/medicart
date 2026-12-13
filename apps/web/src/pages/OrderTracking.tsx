@@ -1,3 +1,4 @@
+import OrderPrescription from "../components/OrderPrescription";
 import { useEffect, useState } from "react";
 import { useNoIndex } from "../lib/seo";
 import { useSearchParams } from "react-router-dom";
@@ -201,6 +202,8 @@ export default function OrderTracking() {
             ) : (
               <Timeline order={order} />
             )}
+
+            {LIMITED_ORDERING && <OrderPrescription order={order} mobile={mobile} onUploaded={setOrder} />}
 
             {canPayNow && LIMITED_ORDERING && (
               <p className="flex items-center gap-2 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800 ring-1 ring-inset ring-brand-100">

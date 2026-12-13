@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, Mail, Package, PackageCheck, Truck, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { formatPaise } from "../../lib/money";
-import { STATUS_LABELS, type Order } from "../../types";
+import { PRESCRIPTION_STATUS_LABELS, STATUS_LABELS, type Order } from "../../types";
 import { LIMITED_ORDERING } from "../../lib/features";
 import { formatUsd, usdOrderTotal } from "../../lib/usdPrice";
 
@@ -96,8 +96,24 @@ export default function AdminOrderDetail() {
 
       <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-5">
         <h2 className="font-semibold text-slate-800 mb-3">Actions</h2>
+        {order.requiresPrescription && (
+          <p className="mb-3 text-sm text-slate-600">
+            Prescription: <strong>{order.prescription ? PRESCRIPTION_STATUS_LABELS[order.prescription.status] : "not uploaded yet"}</strong>.{" "}
+            {order.prescription?.status !== "APPROVED" && (
+              <>
+                A pharmacist must approve it in{" "}
+                <Link to="/admin/prescriptions" className="font-medium text-brand-600 underline">
+                  Prescriptions
+                </Link>{" "}
+                before this order can go ahead.
+              </>
+            )}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          {order.status === "AWAITING_CUSTOMER_CONFIRMATION" && (
+          {(order.requiresPrescription
+            ? order.prescription?.status === "APPROVED" && order.status === "AWAITING_PRESCRIPTION_REVIEW"
+            : order.status === "AWAITING_CUSTOMER_CONFIRMATION") && (
             <ActionButton onClick={() => confirm.mutate()} pending={confirm.isPending}>
               <CheckCircle2 size={15} /> Confirm WhatsApp order
             </ActionButton>
@@ -107,7 +123,7 @@ export default function AdminOrderDetail() {
               <CreditCard size={15} /> Record payment received
             </ActionButton>
           )}
-          {["AWAITING_CUSTOMER_CONFIRMATION", "AWAITING_PAYMENT", "PAYMENT_PENDING"].includes(order.status) && (
+          {["AWAITING_CUSTOMER_CONFIRMATION", "AWAITING_PRESCRIPTION_REVIEW", "AWAITING_PAYMENT", "PAYMENT_PENDING"].includes(order.status) && (
             <ActionButton
               onClick={() => {
                 const reason = window.prompt("Reason for cancelling (the customer can see this)");

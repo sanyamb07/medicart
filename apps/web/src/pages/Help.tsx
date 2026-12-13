@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { LIMITED_ORDERING } from "../lib/features";
+import { LIMITED_ORDERING, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 // Help centre and short health guides. These pages previously 404'd from the
@@ -124,7 +124,15 @@ const LIMITED_TOPICS: Record<string, Topic> = {
   },
   storage: TOPICS.storage,
 };
-const SHOWN = LIMITED_ORDERING ? LIMITED_TOPICS : TOPICS;
+const RX_TOPIC: Topic = {
+  ...TOPICS.prescriptions,
+  sections: [
+    TOPICS.prescriptions.sections[0],
+    { h: "How review works", p: ["Upload your prescription at checkout. A pharmacist compares it with your order. If something is unclear, the Track order page shows their note and lets you send another file. You pay only after it is approved."] },
+    { h: "Privacy", p: ["Your prescription is stored privately and only our pharmacist can open it."] },
+  ],
+};
+const SHOWN: Record<string, Topic> = RX_ORDERING ? { ...LIMITED_TOPICS, prescriptions: RX_TOPIC } : LIMITED_ORDERING ? LIMITED_TOPICS : TOPICS;
 
 export default function Help() {
   const { topic = "delivery" } = useParams();

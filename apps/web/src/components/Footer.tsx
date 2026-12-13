@@ -5,7 +5,7 @@ import type { Category } from "../types";
 import Logo from "./Logo";
 import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 export default function Footer() {
@@ -26,6 +26,13 @@ export default function Footer() {
               ? "Search medicines by brand or salt, see pack and composition details, and compare brands that share an active ingredient."
               : t("footer.about")}
           </p>
+          {RX_ORDERING && (
+            <p className="mt-4 text-xs leading-relaxed text-ink-300">
+              Drug licence: {PHARMACY_LICENCE}
+              <br />
+              Registered pharmacist: {PHARMACIST}
+            </p>
+          )}
           <p className="mt-4 rounded-xl border border-ink-700 px-3 py-2 text-xs leading-relaxed text-ink-300">
             {CATALOGUE_ONLY ? CATALOGUE_NOTICE_LONG : t("footer.demo")}
           </p>
@@ -68,6 +75,7 @@ export default function Footer() {
               <FooterLink to="/help/delivery">{t("footer.delivery")}</FooterLink>
               <FooterLink to="/help/returns">{t("footer.returns")}</FooterLink>
               <FooterLink to="/help/payments">{t("footer.payments")}</FooterLink>
+              {RX_ORDERING && <FooterLink to="/help/prescriptions">{t("footer.prescriptions")}</FooterLink>}
               <FooterLink to="/help/generics">Health guides</FooterLink>
             </>
           )}

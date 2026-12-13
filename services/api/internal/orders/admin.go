@@ -160,6 +160,9 @@ func (s *Service) ConfirmWhatsApp(ctx context.Context, rec *audit.Recorder, busi
 			return httpx.ErrInvalidTransition.WithMessage(
 				fmt.Sprintf("Cannot confirm from status %s.", status))
 		}
+		if err := requireApprovedRx(ctx, q, orderID, StatusAwaitingPayment); err != nil {
+			return err
+		}
 		if _, err := q.Exec(ctx, `
 			UPDATE orders SET status = $2, whatsapp_confirmed_at = now(), whatsapp_confirmed_by = $3
 			 WHERE id = $1`, orderID, StatusAwaitingPayment, actorID); err != nil {
@@ -194,6 +197,9 @@ func (s *Service) UpdateStatus(ctx context.Context, rec *audit.Recorder, busines
 		if !CanTransition(status, newStatus) {
 			return httpx.ErrInvalidTransition.WithMessage(
 				fmt.Sprintf("Cannot move from %s to %s.", status, newStatus))
+		}
+		if err := requireApprovedRx(ctx, q, orderID, newStatus); err != nil {
+			return err
 		}
 		if _, err := q.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, orderID, newStatus); err != nil {
 			return fmt.Errorf("update status: %w", err)

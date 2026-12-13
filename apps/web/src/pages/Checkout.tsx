@@ -17,6 +17,7 @@ import { track } from "../lib/analytics";
 import { getStoredReferralCode } from "../lib/affiliateRef";
 import { ProductImage } from "../components/product/bits";
 import { LIMITED_ORDERING } from "../lib/features";
+import { RX_ACCEPT, rxFileProblem, uploadOrderPrescription } from "../components/OrderPrescription";
 import { BRAND_NAME } from "../lib/brand";
 import { deliveryFeeFor } from "../lib/deliveryFee";
 
@@ -43,6 +44,8 @@ export default function Checkout() {
   });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const errorRef = useRef<HTMLDivElement>(null);
+  const [rxFile, setRxFile] = useState<File | null>(null);
+  const [rxProblem, setRxProblem] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = `Checkout | ${BRAND_NAME}`;
@@ -77,7 +80,13 @@ export default function Checkout() {
   });
 
   const checkout = useMutation({
-    mutationFn: () => api.post<Envelope<{ order: Order; whatsappLink: string }>>("/api/v1/checkout", form),
+    mutationFn: async () => {
+      const res = await api.post<Envelope<{ order: Order; whatsappLink: string }>>("/api/v1/checkout", form);
+      if (!rxFile || !res.data.order.requiresPrescription) return res;
+      // The order exists now. If the upload fails, the next page asks again.
+      const order = await uploadOrderPrescription(res.data.order.reference, form.contactMobile, rxFile).catch(() => res.data.order);
+      return { ...res, data: { ...res.data, order } };
+    },
     onSuccess: (res) => {
       track("order_completed", {
         orderReference: res.data.order.reference,
@@ -132,8 +141,9 @@ export default function Checkout() {
   const total = subtotal + flatUsdCents(deliveryFee);
   const prescriptions = rxRes?.data ?? [];
   const usableRx = prescriptions.filter((p) => p.status === "APPROVED" || p.status === "PENDING_REVIEW");
-  const placeDisabled = checkout.isPending || notServiceable || cart.hasIssues;
-  const placeLabel = checkout.isPending ? "Placing order…" : `Place order · ${formatUsd(total)}`;
+  const needsRxFile = LIMITED_ORDERING && cart.requiresPrescription && !rxFile;
+  const placeDisabled = checkout.isPending || notServiceable || cart.hasIssues || needsRxFile;
+  const placeLabel = checkout.isPending ? "Placing order…" : needsRxFile ? "Add your prescription to continue" : `Place order · ${formatUsd(total)}`;
 
   return (
     <div className="pb-28 md:pb-0">
@@ -284,7 +294,40 @@ export default function Checkout() {
                       Your order includes prescription medicines. After you place it, a pharmacist checks your prescription before confirming. You
                       won't be asked to pay until that's done.
                     </p>
-                    {user ? (
+                    {LIMITED_ORDERING ? (
+                      <div className="mt-3">
+                        <label className="btn btn-sm cursor-pointer bg-white text-rx-800 ring-1 ring-rx-200 hover:bg-rx-100">
+                          <FileUp size={15} aria-hidden /> {rxFile ? "Choose a different file" : "Upload prescription"}
+                          <input
+                            type="file"
+                            accept={RX_ACCEPT}
+                            className="sr-only"
+                            aria-label="Prescription file"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              const p = rxFileProblem(f);
+                              setRxProblem(p);
+                              setRxFile(p ? null : f);
+                            }}
+                          />
+                        </label>
+                        {rxFile && (
+                          <p className="mt-2 flex items-center gap-2 font-medium text-save-700">
+                            <CheckCircle2 size={15} /> <span className="truncate">{rxFile.name}</span>
+                          </p>
+                        )}
+                        {rxProblem && (
+                          <p role="alert" className="mt-2 text-red-700">
+                            {rxProblem}
+                          </p>
+                        )}
+                        <p className="mt-2 text-xs">
+                          Photo or PDF, up to 10 MB. It must show the doctor's name and registration number, the patient's name, the date and the
+                          medicines. Only our pharmacist can open it.
+                        </p>
+                      </div>
+                    ) : user ? (
                       usableRx.length > 0 ? (
                         <ul className="mt-3 space-y-1.5">
                           {usableRx.slice(0, 3).map((p) => (

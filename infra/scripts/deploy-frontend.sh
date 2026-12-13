@@ -30,13 +30,26 @@ if [ -z "${LIMITED_ORDERING:-}" ]; then
     *) echo "✗ cannot tell whether the API has ordering on (HTTP $code); set LIMITED_ORDERING"; exit 1 ;;
   esac
 fi
-echo "→ limited ordering: $LIMITED_ORDERING"
+# RX_ORDERING=true: prescription medicines can be ordered too. Left unset, it
+# follows the live API. The licence shown in the footer comes from pharmacy.env.
+if [ -z "${RX_ORDERING:-}" ]; then
+  RX_ORDERING="$(curl -sf -m 20 "$API_URL/api/v1/products?orderable=true&rxOnly=true&pageSize=1&t=$(date +%s)" |
+    python3 -c 'import json,sys; print("true" if json.load(sys.stdin)["meta"]["totalItems"] else "false")')"
+fi
+PH="$HOME/.config/onetruedose/pharmacy.env"
+if [ "$RX_ORDERING" = true ] && [ -z "${VITE_PHARMACY_LICENCE:-}" ]; then
+  ph() { sed -nE "s/^$1=(.*)$/\1/p" "$PH" | tail -1 | tr -d '"'; }
+  VITE_PHARMACY_LICENCE="$(ph PHARMACY_LICENCE_NUMBERS)"; VITE_PHARMACIST="$(ph PHARMACIST_NAME) (Reg. no. $(ph PHARMACIST_REG_NO))"
+  [ -n "$VITE_PHARMACY_LICENCE" ] || { echo "✗ licence details missing in $PH"; exit 1; }
+fi
+export VITE_PHARMACY_LICENCE="${VITE_PHARMACY_LICENCE:-}" VITE_PHARMACIST="${VITE_PHARMACIST:-}"
+echo "→ limited ordering: $LIMITED_ORDERING, prescription medicines: $RX_ORDERING"
 
 cd "$WEB"
 # SKIP_INSTALL=1 keeps node_modules as it is (npm ci deletes it, which breaks
 # a dev server running from this folder).
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
-VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" \
+VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_RX_ORDERING="$RX_ORDERING" \
 VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true \
   npm run build
 

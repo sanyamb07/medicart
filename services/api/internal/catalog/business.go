@@ -56,7 +56,7 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		where = append(where, hasPhotoSQL)
 	}
 	if f.OrderableOnly && r.policy != nil {
-		where = append(where, fmt.Sprintf("p.sku = ANY(%s) AND bp.requires_prescription = FALSE", addArg(r.policy.SKUs())))
+		where = append(where, r.policy.SQL("bp.requires_prescription", addArg))
 	}
 
 	q := strings.TrimSpace(f.Query)
@@ -121,13 +121,6 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		WHERE %s`, whereSQL)
 	if err := r.pool.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count business products: %w", err)
-	}
-
-	// When only part of the catalogue is sold online, that part leads the
-	// default listing; a search keeps its own relevance order. Added after the
-	// count query, which must not receive an argument it does not use.
-	if skus := r.policy.SKUs(); len(skus) > 0 && q == "" && (f.Sort == "" || f.Sort == "relevance") {
-		orderBy = fmt.Sprintf("(p.sku = ANY(%s) AND NOT bp.requires_prescription) DESC, ", addArg(skus)) + orderBy
 	}
 
 	limitPH := addArg(f.PageSize)

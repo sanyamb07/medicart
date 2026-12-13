@@ -288,9 +288,13 @@ export default function ProductDetail() {
                       A pharmacist must verify your prescription before an order containing this medicine is confirmed. Payment is only
                       requested after that review.
                     </p>
-                    <Link to="/upload-prescription" className="mt-2 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
-                      <FileUp size={14} /> Upload prescription
-                    </Link>
+                    {LIMITED_ORDERING ? (
+                      <p className="mt-2 font-semibold">You upload it at checkout.</p>
+                    ) : (
+                      <Link to="/upload-prescription" className="mt-2 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                        <FileUp size={14} /> Upload prescription
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}

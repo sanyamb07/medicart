@@ -52,6 +52,9 @@ func (s *Service) GetByReferenceForCustomer(ctx context.Context, reference, mobi
 	if err := s.attachPayment(ctx, o); err != nil {
 		return nil, err
 	}
+	if err := s.attachPrescription(ctx, o); err != nil {
+		return nil, err
+	}
 	// Internal notes are staff-only.
 	o.InternalNotes = nil
 	return o, nil
@@ -78,6 +81,9 @@ func (s *Service) GetByIDForCustomer(ctx context.Context, id, customerID string)
 	if err := s.attachPayment(ctx, o); err != nil {
 		return nil, err
 	}
+	if err := s.attachPrescription(ctx, o); err != nil {
+		return nil, err
+	}
 	o.InternalNotes = nil
 	return o, nil
 }
@@ -100,6 +106,9 @@ func (s *Service) GetByID(ctx context.Context, businessID, id string) (*Order, e
 		return nil, err
 	}
 	if err := s.attachPayment(ctx, o); err != nil {
+		return nil, err
+	}
+	if err := s.attachPrescription(ctx, o); err != nil {
 		return nil, err
 	}
 	return o, nil

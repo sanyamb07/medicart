@@ -10,6 +10,8 @@ export default function AdminPrescriptions() {
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [details, setDetails] = useState<Record<string, { doctorName?: string; doctorRegNo?: string; issuedOn?: string; validUntil?: string }>>({});
+  const [failed, setFailed] = useState<Record<string, string>>({});
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-prescriptions-pending"],
@@ -30,8 +32,11 @@ export default function AdminPrescriptions() {
   async function decide(id: string, decision: "APPROVED" | "REJECTED") {
     setBusyId(id);
     try {
-      await api.post(`/api/v1/admin/prescriptions/${id}/review`, { decision, notes: notes[id] || null });
+      await api.post(`/api/v1/admin/prescriptions/${id}/review`, { decision, notes: notes[id] || null, ...details[id] });
+      setFailed((f) => ({ ...f, [id]: "" }));
       await queryClient.invalidateQueries({ queryKey: ["admin-prescriptions-pending"] });
+    } catch (e) {
+      setFailed((f) => ({ ...f, [id]: e instanceof ApiError ? e.message : "Could not save. Please try again." }));
     } finally {
       setBusyId(null);
     }
@@ -41,9 +46,8 @@ export default function AdminPrescriptions() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       <h1 className="text-lg font-bold text-slate-900 mb-1">Prescriptions awaiting review</h1>
       <p className="text-sm text-slate-500 mb-5">
-        Open the file, confirm it's a genuine, legible prescription for the right customer, then approve or reject.
-        This queue is independent of order checkout — prescription-only medicines still cannot be sold while
-        sales are disabled by configuration.
+        Open the file and check that it is genuine, readable, in date, and covers the patient, medicines and
+        quantities ordered. An order cannot go to payment until you approve its prescription.
       </p>
 
       {isLoading && <p className="text-slate-400">Loading…</p>}
@@ -74,6 +78,43 @@ export default function AdminPrescriptions() {
                 <ExternalLink size={12} /> Open file
               </button>
             </div>
+            {rx.order && (
+              <div className="mb-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                <p>
+                  Order <span className="font-mono font-semibold">{rx.order.reference}</span> for <strong>{rx.order.recipientName}</strong>
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {rx.order.items.map((it) => (
+                    <li key={it}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mb-2 grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ["doctorName", "Doctor's name", "text"],
+                  ["doctorRegNo", "Doctor's registration number", "text"],
+                  ["issuedOn", "Prescription date", "date"],
+                  ["validUntil", "Valid until (if stated)", "date"],
+                ] as const
+              ).map(([key, label, type]) => (
+                <label key={key} className="text-xs text-slate-500">
+                  {label}
+                  <input
+                    type={type}
+                    className="input mt-0.5 w-full text-sm"
+                    value={details[rx.id]?.[key] ?? ""}
+                    onChange={(e) => setDetails((d) => ({ ...d, [rx.id]: { ...d[rx.id], [key]: e.target.value } }))}
+                  />
+                </label>
+              ))}
+            </div>
+            {failed[rx.id] && (
+              <p role="alert" className="mb-2 text-sm text-red-700">
+                {failed[rx.id]}
+              </p>
+            )}
             <input
               type="text"
               placeholder="Notes shown to the customer (optional)"
