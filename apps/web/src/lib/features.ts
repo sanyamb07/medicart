@@ -23,12 +23,12 @@ export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMI
 // One wording for the catalogue-only notice, used by the site banner, the
 // footer and the enquiry page. Changing it here changes it everywhere.
 export const CATALOGUE_NOTICE_SHORT = LIMITED_ORDERING
-  ? "Selected health devices and supplies can be ordered online. Medicines are shown for information only."
+  ? "Selected health products can be ordered online. Prescription medicines are shown for information only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
 export const CATALOGUE_NOTICE_LONG =
   (LIMITED_ORDERING
-    ? "Selected health devices and supplies can be ordered here for delivery in India. Medicines on OneTrueDose are " +
-      "shown for information only: we do not currently sell, dispense, prescribe or ship them. Medicines "
+    ? "Products with an Add to cart button can be ordered here for delivery in India. Everything else, including all " +
+      "prescription medicines, is shown for information only: we do not currently sell, dispense, prescribe or ship it. Medicines "
     : "OneTrueDose is a product information catalogue. We do not currently sell, dispense, prescribe or ship " +
       "medicines, and we take no payments. Products ") +
   "listed are not represented as approved or available in your " +

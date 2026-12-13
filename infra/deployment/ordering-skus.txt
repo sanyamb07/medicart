@@ -1,4 +1,4 @@
-# Products that may be ordered online (one SKU per line). Non-medicine items only.
+# Products that may be ordered online (one SKU per line). No prescription medicines.
 # Prescription products are refused by the API even if listed here.
 IMP-0020
 IMP-0274
@@ -20,3 +20,20 @@ IMP-1933
 IMP-2022
 IMP-2067
 IMP-2165
+# Added 13 Dec 2026 after the owner confirmed a drug licence and pharmacist:
+# ashwagandha, castor oil, Liv 52 DS, Liv 52, Lubic jelly, needles (3), Prolyte ORS
+IMP-0177
+IMP-0457
+IMP-1576
+IMP-1577
+IMP-1615
+IMP-1934
+IMP-1935
+IMP-1936
+IMP-2085
+# Not added, although the catalogue marks them "no prescription":
+# - MC-*: sample products with invented brands; there is nothing real to ship
+# - IMP-1298 IV set, IMP-2020 saline 250ml: for clinical use
+# - IMP-1703 Mercurochrome: contains mercury
+# - IMP-2084 Orogard: recorded as a tablet with an antibiotic class
+# - IMP-0233, IMP-0781, IMP-1321, IMP-2253, IMP-2559: contents not recorded

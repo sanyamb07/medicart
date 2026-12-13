@@ -46,14 +46,14 @@ export default function Home() {
   useSeo({
     title: CATALOGUE_ONLY
       ? LIMITED_ORDERING
-        ? `${BRAND_NAME} — Health Devices & Supplies Online`
+        ? `${BRAND_NAME} — Health Products Online`
         : `${BRAND_NAME} — Medicine Information Catalogue`
       : BRAND_NAME === "MediCart"
         ? "MediCart — Medicines & Health Products Delivered (Demo)"
         : `${BRAND_NAME} — Medicines & Health Products`,
     description: CATALOGUE_ONLY
       ? LIMITED_ORDERING
-        ? "Order health devices and supplies online, and look up medicines by brand or salt. Medicines are shown for information only."
+        ? "Order health devices, supplies and wellness products online, and look up medicines by brand or salt. Prescription medicines are shown for information only."
         : "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
       : "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
     path: "/",
@@ -253,7 +253,7 @@ function Hero({ orderable }: { orderable?: Product[] }) {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2 !text-brand-200">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
-            {LIMITED_ORDERING ? "Health devices & supplies, delivered in India" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {LIMITED_ORDERING ? "Health products, delivered in India" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
             {LIMITED_ORDERING ? (
@@ -276,7 +276,7 @@ function Hero({ orderable }: { orderable?: Product[] }) {
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
               ? LIMITED_ORDERING
-                ? "Syringes, monitors, masks and skin care. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
+                ? "Monitors, syringes, masks, skin care and wellness. Check out as a guest, confirm on WhatsApp, and pay only after we confirm your order."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
@@ -409,7 +409,7 @@ function OrderOnline({ products, loading, total }: { products?: Product[]; loadi
           <h2 id="order-online-title" className="section-title">
             Order online
           </h2>
-          <p className="section-sub">Health devices, supplies and skin care you can add to your cart now</p>
+          <p className="section-sub">Devices, supplies, skin care and wellness you can add to your cart now</p>
         </div>
         <Link to="/products?order=1" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
           See all{total ? ` ${total}` : ""}
@@ -711,7 +711,7 @@ function HealthGuides() {
 function CatalogueFAQ() {
   const faqs = [
     LIMITED_ORDERING
-      ? ["What can I order on OneTrueDose?", "Selected health devices and supplies, for delivery to the PIN codes we serve in India. Medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
+      ? ["What can I order on OneTrueDose?", "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines are shown for information only: we do not sell, dispense, prescribe or ship them."]
       : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
     ...(LIMITED_ORDERING
       ? [["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."]]

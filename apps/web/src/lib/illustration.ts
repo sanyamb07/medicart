@@ -3,7 +3,7 @@
 // monitor; the kind of device is read from the name instead. Real photos are
 // returned untouched, and drawings stay labelled "Illustration" in the UI.
 const DEVICE_ART: [RegExp, string][] = [
-  [/syring/i, "syringe"],
+  [/syring|\bneedle\b/i, "syringe"],
   [/nebuli[sz]er/i, "nebulizer"],
   [/\bmask\b/i, "mask"],
   [/puls\w*\W*oxy|oxymeter|oximeter/i, "oximeter"],

@@ -358,7 +358,7 @@ function EmptyCart() {
           <ShoppingCart size={34} strokeWidth={1.75} />
         </span>
         <h1 className="mt-5 text-2xl font-bold text-ink-900">Your cart is empty</h1>
-        <p className="mt-2 text-ink-600">{LIMITED_ORDERING ? "See the health devices and supplies you can order online." : "Search for a medicine or browse categories to get started."}</p>
+        <p className="mt-2 text-ink-600">{LIMITED_ORDERING ? "See the health products you can order online." : "Search for a medicine or browse categories to get started."}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <Link to={LIMITED_ORDERING ? "/products?order=1" : "/products"} className="btn btn-primary btn-lg">
             Start shopping
