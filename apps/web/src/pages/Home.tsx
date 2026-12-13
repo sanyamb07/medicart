@@ -20,8 +20,6 @@ import {
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { rankEssentials } from "../lib/catalog";
-import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
-import { illustrationTint } from "../lib/tint";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -83,7 +81,6 @@ export default function Home() {
   // genuine pack photo sort ahead of illustrated ones), so the categories
   // with the most real packs lead the page.
   const essentials = useProducts("otc", "rxOnly=false&pageSize=40");
-  const orderNow = useProducts("orderable", "orderable=true&pageSize=24", LIMITED_ORDERING);
   const pain = useProducts("pain", "category=pain-relief&pageSize=12");
   const diabetes = useProducts("diabetes", "category=diabetes-care&pageSize=12");
   const skin = useProducts("skin", "category=skin-care&pageSize=12");
@@ -120,11 +117,9 @@ export default function Home() {
 
   return (
     <div>
-      <Hero orderable={orderNow.data?.data} />
+      <Hero />
 
       <div className="page space-y-14 py-10 sm:space-y-16 sm:py-14">
-        {LIMITED_ORDERING && <OrderOnline products={orderNow.data?.data} loading={orderNow.isLoading} total={orderNow.data?.meta?.totalItems} />}
-        {LIMITED_ORDERING && <HowItWorks />}
 
         {(buyAgainSlugs?.data.length ?? 0) > 0 && (
           <ProductRail
@@ -202,6 +197,8 @@ export default function Home() {
           loading={essentials.isLoading}
         />
 
+        {LIMITED_ORDERING && <HowItWorks />}
+
         {wishlist.slugs.length > 0 && (
           <ProductRail
             id="wishlist"
@@ -226,7 +223,7 @@ export default function Home() {
 
 // ---------------------------------------------------------------- hero
 
-function Hero({ orderable }: { orderable?: Product[] }) {
+function Hero() {
   const navigate = useNavigate();
   const history = useSearchHistory();
   const { eta, area, pin } = useDeliveryEstimate();
@@ -356,78 +353,9 @@ function Hero({ orderable }: { orderable?: Product[] }) {
         </div>
 
         <div className="hidden lg:block">
-          {LIMITED_ORDERING ? <OrderShowcase products={orderable} /> : <PackShowcase />}
+          <PackShowcase />
         </div>
       </div>
-    </section>
-  );
-}
-
-// One of each kind of product, so the first screen shows the range and price.
-function OrderShowcase({ products }: { products?: Product[] }) {
-  const seen = new Set<string>();
-  const items = (products ?? []).filter((p) => {
-    const art = productImage(p) ?? p.id;
-    if (seen.has(art)) return false;
-    seen.add(art);
-    return true;
-  });
-  return (
-    <div className="rounded-3xl bg-white p-5 text-ink-900 shadow-pop">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <p className="text-sm font-semibold text-ink-900">Order online</p>
-        <Link to="/products?order=1" className="text-xs font-semibold text-brand-700 hover:text-brand-800">
-          See all
-        </Link>
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-3">
-        {!products && Array.from({ length: 4 }).map((_, i) => <li key={i} className="skeleton aspect-square rounded-2xl" />)}
-        {items.slice(0, 4).map((p) => (
-          <li key={p.id}>
-            <Link to={`/products/${p.slug}`} className="group block rounded-2xl border border-ink-100 p-2 transition-[box-shadow,border-color] hover:border-ink-200 hover:shadow-cardHover">
-              <span className={`block aspect-[5/4] rounded-xl ${illustrationTint(p.genericName ?? p.name)}`}>
-                <ProductImage src={productImage(p)} alt="" pad="p-3" eager />
-              </span>
-              <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
-                <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
-                <span className="shrink-0 text-[13px] font-bold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 px-1 text-2xs text-ink-500">Pictures are illustrations. The item you receive may look different.</p>
-    </div>
-  );
-}
-
-function OrderOnline({ products, loading, total }: { products?: Product[]; loading: boolean; total?: number }) {
-  return (
-    <section aria-labelledby="order-online-title">
-      <div className="mb-5 flex items-end justify-between gap-4">
-        <div>
-          <h2 id="order-online-title" className="section-title">
-            Order online
-          </h2>
-          <p className="section-sub">Devices, supplies, skin care and wellness you can add to your cart now</p>
-        </div>
-        <Link to="/products?order=1" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
-          See all{total ? ` ${total}` : ""}
-        </Link>
-      </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-        {loading
-          ? Array.from({ length: 10 }).map((_, i) => (
-              <li key={i}>
-                <ProductCardSkeleton />
-              </li>
-            ))
-          : (products ?? []).slice(0, 10).map((p) => (
-              <li key={p.id}>
-                <ProductCard product={p} />
-              </li>
-            ))}
-      </ul>
     </section>
   );
 }
