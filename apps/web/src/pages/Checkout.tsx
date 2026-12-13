@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, CreditCard, FileText, FileUp, Lock, MapPin, MessageCircle, Truck, User } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { flatUsdCents, formatUsd, usdFlat, usdItemTotals, usdLine } from "../lib/usdPrice";
+import { flatUsdCents, formatUsd, SHOW_MRP, usdFlat, usdItemTotals, usdLine } from "../lib/usdPrice";
 import type { Order, Prescription } from "../types";
 import { PRESCRIPTION_STATUS_LABELS } from "../types";
 import { useAuth } from "../hooks/useAuth";
@@ -369,7 +369,7 @@ export default function Checkout() {
                 ))}
               </ul>
               <dl className="mt-5 space-y-2.5 border-t border-ink-100 pt-4 text-[15px]">
-                <SummaryRow label="Item total (MRP)" value={formatUsd(mrp)} />
+                <SummaryRow label={SHOW_MRP ? "Item total (MRP)" : "Item total"} value={formatUsd(mrp)} />
                 {discount > 0 && <SummaryRow label="Discount on MRP" value={`−${formatUsd(discount)}`} valueClass="text-save-700" />}
                 <SummaryRow
                   label="Delivery fee"

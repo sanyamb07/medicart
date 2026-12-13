@@ -368,6 +368,7 @@ function Availability({ product }: { product: Product }) {
 function BuyActions({ product, qty, setQty, name }: { product: Product; qty: number; setQty: (n: number) => void; name: string }) {
   const navigate = useNavigate();
   const add = useAddToCart();
+  const buyNow = useAddToCart({ silent: true });
   const { qtyOf } = useCart();
   const inCart = qtyOf(product.id);
   const [packSize, setPackSize] = useState<number>(PACK_SIZES[0]);
@@ -434,12 +435,12 @@ function BuyActions({ product, qty, setQty, name }: { product: Product; qty: num
         {!bulk && product.inStock && (
           <button
             type="button"
-            disabled={add.isPending}
+            disabled={add.isPending || buyNow.isPending || !fits}
             onClick={() =>
               // Already in the cart: go straight to checkout, don't add twice.
               inCart > 0
                 ? navigate("/checkout")
-                : add.mutate({ productId: product.id, qty: units, pricePaise: product.pricePaise, name }, { onSuccess: () => navigate("/checkout") })
+                : buyNow.mutate({ productId: product.id, qty: units, pricePaise: product.pricePaise, name }, { onSuccess: () => navigate("/checkout") })
             }
             className="btn btn-lg min-w-[9rem] bg-ink-900 text-white hover:bg-ink-800"
           >
