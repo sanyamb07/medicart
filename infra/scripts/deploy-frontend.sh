@@ -48,12 +48,13 @@ export VITE_PHARMACY_LICENCE="${VITE_PHARMACY_LICENCE:-}" VITE_PHARMACIST="${VIT
 MARKETPLACE="${MARKETPLACE:-true}"
 echo "→ marketplace: $MARKETPLACE, limited ordering: $LIMITED_ORDERING, prescription medicines: $RX_ORDERING"
 
+REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo manual)"
 cd "$WEB"
 # SKIP_INSTALL=1 keeps node_modules as it is (npm ci deletes it, which breaks
 # a dev server running from this folder).
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
 VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
-VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true \
+VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true VITE_BUILD_REV="$REV" \
   npm run build
 
 # A production bundle must not point at a developer server. (A bare
@@ -101,7 +102,16 @@ export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 if [ "${USE_WRANGLER_LOGIN:-0}" = 1 ]; then unset CLOUDFLARE_API_TOKEN
 else : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"; fi
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
-REV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo manual)"
 npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true
 npx --yes wrangler@4 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$REV" --commit-dirty=true
+# Check the live entry files the way a browser asks for them (compressed).
+# Wait first: asking during the rollout is what can make the edge cache
+# index.html under a script's name.
+sleep 60
+bad=0
+for a in $(grep -oE '/assets/[A-Za-z0-9_.-]+\.(js|css)' dist/index.html | sort -u); do
+  ct="$(curl -s -o /dev/null -m 20 -H 'Accept-Encoding: gzip, deflate, br' -w '%{content_type}' "$SITE_URL$a")"
+  case "$ct" in *html*|"") echo "✗ $SITE_URL$a is served as '$ct'"; bad=1 ;; esac
+done
+[ "$bad" = 0 ] || { echo "✗ live site serves a broken entry file: purge it in Cloudflare (Caching › Purge) and redeploy"; exit 1; }
 echo "✓ frontend deployed ($REV)"
