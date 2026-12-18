@@ -11,7 +11,7 @@ import { useToast } from "./Toast";
 // out, for every quotable medicine (prescription ones included: the supplier
 // asks for a prescription or licence on WhatsApp). The API stores the tap as
 // an enquiry with a reference and builds the link, so it can point at the
-// right supplier. Controlled medicines get no button: Add to quote asks for a licence.
+// right supplier. Every product gets the button, controlled medicines included.
 export default function WhatsAppButton({
   product,
   className = "btn-sm w-full",

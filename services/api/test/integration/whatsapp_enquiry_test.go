@@ -15,8 +15,8 @@ import (
 
 // One tap on "Enquire on WhatsApp" stores an enquiry with a reference and
 // returns a wa.me link with the ready message, prescription medicines
-// included. Controlled medicines have no one-tap link; Add to quote asks
-// for a drug licence number and an Indian address.
+// included, controlled ones too (flagged for staff). Add to quote asks for a
+// drug licence number and an Indian address for controlled medicines.
 func TestDirectWhatsAppEnquiry(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -63,8 +63,14 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	if rt := ru.Query().Get("text"); !strings.Contains(rt, "I am interested in WA Rx "+sfx) || !strings.Contains(rt, rxData["reference"].(string)) {
 		t.Fatalf("prescription message: %q", rt)
 	}
-	if code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-ctrl-" + sfx}); code != http.StatusForbidden {
-		t.Errorf("controlled medicine: %d %v, want 403", code, body)
+	// Controlled medicine: same one-tap flow; the stored enquiry flags it.
+	if code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-ctrl-" + sfx}); code != http.StatusCreated {
+		t.Errorf("controlled medicine: %d %v, want 201", code, body)
+	}
+	var flagged int
+	_ = pool.QueryRow(context.Background(), `SELECT count(*) FROM enquiries WHERE $1 = ANY(products_discussed) AND message LIKE '%Controlled medicine: check%'`, "WA Ctrl "+sfx).Scan(&flagged)
+	if flagged != 1 {
+		t.Errorf("controlled WhatsApp enquiry not flagged for staff: %d", flagged)
 	}
 	if code, _ := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "no-such-" + sfx}); code != http.StatusUnprocessableEntity {
 		t.Errorf("unknown product: %d, want 422", code)

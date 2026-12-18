@@ -18,8 +18,8 @@ import (
 //
 // Every quotable medicine works the same way, prescription ones included:
 // the supplier asks for a prescription or drug licence on WhatsApp where the
-// medicine needs one. Controlled medicines have no one-tap link: they go
-// through Add to quote, which asks for a drug licence number.
+// medicine needs one. Controlled medicines work the same way; the stored
+// enquiry flags them so staff check the buyer's licence in the chat.
 
 type whatsappReq struct {
 	Slug    string `json:"slug" binding:"required,max=200"`
@@ -56,12 +56,11 @@ func (h *Handlers) createWhatsApp(c *gin.Context) {
 		return
 	}
 	p := lines[0]
-	if p.Controlled {
-		httpx.Fail(c, httpx.ErrForbidden.WithMessage(p.Name+" is a controlled medicine. Use Add to quote and give your drug licence number."))
-		return
-	}
 	ref := idgen.QuoteReference()
 	note := "WhatsApp enquiry " + ref + "\nThe buyer tapped Enquire on WhatsApp; their name and number are in the WhatsApp chat."
+	if p.Controlled {
+		note += "\nControlled medicine: check the buyer's drug licence before you quote."
+	}
 	if _, err := h.repo.pool.Exec(c.Request.Context(), `
 		INSERT INTO enquiries (business_id, channel, products_discussed, intent, message)
 		VALUES ($1, 'OTHER', $2, 'whatsapp enquiry', $3)`,
