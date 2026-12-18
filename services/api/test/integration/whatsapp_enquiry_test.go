@@ -14,8 +14,8 @@ import (
 )
 
 // One tap on "Enquire on WhatsApp" stores an enquiry with a reference and
-// returns a wa.me link with the ready message. Prescription and controlled
-// medicines are refused: they need the quote form (licence) or no quote.
+// returns a wa.me link with the ready message. Prescription medicines need a
+// licensed buyer and licence number; controlled medicines are not quoted.
 func TestDirectWhatsAppEnquiry(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -52,8 +52,30 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 		t.Fatalf("enquiry not stored: %d %v", stored, err)
 	}
 
-	if code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-rx-" + sfx}); code != http.StatusUnprocessableEntity {
-		t.Errorf("prescription medicine: %d %v, want 422", code, body)
+	// Prescription medicine: a licensed business with a licence number only.
+	rx := "/api/v1/enquiries/whatsapp"
+	if code, body := call(t, r, http.MethodPost, rx, map[string]any{"slug": "wa-rx-" + sfx}); code != http.StatusForbidden {
+		t.Errorf("prescription, no buyer: %d %v, want 403", code, body)
+	}
+	if code, body := call(t, r, http.MethodPost, rx, map[string]any{"slug": "wa-rx-" + sfx, "buyerType": "INDIVIDUAL", "licenceNumber": "MH-20B-12345"}); code != http.StatusForbidden {
+		t.Errorf("prescription, individual: %d %v, want 403", code, body)
+	}
+	if code, body := call(t, r, http.MethodPost, rx, map[string]any{"slug": "wa-rx-" + sfx, "buyerType": "PHARMACY", "licenceNumber": "abc"}); code != http.StatusUnprocessableEntity {
+		t.Errorf("prescription, bad licence: %d %v, want 422", code, body)
+	}
+	code, body = call(t, r, http.MethodPost, rx, map[string]any{"slug": "wa-rx-" + sfx, "buyerType": "PHARMACY", "licenceNumber": "MH-20B-12345"})
+	if code != http.StatusCreated {
+		t.Fatalf("prescription, licensed pharmacy: %d %v", code, body)
+	}
+	rxData := body["data"].(map[string]any)
+	ru, _ := url.Parse(rxData["whatsappLink"].(string))
+	if rt := ru.Query().Get("text"); !strings.Contains(rt, "I am a pharmacy / chemist, drug licence no. MH-20B-12345") || !strings.Contains(rt, rxData["reference"].(string)) {
+		t.Fatalf("prescription message: %q", rt)
+	}
+	var note string
+	if err := pool.QueryRow(context.Background(), `SELECT message FROM enquiries WHERE message LIKE '%' || $1 || '%'`, rxData["reference"]).Scan(&note); err != nil ||
+		!strings.Contains(note, "MH-20B-12345") || !strings.Contains(note, "Check this licence") {
+		t.Fatalf("prescription enquiry note: %q %v", note, err)
 	}
 	if code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-ctrl-" + sfx}); code != http.StatusForbidden {
 		t.Errorf("controlled medicine: %d %v, want 403", code, body)
