@@ -3,6 +3,7 @@ package enquiries
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -16,8 +17,8 @@ import (
 
 // Quote requests: a buyer lists several products and the seller answers with
 // price and stock. Nothing is sold here, no price is promised and no payment
-// is taken. Prescription products are quoted to licensed businesses only, and
-// controlled substances are not quoted through the site at all.
+// is taken. Every product can be quoted; controlled substances only to buyers
+// in India who give a drug licence number.
 
 const maxQuoteItems = 50
 
@@ -30,13 +31,15 @@ type QuoteItem struct {
 // email, phone and country, and an optional address. The supplier asks for a
 // prescription or drug licence on WhatsApp where the medicine needs one.
 type quoteReq struct {
-	Name        string      `json:"name" binding:"required,max=120"`
-	Email       string      `json:"email" binding:"required,email,max=254"`
-	Mobile      string      `json:"mobile" binding:"required,max=24"`
-	CountryCode string      `json:"countryCode" binding:"required,len=2,alpha"`
-	Address     string      `json:"address" binding:"max=300"`
-	Items       []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
-	Website     string      `json:"website"` // honeypot, as in publicReq
+	Name        string `json:"name" binding:"required,max=120"`
+	Email       string `json:"email" binding:"required,email,max=254"`
+	Mobile      string `json:"mobile" binding:"required,max=24"`
+	CountryCode string `json:"countryCode" binding:"required,len=2,alpha"`
+	Address     string `json:"address" binding:"max=300"`
+	// Asked for only when the list has a controlled medicine.
+	LicenceNumber string      `json:"licenceNumber" binding:"max=80"`
+	Items         []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
+	Website       string      `json:"website"` // honeypot, as in publicReq
 }
 
 // quotePhone returns the number to store (digits) and to show (+ and
@@ -102,12 +105,21 @@ func (r *Repo) quoteLines(ctx context.Context, businessID string, items []QuoteI
 	return out, nil
 }
 
-// checkQuote applies who-may-ask-for-what: controlled medicines are never
-// quoted through the website.
-func checkQuote(lines []quoteLine) error {
+// licencePattern is a plausibility check only; the supplier verifies it.
+var licencePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9/ .,()_-]{4,79}$`)
+
+// checkQuote applies who-may-ask-for-what: a list with a controlled medicine
+// is quoted only to a buyer in India who gives a drug licence number.
+func checkQuote(req *quoteReq, lines []quoteLine) error {
 	for _, l := range lines {
-		if l.Controlled {
-			return httpx.ErrForbidden.WithMessage(l.Name + " is a controlled medicine and cannot be quoted through the website.")
+		if !l.Controlled {
+			continue
+		}
+		if req.CountryCode != "IN" {
+			return httpx.ErrForbidden.WithMessage(l.Name + " is a controlled medicine and is quoted only to licensed buyers in India.")
+		}
+		if !licencePattern.MatchString(req.LicenceNumber) || !strings.ContainsAny(req.LicenceNumber, "0123456789") {
+			return httpx.ErrValidation.WithFields(map[string]string{"licenceNumber": "Enter your drug licence number, for example 20B/21B-KA-1234."})
 		}
 	}
 	return nil
@@ -133,7 +145,7 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		httpx.Created(c, gin.H{"reference": "", "whatsappLink": ""})
 		return
 	}
-	for _, f := range []*string{&req.Name, &req.Address} {
+	for _, f := range []*string{&req.Name, &req.Address, &req.LicenceNumber} {
 		*f = singleLine(*f)
 	}
 	req.Email = strings.TrimSpace(req.Email)
@@ -153,13 +165,20 @@ func (h *Handlers) createQuote(c *gin.Context) {
 	}
 	lines, err := h.repo.quoteLines(c.Request.Context(), businessID, req.Items)
 	if err == nil {
-		err = checkQuote(lines)
+		err = checkQuote(&req, lines)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 
+	controlled := false
+	for _, l := range lines {
+		controlled = controlled || l.Controlled
+	}
+	if !controlled {
+		req.LicenceNumber = ""
+	}
 	ref := idgen.QuoteReference()
 	products := make([]string, len(lines))
 	var list strings.Builder
@@ -169,12 +188,15 @@ func (h *Handlers) createQuote(c *gin.Context) {
 	}
 	var who strings.Builder
 	for _, f := range [][2]string{{"Name", req.Name}, {"Phone", phone}, {"Email", req.Email}, {"Country", req.CountryCode},
-		{"Address", req.Address}} {
+		{"Address", req.Address}, {"Drug licence no.", req.LicenceNumber}} {
 		if f[1] != "" {
 			fmt.Fprintf(&who, "%s: %s\n", f[0], f[1])
 		}
 	}
 	message := "Quote request " + ref + "\n" + who.String()
+	if controlled {
+		message += "Controlled medicine: check this licence before you quote.\n"
+	}
 	if _, err := h.repo.pool.Exec(c.Request.Context(), `
 		INSERT INTO enquiries (business_id, channel, products_discussed, intent, contact_name, contact_email, contact_mobile, message, country_code)
 		VALUES ($1, 'WEB_FORM', $2, 'quote request', $3, NULLIF($4, ''), $5, $6, $7)`,

@@ -17,15 +17,19 @@ import { COUNTRIES } from "../lib/countries";
 export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
-  const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "IN", address: "", website: "" });
+  const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "IN", address: "", licenceNumber: "", website: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
   const india = form.countryCode === "IN";
+  // Controlled medicines: licensed buyers in India only (the API enforces it).
+  const hasControlled = lines.some((l) => l.controlled);
+  const blocked = hasControlled && !india;
 
   const send = useMutation({
     mutationFn: () =>
       api.post<Envelope<{ reference: string; whatsappLink: string }>>("/api/v1/enquiries/quote", {
         ...form,
+        licenceNumber: hasControlled ? form.licenceNumber : "",
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
       }),
     onSuccess: (res) => {
@@ -65,7 +69,7 @@ export default function Quote() {
         className="mt-6 grid gap-6 lg:grid-cols-[1fr_26rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
-          send.mutate();
+          if (!blocked) send.mutate();
         }}
       >
         <section className="card p-5 sm:p-6" aria-labelledby="quote-items">
@@ -81,7 +85,11 @@ export default function Quote() {
                     <Link to={`/products/${l.slug}`} className="font-medium text-ink-900 hover:underline">
                       {name}
                     </Link>
-                    {l.rx && <p className="text-xs font-medium text-rx-700">Prescription medicine</p>}
+                    {l.controlled ? (
+                      <p className="text-xs font-medium text-rx-700">Controlled medicine · drug licence needed</p>
+                    ) : (
+                      l.rx && <p className="text-xs font-medium text-rx-700">Prescription medicine</p>
+                    )}
                   </div>
                   <label className="flex items-center gap-2 text-sm text-ink-600">
                     <span className="sr-only">Quantity of {name}</span>
@@ -135,6 +143,20 @@ export default function Quote() {
           <Field label="Address (optional)" error={fieldErr("address")}>
             <input maxLength={300} autoComplete="street-address" className="input" value={form.address} onChange={set("address")} />
           </Field>
+          {hasControlled && (
+            <Field
+              label="Drug licence number"
+              error={fieldErr("licenceNumber")}
+              hint="Needed because your list has a controlled medicine. The supplier checks it before quoting."
+            >
+              <input required maxLength={80} className="input" value={form.licenceNumber} onChange={set("licenceNumber")} />
+            </Field>
+          )}
+          {blocked && (
+            <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Controlled medicines are quoted only to licensed buyers in India. Remove them from your list to send it from another country.
+            </p>
+          )}
           {/* Honeypot: invisible to people and to assistive technology. */}
           <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
             <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
@@ -144,7 +166,7 @@ export default function Quote() {
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
             </p>
           )}
-          <button type="submit" disabled={send.isPending} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45] disabled:opacity-70">
+          <button type="submit" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45] disabled:opacity-70">
             <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Send on WhatsApp"}
           </button>
           <p className="text-xs leading-relaxed text-ink-500">

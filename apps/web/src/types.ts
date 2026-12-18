@@ -25,8 +25,10 @@ export interface Product {
   maxQtyPerOrder: number;
   /** False when this storefront does not sell the product online. */
   orderable?: boolean;
-  /** Can go on a quote list; false for controlled medicines. */
+  /** Can go on a quote list (every product). */
   quotable?: boolean;
+  /** Controlled medicine: quote needs a drug licence and an Indian address. */
+  controlled?: boolean;
   isDemoData: boolean;
   isFeatured: boolean;
   inStock: boolean;

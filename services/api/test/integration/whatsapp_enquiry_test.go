@@ -15,7 +15,8 @@ import (
 
 // One tap on "Enquire on WhatsApp" stores an enquiry with a reference and
 // returns a wa.me link with the ready message, prescription medicines
-// included. Controlled medicines are not quoted.
+// included. Controlled medicines have no one-tap link; Add to quote asks
+// for a drug licence number and an Indian address.
 func TestDirectWhatsAppEnquiry(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -68,4 +69,29 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	if code, _ := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "no-such-" + sfx}); code != http.StatusUnprocessableEntity {
 		t.Errorf("unknown product: %d, want 422", code)
 	}
+
+	// Add to quote works for controlled medicines too, but only from India
+	// with a drug licence number.
+	quote := func(country, licence string) (int, map[string]any) {
+		return call(t, r, http.MethodPost, "/api/v1/enquiries/quote", map[string]any{
+			"name": "Ctrl Test " + sfx, "email": "ctrl@example.com", "mobile": "9876543210", "countryCode": country,
+			"licenceNumber": licence, "items": []map[string]any{{"slug": "wa-ctrl-" + sfx, "qty": 10}}})
+	}
+	if code, body := quote("IN", ""); code != http.StatusUnprocessableEntity {
+		t.Errorf("controlled quote without licence: %d %v, want 422", code, body)
+	}
+	if code, body := quote("GB", "GB-12345"); code != http.StatusForbidden {
+		t.Errorf("controlled quote from abroad: %d %v, want 403", code, body)
+	}
+	code, body = quote("IN", "MH-20B-12345")
+	if code != http.StatusCreated {
+		t.Fatalf("controlled quote with licence: %d %v", code, body)
+	}
+	cu, _ := url.Parse(body["data"].(map[string]any)["whatsappLink"].(string))
+	if ct := cu.Query().Get("text"); !strings.Contains(ct, "WA Ctrl "+sfx) || !strings.Contains(ct, "Drug licence no.: MH-20B-12345") {
+		t.Errorf("controlled quote message: %q", ct)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM enquiries WHERE contact_name = $1`, "Ctrl Test "+sfx)
+	})
 }

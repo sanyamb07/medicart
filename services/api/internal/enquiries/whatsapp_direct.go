@@ -18,7 +18,8 @@ import (
 //
 // Every quotable medicine works the same way, prescription ones included:
 // the supplier asks for a prescription or drug licence on WhatsApp where the
-// medicine needs one. Controlled medicines are not quoted at all.
+// medicine needs one. Controlled medicines have no one-tap link: they go
+// through Add to quote, which asks for a drug licence number.
 
 type whatsappReq struct {
 	Slug    string `json:"slug" binding:"required,max=200"`
@@ -56,7 +57,7 @@ func (h *Handlers) createWhatsApp(c *gin.Context) {
 	}
 	p := lines[0]
 	if p.Controlled {
-		httpx.Fail(c, httpx.ErrForbidden.WithMessage(p.Name+" is a controlled medicine and cannot be quoted through the website."))
+		httpx.Fail(c, httpx.ErrForbidden.WithMessage(p.Name+" is a controlled medicine. Use Add to quote and give your drug licence number."))
 		return
 	}
 	ref := idgen.QuoteReference()

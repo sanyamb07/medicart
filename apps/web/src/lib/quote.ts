@@ -10,6 +10,8 @@ export interface QuoteLine {
   name: string;
   dosageForm: string | null;
   rx: boolean;
+  /** Controlled medicine: quoted only to licensed buyers in India. */
+  controlled?: boolean;
   qty: number;
 }
 
@@ -59,7 +61,7 @@ export const quoteList = {
   add(p: Product): boolean {
     if (lines.some((l) => l.slug === p.slug)) return true;
     if (lines.length >= MAX_QUOTE_LINES) return false;
-    save([...lines, { slug: p.slug, name: p.name, dosageForm: p.dosageForm, rx: p.requiresPrescription, qty: packStep(p.dosageForm) }]);
+    save([...lines, { slug: p.slug, name: p.name, dosageForm: p.dosageForm, rx: p.requiresPrescription, controlled: !!p.controlled, qty: packStep(p.dosageForm) }]);
     return true;
   },
   setQty(slug: string, qty: number) {

@@ -5,8 +5,8 @@ import { titleCase } from "../lib/categories";
 import { MAX_QUOTE_LINES, quoteList, useQuoteList } from "../lib/quote";
 import { useToast } from "./Toast";
 
-// The action for a product that is quoted rather than sold on the site.
-// Controlled medicines (quotable false) keep the plain enquiry form.
+// The action for a product that is quoted rather than sold on the site. Every
+// product is quotable; the plain enquiry link stays only as a fallback.
 export default function QuoteButton({ product, className = "btn-sm w-full" }: { product: Product; className?: string }) {
   const toast = useToast();
   const listed = useQuoteList().some((l) => l.slug === product.slug);

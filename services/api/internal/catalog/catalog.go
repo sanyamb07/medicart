@@ -46,9 +46,11 @@ type Product struct {
 	// Orderable is false when this storefront does not sell the product
 	// online (internal/orderpolicy); the UI then offers an enquiry instead.
 	Orderable bool `json:"orderable"`
-	// Quotable is false for controlled substances, which can only be asked
-	// about through the enquiry form (internal/enquiries/quotes.go).
+	// Quotable: every product can go on a quote list. Controlled substances
+	// are quoted only to buyers in India with a drug licence number
+	// (internal/enquiries/quotes.go) and get no one-tap WhatsApp.
 	Quotable     bool          `json:"quotable"`
+	Controlled   bool          `json:"controlled"`
 	AvailableQty int           `json:"availableQty"`
 	ImageURL     *string       `json:"imageUrl"`
 	Images       []string      `json:"images,omitempty"`
@@ -190,7 +192,7 @@ func scanProduct(row rowScanner) (*Product, error) {
 	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
 	p.AvailableQty = int(availQty)
 	p.InStock = availQty > 0
-	p.Quotable = !controlled
+	p.Quotable, p.Controlled = true, controlled
 	p.ImageURL = imageKey
 	return &p, nil
 }
@@ -333,7 +335,7 @@ func scanProductWithRank(row rowScanner, rank *float64) (*Product, error) {
 	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
 	p.AvailableQty = int(availQty)
 	p.InStock = availQty > 0
-	p.Quotable = !controlled
+	p.Quotable, p.Controlled = true, controlled
 	p.ImageURL = imageKey
 	return &p, nil
 }
