@@ -29,7 +29,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, LIMITED_ORDERING, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -44,14 +44,18 @@ function useProducts(key: string, qs: string, enabled = true) {
 export default function Home() {
   useSeo({
     title: CATALOGUE_ONLY
-      ? LIMITED_ORDERING
+      ? QUOTES_ONLY
+        ? `${BRAND_NAME} — Medicine Quotes from Licensed Suppliers`
+        : LIMITED_ORDERING
         ? `${BRAND_NAME} — Health Products Online`
         : `${BRAND_NAME} — Medicine Information Catalogue`
       : BRAND_NAME === "MediCart"
         ? "MediCart — Medicines & Health Products Delivered (Demo)"
         : `${BRAND_NAME} — Medicines & Health Products`,
     description: CATALOGUE_ONLY
-      ? LIMITED_ORDERING
+      ? QUOTES_ONLY
+        ? "Search medicines by brand or salt, build a quote list and get price and stock from licensed suppliers on WhatsApp. OneTrueDose does not sell or ship medicines."
+        : LIMITED_ORDERING
         ? "Order health devices, supplies and wellness products online, and look up medicines by brand or salt. Prescription medicines are shown for information only."
         : "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
       : "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
@@ -198,7 +202,7 @@ export default function Home() {
           loading={essentials.isLoading}
         />
 
-        {LIMITED_ORDERING && <HowItWorks />}
+        {MARKETPLACE && <HowItWorks />}
 
         {wishlist.slugs.length > 0 && (
           <ProductRail
@@ -251,10 +255,10 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2 !text-brand-200">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
-            {LIMITED_ORDERING ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
-            {LIMITED_ORDERING ? (
+            {MARKETPLACE ? (
               <>
                 Medicine quotes,
                 <span className="block text-[#f2c879]">in one list.</span>
@@ -273,7 +277,9 @@ function Hero() {
           </h1>
           <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
             {CATALOGUE_ONLY
-              ? LIMITED_ORDERING
+              ? QUOTES_ONLY
+                ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock from licensed suppliers on WhatsApp."
+                : LIMITED_ORDERING
                 ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock on WhatsApp."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
@@ -299,7 +305,7 @@ function Hero() {
             </div>
           </div>
 
-          {LIMITED_ORDERING && (
+          {MARKETPLACE && (
             <div className="mt-5 flex flex-wrap gap-3">
               <Link to="/products" className="btn btn-lg bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
                 <ClipboardList size={18} aria-hidden /> Browse medicines
@@ -328,7 +334,14 @@ function Hero() {
           )}
 
           <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-brand-50 sm:mt-8 sm:grid-cols-4 sm:text-sm">
-            {LIMITED_ORDERING ? (
+            {QUOTES_ONLY ? (
+              <>
+                <HeroPoint icon={MessageCircle}>Quotes on WhatsApp</HeroPoint>
+                <HeroPoint icon={ClipboardCheck}>Licensed suppliers</HeroPoint>
+                <HeroPoint icon={FlaskConical}>Search by salt</HeroPoint>
+                <HeroPoint icon={Lock}>No account needed</HeroPoint>
+              </>
+            ) : LIMITED_ORDERING ? (
               <>
                 <HeroPoint icon={MessageCircle}>Quotes on WhatsApp</HeroPoint>
                 <HeroPoint icon={BadgeIndianRupee}>Pay after confirmation</HeroPoint>
@@ -370,15 +383,17 @@ function HowItWorks() {
   const quoteSteps = [
     { icon: ClipboardList, title: "Add to quote", body: "Tap Add to quote on every medicine you need, then set the quantities." },
     { icon: MessageCircle, title: "Send your list", body: "Enter your business details. WhatsApp opens with the full list written out." },
-    { icon: PackageCheck, title: "Get your price", body: "We reply with price, stock and delivery time, and you decide." },
+    QUOTES_ONLY
+      ? { icon: PackageCheck, title: "Get your price", body: "A licensed supplier replies with price, stock and delivery time. You deal with them directly: they invoice and deliver." }
+      : { icon: PackageCheck, title: "Get your price", body: "We reply with price, stock and delivery time, and you decide." },
   ];
   return (
     <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-40 rounded-3xl bg-brand-900 p-6 text-white sm:p-8">
       <h2 id="how-title" className="font-display text-xl font-bold sm:text-2xl">
         How it works
       </h2>
-      <HowSteps title="Medicines: ask for a quote" steps={quoteSteps} />
-      <HowSteps title="Health products: order online" steps={steps} />
+      <HowSteps title={QUOTES_ONLY ? "Ask licensed suppliers for a quote" : "Medicines: ask for a quote"} steps={quoteSteps} />
+      {LIMITED_ORDERING && <HowSteps title="Health products: order online" steps={steps} />}
     </section>
   );
 }
@@ -654,9 +669,17 @@ function HealthGuides() {
 
 function CatalogueFAQ() {
   const faqs = [
+    ...(QUOTES_ONLY
+      ? [
+          ["Does OneTrueDose sell medicines?", "No. OneTrueDose connects buyers with licensed suppliers. We do not sell, stock or deliver medicines and take no payments. The supplier sets the price, issues the invoice and delivers."],
+          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your details and send. WhatsApp opens with your list and a licensed supplier replies with price, stock and delivery time. Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence."],
+          ["How do I pay?", "Directly to the supplier, on the terms you agree with them. Never share card details, PINs or one-time codes on WhatsApp."],
+        ]
+      : [
     LIMITED_ORDERING
       ? ["What can I order on OneTrueDose?", RX_ORDERING ? "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines need a valid prescription, which our pharmacist checks before you pay." : "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. For other products, add them to your quote list."]
       : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
+        ]),
     ...(LIMITED_ORDERING
       ? [
           ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your business details and send. WhatsApp opens with your list and we reply with price, stock and delivery time. Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence."],

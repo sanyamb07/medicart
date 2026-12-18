@@ -15,6 +15,12 @@ export const CATALOGUE_ONLY = import.meta.env.VITE_CATALOGUE_ONLY === "true";
 // Those get prices, a cart, guest checkout and the WhatsApp handoff; payment
 // is agreed on WhatsApp. Everything else keeps the enquiry form.
 export const LIMITED_ORDERING = CATALOGUE_ONLY && import.meta.env.VITE_LIMITED_ORDERING === "true";
+// MARKETPLACE: OneTrueDose connects buyers with licensed suppliers. Every
+// product is quoted (quote list → WhatsApp); nothing is sold, priced or
+// delivered by the site. Implied by LIMITED_ORDERING, which adds a cart on top.
+export const MARKETPLACE = CATALOGUE_ONLY && (LIMITED_ORDERING || import.meta.env.VITE_MARKETPLACE === "true");
+/** Marketplace with no online ordering at all: quotes only. */
+export const QUOTES_ONLY = MARKETPLACE && !LIMITED_ORDERING;
 // RX_ORDERING: prescription medicines cleared by the pharmacist can be ordered
 // too. Every such order needs an uploaded prescription, and the API lets
 // nothing reach payment before a pharmacist approves it.
@@ -31,13 +37,17 @@ export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMI
 // footer and the enquiry page. Changing it here changes it everywhere.
 export const CATALOGUE_NOTICE_SHORT = RX_ORDERING
   ? "Prescription medicines need a valid prescription, checked by our pharmacist before you pay."
-  : LIMITED_ORDERING
-  ? "Build a list and get quotes on WhatsApp. Prescription medicines are quoted to licensed businesses only."
+  : MARKETPLACE
+  ? "Build a list and get quotes from licensed suppliers on WhatsApp. Prescription medicines are quoted to licensed businesses only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
 export const CATALOGUE_NOTICE_LONG =
   (RX_ORDERING
     ? "Products with an Add to cart button can be ordered here for delivery in India. Prescription medicines are supplied only " +
       "after our pharmacist approves a valid prescription. Products "
+    : QUOTES_ONLY
+    ? "OneTrueDose connects buyers with licensed suppliers. We do not sell, stock, dispense or deliver medicines and take no " +
+      "payments: you request a quote here, and the supplier sets the price, invoices and delivers. Prescription medicines are quoted " +
+      "only to pharmacies, distributors and hospitals with a drug licence. Medicines "
     : LIMITED_ORDERING
     ? "OneTrueDose connects buyers with suppliers. Products with an Add to cart button can be ordered here for delivery in India. " +
       "For everything else you can request a quote: no sale is made on this website, and prescription medicines are quoted only to " +

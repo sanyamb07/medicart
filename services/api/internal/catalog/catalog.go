@@ -113,13 +113,27 @@ const hasPhotoSQL = `EXISTS (SELECT 1 FROM customer_product_images cpi WHERE cpi
 type Repo struct {
 	pool   *db.Pool
 	policy *orderpolicy.Policy
+	// quotesOnly: nothing is sold on the site (FEATURE_ORDERING_ENABLED=false),
+	// so storefront products carry no price, discount or stock and none is
+	// orderable. Suppliers quote on their own terms.
+	quotesOnly bool
 }
+
+// SetQuotesOnly strips selling details from every storefront product.
+// Cart/order pricing (GetByIDForBusiness) and admin screens are unaffected.
+func (r *Repo) SetQuotesOnly(on bool) { r.quotesOnly = on }
 
 // SetOrderPolicy limits which products are reported as orderable.
 func (r *Repo) SetOrderPolicy(p *orderpolicy.Policy) { r.policy = p }
 
 func (r *Repo) markOrderable(ps ...*Product) {
 	for _, p := range ps {
+		if r.quotesOnly {
+			p.Orderable = false
+			p.MRPPaise, p.PricePaise, p.DiscountPercent = 0, 0, 0
+			p.InStock, p.AvailableQty, p.MaxQtyPerOrder = false, 0, 0
+			continue
+		}
 		p.Orderable = r.policy.Allows(p.SKU, p.RequiresPrescription)
 	}
 }

@@ -43,6 +43,16 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	if f.PageSize < 1 || f.PageSize > 100 {
 		f.PageSize = 20
 	}
+	if r.quotesOnly {
+		// Prices are not shown, so they must not order or filter results either.
+		f.MinPaise, f.MaxPaise = 0, 0
+		if strings.HasPrefix(f.Sort, "price") {
+			f.Sort = "relevance"
+		}
+		if f.OrderableOnly {
+			return []*Product{}, 0, nil
+		}
+	}
 
 	var (
 		where   = []string{"bp.business_id = $1"}

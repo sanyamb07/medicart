@@ -1,0 +1,66 @@
+package integration_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/sanyam/medicart/services/api/internal/catalog"
+	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
+	"github.com/sanyam/medicart/services/api/internal/tenancy"
+)
+
+// With ordering off (FEATURE_ORDERING_ENABLED=false) the storefront is a
+// quote marketplace: products carry no price, discount or stock, none is
+// orderable even if it is on ORDERING_ALLOWED_SKUS, and prices cannot be used
+// to sort or filter the listing.
+func TestQuotesOnlyHidesSellingDetails(t *testing.T) {
+	ctx := context.Background()
+	const sku = "QO-LISTED-1"
+	id := insertProduct(t, "Quote Only Tablet", sku, "quote-only-tablet", 1000, 1200, false)
+	insertBatch(t, id, 5, 400)
+
+	repo := catalog.NewRepo(pool)
+	repo.SetOrderPolicy(orderpolicy.New([]string{sku}))
+
+	// Ordering on: the product is sold, so it has a price and stock.
+	p, err := repo.GetBySlugForBusiness(ctx, tenancy.DefaultBusinessID, "quote-only-tablet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Orderable || p.PricePaise == 0 || p.AvailableQty == 0 {
+		t.Fatalf("ordering on: want orderable with price and stock, got %+v", p)
+	}
+
+	repo.SetQuotesOnly(true)
+	p, err = repo.GetBySlugForBusiness(ctx, tenancy.DefaultBusinessID, "quote-only-tablet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Orderable || p.PricePaise != 0 || p.MRPPaise != 0 || p.DiscountPercent != 0 ||
+		p.InStock || p.AvailableQty != 0 || p.MaxQtyPerOrder != 0 {
+		t.Fatalf("quotes only: selling details leaked: %+v", p)
+	}
+	if !p.Quotable {
+		t.Fatal("quotes only: product must still be quotable")
+	}
+
+	list, _, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{Query: "Quote Only Tablet", Sort: "price_desc", MinPaise: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, lp := range list {
+		if lp.PricePaise != 0 || lp.MRPPaise != 0 || lp.Orderable || lp.InStock {
+			t.Fatalf("quotes only: listing leaked selling details: %+v", lp)
+		}
+		found = found || lp.ID == id
+	}
+	if !found {
+		t.Fatal("quotes only: price filter must be ignored, product missing from listing")
+	}
+
+	orderable, total, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{OrderableOnly: true})
+	if err != nil || len(orderable) != 0 || total != 0 {
+		t.Fatalf("quotes only: orderable listing must be empty, got %d (%d) %v", len(orderable), total, err)
+	}
+}

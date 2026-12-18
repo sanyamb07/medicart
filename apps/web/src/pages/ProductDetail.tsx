@@ -25,7 +25,7 @@ import {
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
 import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, canOrder } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder } from "../lib/features";
 import type { MedicineInfo, Product } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
@@ -319,7 +319,7 @@ export default function ProductDetail() {
             )}
 
             {product.isDemoData && !(LIMITED_ORDERING && canOrder(product)) && (
-              <p className="mt-3 text-xs text-ink-500">{LIMITED_ORDERING
+              <p className="mt-3 text-xs text-ink-500">{MARKETPLACE
                   ? "Sample listing: details have not been verified with the manufacturer."
                   : "This is a demonstration product listing with sample data."}</p>
             )}

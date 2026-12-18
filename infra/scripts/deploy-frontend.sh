@@ -43,13 +43,16 @@ if [ "$RX_ORDERING" = true ] && [ -z "${VITE_PHARMACY_LICENCE:-}" ]; then
   [ -n "$VITE_PHARMACY_LICENCE" ] || { echo "✗ licence details missing in $PH"; exit 1; }
 fi
 export VITE_PHARMACY_LICENCE="${VITE_PHARMACY_LICENCE:-}" VITE_PHARMACIST="${VITE_PHARMACIST:-}"
-echo "→ limited ordering: $LIMITED_ORDERING, prescription medicines: $RX_ORDERING"
+# MARKETPLACE=true (default): OneTrueDose connects buyers with licensed
+# suppliers; with ordering off, every product is quoted (quote list → WhatsApp).
+MARKETPLACE="${MARKETPLACE:-true}"
+echo "→ marketplace: $MARKETPLACE, limited ordering: $LIMITED_ORDERING, prescription medicines: $RX_ORDERING"
 
 cd "$WEB"
 # SKIP_INSTALL=1 keeps node_modules as it is (npm ci deletes it, which breaks
 # a dev server running from this folder).
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
-VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_RX_ORDERING="$RX_ORDERING" \
+VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
 VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true \
   npm run build
 

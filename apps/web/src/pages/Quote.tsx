@@ -7,6 +7,7 @@ import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
 import { MAX_QUOTE_QTY, quoteList, useQuoteList } from "../lib/quote";
 import { useSeo } from "../lib/seo";
+import { QUOTES_ONLY } from "../lib/features";
 
 const BUYERS = [
   { code: "PHARMACY", label: "Pharmacy / chemist", rx: true },
@@ -23,7 +24,7 @@ const REDIRECT_MS = 2000;
 // seller replies with price and stock. The API enforces who may ask for
 // prescription medicines; this page only explains it early.
 export default function Quote() {
-  useSeo({ title: "Request a quote", description: "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
+  useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
   const [form, setForm] = useState({ buyerType: "PHARMACY", name: "", businessName: "", mobile: "", email: "", city: "", licenceNumber: "", note: "", website: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -66,7 +67,9 @@ export default function Quote() {
     <div className="page py-8">
       <h1 className="text-3xl font-bold text-ink-900">Request a quote</h1>
       <p className="mt-2 max-w-2xl text-ink-600">
-        Set how much you need and tell us who you are. We reply on WhatsApp with price, stock and delivery time. Nothing is charged here.
+        {QUOTES_ONLY
+          ? "Set how much you need and tell us who you are. A licensed supplier replies on WhatsApp with price, stock and delivery time. OneTrueDose does not sell or charge anything."
+          : "Set how much you need and tell us who you are. We reply on WhatsApp with price, stock and delivery time. Nothing is charged here."}
       </p>
 
       <form
@@ -141,7 +144,7 @@ export default function Quote() {
             </Field>
           )}
           {hasRx && buyer.rx && (
-            <Field label="Drug licence number" error={fieldErr("licenceNumber")} hint="We check this before quoting prescription medicines.">
+            <Field label="Drug licence number" error={fieldErr("licenceNumber")} hint={QUOTES_ONLY ? "The supplier checks this before quoting prescription medicines." : "We check this before quoting prescription medicines."}>
               <input required maxLength={80} className="input" value={form.licenceNumber} onChange={set("licenceNumber")} />
             </Field>
           )}

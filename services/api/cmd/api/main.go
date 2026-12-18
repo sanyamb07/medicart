@@ -110,6 +110,7 @@ func run() error {
 	bizHandlers := tenancy.NewHandlers(bizRepo)
 
 	catalogRepo := catalog.NewRepo(pool)
+	catalogRepo.SetQuotesOnly(!cfg.OrderingEnabled)
 	// Online ordering can be limited to an approved list of products.
 	orderPolicy := orderpolicy.New(cfg.OrderingAllowedSKUs)
 	if cfg.RxSales && orderPolicy != nil {
