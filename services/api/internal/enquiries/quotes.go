@@ -3,7 +3,6 @@ package enquiries
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -20,22 +19,6 @@ import (
 // is taken. Prescription products are quoted to licensed businesses only, and
 // controlled substances are not quoted through the site at all.
 
-// buyerTypes are the buyers a quote can be requested by. The value says
-// whether that buyer may ask for prescription products (with a licence).
-var buyerTypes = map[string]struct {
-	label string
-	rx    bool
-}{
-	"PHARMACY":    {"Pharmacy / chemist", true},
-	"DISTRIBUTOR": {"Distributor / wholesaler", true},
-	"HOSPITAL":    {"Hospital / clinic", true},
-	"BUSINESS":    {"Other business", false},
-	"INDIVIDUAL":  {"Individual", false},
-}
-
-// licencePattern is a plausibility check only; staff verify the licence.
-var licencePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9/ .,()_-]{4,79}$`)
-
 const maxQuoteItems = 50
 
 type QuoteItem struct {
@@ -43,17 +26,35 @@ type QuoteItem struct {
 	Qty  int    `json:"qty" binding:"min=1,max=1000000"`
 }
 
+// The form asks only what is needed to reach the buyer on WhatsApp: name,
+// email, phone and country, and an optional address. The supplier asks for a
+// prescription or drug licence on WhatsApp where the medicine needs one.
 type quoteReq struct {
-	BuyerType     string      `json:"buyerType" binding:"required"`
-	Name          string      `json:"name" binding:"required,max=120"`
-	BusinessName  string      `json:"businessName" binding:"max=160"`
-	Mobile        string      `json:"mobile" binding:"required,max=20"`
-	Email         string      `json:"email" binding:"omitempty,email,max=254"`
-	City          string      `json:"city" binding:"required,max=100"`
-	LicenceNumber string      `json:"licenceNumber" binding:"max=80"`
-	Note          string      `json:"note" binding:"max=500"`
-	Items         []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
-	Website       string      `json:"website"` // honeypot, as in publicReq
+	Name        string      `json:"name" binding:"required,max=120"`
+	Email       string      `json:"email" binding:"required,email,max=254"`
+	Mobile      string      `json:"mobile" binding:"required,max=24"`
+	CountryCode string      `json:"countryCode" binding:"required,len=2,alpha"`
+	Address     string      `json:"address" binding:"max=300"`
+	Items       []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
+	Website     string      `json:"website"` // honeypot, as in publicReq
+}
+
+// quotePhone returns the number to store (digits) and to show (+ and
+// country code). Indian numbers may be typed as 10 digits; others must
+// include their country code.
+func quotePhone(country, raw string) (store, show string, ok bool) {
+	if country == "IN" {
+		m := auth.NormaliseMobile(raw)
+		return m, "+91 " + m, len(m) == 10
+	}
+	var d strings.Builder
+	for _, r := range raw {
+		if r >= '0' && r <= '9' {
+			d.WriteRune(r)
+		}
+	}
+	s := strings.TrimLeft(d.String(), "0")
+	return s, "+" + s, len(s) >= 7 && len(s) <= 15
 }
 
 type quoteLine struct {
@@ -101,30 +102,13 @@ func (r *Repo) quoteLines(ctx context.Context, businessID string, items []QuoteI
 	return out, nil
 }
 
-// checkQuote applies who-may-ask-for-what.
-func checkQuote(req *quoteReq, lines []quoteLine) error {
-	buyer, ok := buyerTypes[req.BuyerType]
-	if !ok {
-		return httpx.ErrValidation.WithFields(map[string]string{"buyerType": "Choose what kind of buyer you are."})
-	}
-	if req.BuyerType != "INDIVIDUAL" && req.BusinessName == "" {
-		return httpx.ErrValidation.WithFields(map[string]string{"businessName": "Enter your business name."})
-	}
-	needsLicence := false
+// checkQuote applies who-may-ask-for-what: controlled medicines are never
+// quoted through the website.
+func checkQuote(lines []quoteLine) error {
 	for _, l := range lines {
 		if l.Controlled {
 			return httpx.ErrForbidden.WithMessage(l.Name + " is a controlled medicine and cannot be quoted through the website.")
 		}
-		needsLicence = needsLicence || l.Rx
-	}
-	if !needsLicence {
-		return nil
-	}
-	if !buyer.rx {
-		return httpx.ErrForbidden.WithMessage("Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence.")
-	}
-	if !licencePattern.MatchString(req.LicenceNumber) || !strings.ContainsAny(req.LicenceNumber, "0123456789") {
-		return httpx.ErrValidation.WithFields(map[string]string{"licenceNumber": "Enter your drug licence number. It is needed for prescription medicines."})
 	}
 	return nil
 }
@@ -149,21 +133,27 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		httpx.Created(c, gin.H{"reference": "", "whatsappLink": ""})
 		return
 	}
-	for _, f := range []*string{&req.Name, &req.BusinessName, &req.City, &req.LicenceNumber, &req.Note} {
+	for _, f := range []*string{&req.Name, &req.Address} {
 		*f = singleLine(*f)
 	}
-	mobile := auth.NormaliseMobile(req.Mobile)
-	if len(mobile) != 10 {
-		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{"mobile": "Enter a 10-digit mobile number."}))
+	req.Email = strings.TrimSpace(req.Email)
+	req.CountryCode = strings.ToUpper(req.CountryCode)
+	mobile, phone, okPhone := quotePhone(req.CountryCode, req.Mobile)
+	if !okPhone {
+		msg := "Enter your phone number with its country code, for example +44 7700 900123."
+		if req.CountryCode == "IN" {
+			msg = "Enter a 10-digit mobile number."
+		}
+		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{"mobile": msg}))
 		return
 	}
-	if req.Name == "" || req.City == "" {
-		httpx.Fail(c, httpx.ErrValidation.WithMessage("Enter your name and city."))
+	if req.Name == "" {
+		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{"name": "Enter your name."}))
 		return
 	}
 	lines, err := h.repo.quoteLines(c.Request.Context(), businessID, req.Items)
 	if err == nil {
-		err = checkQuote(&req, lines)
+		err = checkQuote(lines)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -178,27 +168,24 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		fmt.Fprintf(&list, "- %s\n", products[i])
 	}
 	var who strings.Builder
-	fmt.Fprintf(&who, "Buyer: %s (%s)\n", req.Name, buyerTypes[req.BuyerType].label)
-	for _, f := range [][2]string{{"Business", req.BusinessName}, {"City", req.City}, {"Drug licence no.", req.LicenceNumber}, {"Note", req.Note}} {
+	for _, f := range [][2]string{{"Name", req.Name}, {"Phone", phone}, {"Email", req.Email}, {"Country", req.CountryCode},
+		{"Address", req.Address}} {
 		if f[1] != "" {
 			fmt.Fprintf(&who, "%s: %s\n", f[0], f[1])
 		}
 	}
 	message := "Quote request " + ref + "\n" + who.String()
-	if req.LicenceNumber != "" {
-		message += "Check this licence before you quote prescription medicines."
-	}
 	if _, err := h.repo.pool.Exec(c.Request.Context(), `
-		INSERT INTO enquiries (business_id, channel, products_discussed, intent, contact_name, contact_email, contact_mobile, message)
-		VALUES ($1, 'WEB_FORM', $2, 'quote request', $3, NULLIF($4, ''), $5, $6)`,
-		businessID, products, req.Name, strings.TrimSpace(req.Email), mobile, strings.TrimSpace(message)); err != nil {
+		INSERT INTO enquiries (business_id, channel, products_discussed, intent, contact_name, contact_email, contact_mobile, message, country_code)
+		VALUES ($1, 'WEB_FORM', $2, 'quote request', $3, NULLIF($4, ''), $5, $6, $7)`,
+		businessID, products, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode); err != nil {
 		httpx.Fail(c, fmt.Errorf("store quote request: %w", err))
 		return
 	}
 	if h.mailer.Enabled() && len(h.notifyTo) > 0 {
 		h.mailer.SendAsync(notifications.Message{To: h.notifyTo, ReplyTo: strings.TrimSpace(req.Email),
 			Subject: "New quote request " + ref,
-			Body:    message + "\nMobile: " + mobile + "\n\n" + list.String() + "\n" + h.siteURL + "/admin/enquiries\n"})
+			Body:    message + "\n\n" + list.String() + "\n" + h.siteURL + "/admin/enquiries\n"})
 	}
 	link := ""
 	if h.waNumber != "" {

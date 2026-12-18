@@ -4,24 +4,29 @@ import "testing"
 
 func TestCheckQuote(t *testing.T) {
 	otc, rx, ctl := quoteLine{Name: "A"}, quoteLine{Name: "B", Rx: true}, quoteLine{Name: "C", Rx: true, Controlled: true}
-	for name, c := range map[string]struct {
-		buyer, business, licence string
-		lines                    []quoteLine
-		ok                       bool
+	if err := checkQuote([]quoteLine{otc, rx}); err != nil {
+		t.Errorf("prescription and other medicines: %v", err)
+	}
+	if err := checkQuote([]quoteLine{otc, ctl}); err == nil {
+		t.Error("controlled medicine was accepted")
+	}
+}
+
+func TestQuotePhone(t *testing.T) {
+	for _, c := range []struct {
+		country, raw, store, show string
+		ok                        bool
 	}{
-		"individual, no prescription item": {"INDIVIDUAL", "", "", []quoteLine{otc}, true},
-		"individual, prescription item":    {"INDIVIDUAL", "", "KA-20B-1234", []quoteLine{otc, rx}, false},
-		"other business, prescription":     {"BUSINESS", "X", "KA-20B-1234", []quoteLine{rx}, false},
-		"pharmacy with licence":            {"PHARMACY", "X", "20B/21B-KA-1234", []quoteLine{otc, rx}, true},
-		"pharmacy without licence":         {"PHARMACY", "X", "", []quoteLine{rx}, false},
-		"licence without digits":           {"PHARMACY", "X", "applied for", []quoteLine{rx}, false},
-		"pharmacy without business name":   {"PHARMACY", "", "KA-20B-1234", []quoteLine{rx}, false},
-		"controlled medicine":              {"HOSPITAL", "X", "KA-20B-1234", []quoteLine{ctl}, false},
-		"unknown buyer":                    {"ROBOT", "X", "KA-20B-1234", []quoteLine{otc}, false},
+		{"IN", "98765 43210", "9876543210", "+91 9876543210", true},
+		{"IN", "+91 98765 43210", "9876543210", "+91 9876543210", true},
+		{"IN", "12345", "12345", "+91 12345", false},
+		{"GB", "+44 7700 900123", "447700900123", "+447700900123", true},
+		{"AE", "00971 50 123 4567", "971501234567", "+971501234567", true},
+		{"US", "12", "12", "+12", false},
 	} {
-		err := checkQuote(&quoteReq{BuyerType: c.buyer, BusinessName: c.business, LicenceNumber: c.licence}, c.lines)
-		if (err == nil) != c.ok {
-			t.Errorf("%s: err = %v, want ok=%v", name, err, c.ok)
+		store, show, ok := quotePhone(c.country, c.raw)
+		if ok != c.ok || (ok && (store != c.store || show != c.show)) {
+			t.Errorf("%s %q: got %q %q %v", c.country, c.raw, store, show, ok)
 		}
 	}
 }

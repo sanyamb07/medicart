@@ -672,7 +672,7 @@ function CatalogueFAQ() {
     ...(QUOTES_ONLY
       ? [
           ["Does OneTrueDose sell medicines?", "No. OneTrueDose connects buyers with licensed suppliers. We do not sell, stock or deliver medicines and take no payments. The supplier sets the price, issues the invoice and delivers."],
-          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your details and send. WhatsApp opens with your list and a licensed supplier replies with price, stock and delivery time. Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence."],
+          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your details and send. WhatsApp opens with your list and a licensed supplier replies with price, stock and delivery time. For prescription medicines the supplier may ask for a valid prescription or drug licence."],
           ["How do I pay?", "Directly to the supplier, on the terms you agree with them. Never share card details, PINs or one-time codes on WhatsApp."],
         ]
       : [

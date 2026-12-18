@@ -1,49 +1,38 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ClipboardList, MessageCircle, Trash2 } from "lucide-react";
+import { CheckCircle2, ClipboardList, MessageCircle, Trash2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
 import { MAX_QUOTE_QTY, quoteList, useQuoteList } from "../lib/quote";
 import { useSeo } from "../lib/seo";
 import { QUOTES_ONLY } from "../lib/features";
+import { COUNTRIES } from "../lib/countries";
 
-const BUYERS = [
-  { code: "PHARMACY", label: "Pharmacy / chemist", rx: true },
-  { code: "DISTRIBUTOR", label: "Distributor / wholesaler", rx: true },
-  { code: "HOSPITAL", label: "Hospital / clinic", rx: true },
-  { code: "BUSINESS", label: "Other business", rx: false },
-  { code: "INDIVIDUAL", label: "Individual", rx: false },
-] as const;
-
-// How long the confirmation shows before WhatsApp opens.
-const REDIRECT_MS = 2000;
-
-// Quote list → buyer details → WhatsApp. Nothing is sold or charged here: the
-// seller replies with price and stock. The API enforces who may ask for
-// prescription medicines; this page only explains it early.
+// Quote list → a few details → straight to WhatsApp. Nothing is sold or
+// charged here: the supplier replies with price and stock. The form asks only
+// what is needed to reach the buyer; the supplier asks for a prescription or
+// drug licence on WhatsApp where a medicine needs one.
 export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
-  const [form, setForm] = useState({ buyerType: "PHARMACY", name: "", businessName: "", mobile: "", email: "", city: "", licenceNumber: "", note: "", website: "" });
+  const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "IN", address: "", website: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
-  const buyer = BUYERS.find((b) => b.code === form.buyerType)!;
-  const hasRx = lines.some((l) => l.rx);
-  const blocked = hasRx && !buyer.rx;
+  const india = form.countryCode === "IN";
 
   const send = useMutation({
     mutationFn: () =>
       api.post<Envelope<{ reference: string; whatsappLink: string }>>("/api/v1/enquiries/quote", {
         ...form,
-        businessName: form.buyerType === "INDIVIDUAL" ? "" : form.businessName,
-        licenceNumber: hasRx ? form.licenceNumber : "",
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
       }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       quoteList.clear();
       window.scrollTo({ top: 0 });
+      // Straight to WhatsApp; the confirmation below stays as a fallback.
+      if (res.data.whatsappLink) window.location.assign(res.data.whatsappLink);
     },
   });
   const fieldErr = (k: string) => (send.error instanceof ApiError ? send.error.fields?.[k] : undefined);
@@ -76,7 +65,7 @@ export default function Quote() {
         className="mt-6 grid gap-6 lg:grid-cols-[1fr_26rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!blocked) send.mutate();
+          send.mutate();
         }}
       >
         <section className="card p-5 sm:p-6" aria-labelledby="quote-items">
@@ -115,59 +104,36 @@ export default function Quote() {
           <h2 id="quote-buyer" className="font-sans text-lg font-semibold text-ink-900">
             Buyer details
           </h2>
-          <Field label="You are a" error={fieldErr("buyerType")}>
-            <select className="input" value={form.buyerType} onChange={set("buyerType")}>
-              {BUYERS.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.label}
+          <Field label="Name" error={fieldErr("name")}>
+            <input required maxLength={120} autoComplete="name" className="input" value={form.name} onChange={set("name")} />
+          </Field>
+          <Field label="Email" error={fieldErr("email")}>
+            <input required type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
+          </Field>
+          <Field label="Country" error={fieldErr("countryCode")}>
+            <select className="input" autoComplete="country" value={form.countryCode} onChange={set("countryCode")}>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
                 </option>
               ))}
             </select>
           </Field>
-          {blocked && (
-            <div role="alert" className="rounded-xl bg-rx-50 p-4 text-sm text-rx-800 ring-1 ring-inset ring-rx-200">
-              <p className="flex gap-2 font-semibold text-ink-900">
-                <AlertTriangle size={17} className="mt-0.5 shrink-0 text-rx-600" aria-hidden /> Prescription medicines need a licensed buyer
-              </p>
-              <p className="mt-1">They are quoted only to pharmacies, distributors and hospitals with a drug licence.</p>
-              <button type="button" onClick={quoteList.removeRx} className="btn btn-sm btn-secondary mt-3">
-                Remove prescription medicines
-              </button>
-            </div>
-          )}
-          <Field label="Your name" error={fieldErr("name")}>
-            <input required maxLength={120} autoComplete="name" className="input" value={form.name} onChange={set("name")} />
-          </Field>
-          {form.buyerType !== "INDIVIDUAL" && (
-            <Field label="Business name" error={fieldErr("businessName")}>
-              <input required maxLength={160} autoComplete="organization" className="input" value={form.businessName} onChange={set("businessName")} />
-            </Field>
-          )}
-          {hasRx && buyer.rx && (
-            <Field label="Drug licence number" error={fieldErr("licenceNumber")} hint={QUOTES_ONLY ? "The supplier checks this before quoting prescription medicines." : "We check this before quoting prescription medicines."}>
-              <input required maxLength={80} className="input" value={form.licenceNumber} onChange={set("licenceNumber")} />
-            </Field>
-          )}
-          <Field label="Mobile number" error={fieldErr("mobile")}>
+          <Field label="Phone number" error={fieldErr("mobile")} hint={india ? undefined : "Include your country code, for example +44 7700 900123."}>
             <input
               required
-              inputMode="numeric"
-              autoComplete="tel-national"
-              pattern="\d{10}"
-              title="10-digit mobile number"
+              type="tel"
+              inputMode="tel"
+              autoComplete={india ? "tel-national" : "tel"}
+              maxLength={24}
+              placeholder={india ? "10-digit mobile number" : "+ country code and number"}
               className="input tabular"
               value={form.mobile}
-              onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value.replace(/\D/g, "").slice(-10) }))}
+              onChange={set("mobile")}
             />
           </Field>
-          <Field label="City" error={fieldErr("city")}>
-            <input required maxLength={100} autoComplete="address-level2" className="input" value={form.city} onChange={set("city")} />
-          </Field>
-          <Field label="Email (optional)" error={fieldErr("email")}>
-            <input type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
-          </Field>
-          <Field label="Anything else (optional)" error={fieldErr("note")}>
-            <textarea rows={2} maxLength={500} className="input h-auto py-2.5" value={form.note} onChange={set("note")} />
+          <Field label="Address (optional)" error={fieldErr("address")}>
+            <input maxLength={300} autoComplete="street-address" className="input" value={form.address} onChange={set("address")} />
           </Field>
           {/* Honeypot: invisible to people and to assistive technology. */}
           <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -178,8 +144,8 @@ export default function Quote() {
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
             </p>
           )}
-          <button type="submit" disabled={send.isPending || blocked} className="btn btn-primary btn-lg w-full">
-            {send.isPending ? "Sending…" : "Send quote request"}
+          <button type="submit" disabled={send.isPending} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45] disabled:opacity-70">
+            <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Send on WhatsApp"}
           </button>
           <p className="text-xs leading-relaxed text-ink-500">
             We use these details only to answer this request. See our{" "}
@@ -216,11 +182,6 @@ function QtyInput({ value, onChange }: { value: number; onChange: (q: number) =>
 }
 
 function Sent({ reference, link }: { reference: string; link: string }) {
-  useEffect(() => {
-    if (!link) return;
-    const id = setTimeout(() => window.location.assign(link), REDIRECT_MS);
-    return () => clearTimeout(id);
-  }, [link]);
   return (
     <div className="page max-w-xl py-16 text-center">
       <CheckCircle2 size={48} className="mx-auto text-save-600" aria-hidden />
@@ -231,7 +192,7 @@ function Sent({ reference, link }: { reference: string; link: string }) {
       {link && (
         <>
           <p className="mt-4 text-ink-600" aria-live="polite">
-            Opening WhatsApp with your list. Send the message there to get your price faster.
+            Opening WhatsApp with your list. If it did not open, tap the button below.
           </p>
           <a href={link} className="btn btn-lg mt-5 bg-[#1fa855] text-white hover:bg-[#178a45]">
             <MessageCircle size={19} aria-hidden /> Open WhatsApp
