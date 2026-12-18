@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.11"
+          go-version: "1.26.12"
           cache-dependency-path: services/api/go.sum
 
       - name: gofmt check
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.11"
+          go-version: "1.26.12"
           cache-dependency-path: services/api/go.sum
       - name: govulncheck (reachable Go vulnerabilities fail the build)
         working-directory: services/api
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.11"
+          go-version: "1.26.12"
           cache-dependency-path: services/api/go.sum
       - name: Migrate and seed demo data
         working-directory: services/api
