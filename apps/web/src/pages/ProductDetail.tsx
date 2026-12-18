@@ -38,6 +38,8 @@ import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import { Price, ProductImage, QtyStepper, WishlistButton } from "../components/product/bits";
 import PinSelector from "../components/PinSelector";
 import { guideSections } from "../components/product/MedicineGuide";
+import WhatsAppButton from "../components/WhatsAppButton";
+import { canWhatsApp } from "../lib/whatsapp";
 
 const FORM_IMAGES = new Set([
   "capsule", "cream", "device", "drops", "gel", "inhaler", "injection", "lotion", "ointment", "powder", "sachet", "solution", "spray", "suspension", "syrup", "tablet",
@@ -531,6 +533,7 @@ function EnquiryBox({ product }: { product: Product }) {
       )}
       <p className="text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
       <QuoteButton product={product} className="btn-lg mt-5 w-full" />
+      <WhatsAppButton product={product} className="btn-lg mt-3 w-full" />
       {product.quotable && (
         <p className="mt-3 text-center text-sm text-ink-500">
           Add more products, then send one list. Or{" "}
@@ -547,7 +550,10 @@ function EnquiryBox({ product }: { product: Product }) {
 function MobileEnquiryBar({ product }: { product: Product }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
-      <QuoteButton product={product} className="w-full" />
+      <div className={canWhatsApp(product) ? "grid grid-cols-2 gap-2" : undefined}>
+        <QuoteButton product={product} className="w-full" />
+        <WhatsAppButton product={product} label="WhatsApp" className="w-full px-2" />
+      </div>
     </div>
   );
 }

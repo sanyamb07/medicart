@@ -42,6 +42,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 func (h *Handlers) RegisterPublic(r gin.IRouter) {
 	r.POST("/enquiries", h.createPublic)
 	r.POST("/enquiries/quote", h.createQuote)
+	r.POST("/enquiries/whatsapp", h.createWhatsApp)
 }
 
 type publicReq struct {

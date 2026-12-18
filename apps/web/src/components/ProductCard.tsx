@@ -12,6 +12,7 @@ import { isBulk, packStep, unitWord } from "../lib/bulk";
 import { marketerShort } from "../lib/catalog";
 import QuoteButton from "./QuoteButton";
 import { illustrationTint } from "../lib/tint";
+import WhatsAppButton from "./WhatsAppButton";
 
 // The storefront's one product card. Information order follows how people
 // actually scan a pharmacy listing: what is it (name, pack) → is it for me
@@ -85,8 +86,9 @@ export default function ProductCard({ product, eager = false }: { product: Produ
         </p>
 
         {!canOrder(product) ? (
-          <div className="relative z-10 mt-auto pt-3">
-            <QuoteButton product={product} />
+          <div className="relative z-10 mt-auto flex gap-2 pt-3">
+            <QuoteButton product={product} className="btn-sm min-w-0 flex-1" />
+            <WhatsAppButton product={product} iconOnly className="btn-sm shrink-0 px-2.5" />
           </div>
         ) : (
         <div className="mt-auto pt-3">
