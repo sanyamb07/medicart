@@ -1,7 +1,10 @@
 package catalog
 
 import (
+	"context"
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -10,9 +13,24 @@ import (
 )
 
 // Handlers wires the catalogue repo to HTTP.
-type Handlers struct{ repo *Repo }
+type Handlers struct {
+	repo  *Repo
+	cache *httpx.ResponseCache
+}
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
+
+// WithCache keeps finished public responses in memory for a short time.
+// Staff screens never read through it.
+func (h *Handlers) WithCache(rc *httpx.ResponseCache) *Handlers {
+	h.cache = rc
+	return h
+}
+
+const (
+	maxQueryRunes = 120 // longer than any product name
+	maxSlugs      = 100
+)
 
 // Register mounts the public catalogue routes.
 func (h *Handlers) Register(r gin.IRouter) {
@@ -20,14 +38,15 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/products/:slug", h.getProduct)
 	r.GET("/categories", h.listCategories)
 	r.GET("/brands", h.listBrands)
-	r.GET("/categories/:slug", h.groupSummary(h.repo.CategorySummary))
+	r.GET("/categories/:slug", h.groupSummary("category", h.repo.CategorySummary))
 	r.GET("/manufacturers", h.listMakers)
-	r.GET("/manufacturers/:slug", h.groupSummary(h.repo.MakerSummary))
+	r.GET("/manufacturers/:slug", h.groupSummary("maker", h.repo.MakerSummary))
 }
 
 func (h *Handlers) listProducts(c *gin.Context) {
 	f := ListFilter{
-		Query:         c.Query("q"),
+		// Search ignores case, so "Dolo" and "dolo" share one answer.
+		Query:         strings.ToLower(strings.TrimSpace(c.Query("q"))),
 		CategorySlug:  c.Query("category"),
 		BrandSlug:     c.Query("brand"),
 		MakerSlug:     c.Query("manufacturer"),
@@ -52,16 +71,43 @@ func (h *Handlers) listProducts(c *gin.Context) {
 		f.RxOnly = &b
 	}
 
+	if q := []rune(f.Query); len(q) > maxQueryRunes {
+		f.Query = string(q[:maxQueryRunes])
+	}
+	if v := c.Query("slugs"); v != "" {
+		f.Slugs = strings.Split(v, ",")
+		f.Slugs = f.Slugs[:min(len(f.Slugs), maxSlugs)]
+		f.Page, f.PageSize = 1, maxSlugs
+	}
+
 	businessID, ok := httpx.MustBusinessID(c)
 	if !ok {
 		return
 	}
-	products, total, err := h.repo.ListForBusiness(c.Request.Context(), businessID, f)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
+	// The key is the parsed filter, not the URL: unknown parameters cannot
+	// fill the cache with copies of one answer.
+	rx := "any"
+	if f.RxOnly != nil {
+		rx = strconv.FormatBool(*f.RxOnly)
 	}
-	httpx.List(c, products, httpx.NewMeta(f.Page, f.PageSize, total))
+	k := f
+	k.RxOnly = nil
+	h.cache.Serve(c, fmt.Sprintf("list|%s|%s|%#v", businessID, rx, k), func(ctx context.Context) (any, *httpx.Meta, error) {
+		products, total, err := h.repo.ListForBusiness(ctx, businessID, f)
+		if err != nil {
+			return nil, nil, err
+		}
+		return cards(products), httpx.NewMeta(f.Page, f.PageSize, total), nil
+	})
+}
+
+// cards leaves out the long texts only the product page shows: they were
+// about half of every listing.
+func cards(ps []*Product) []*Product {
+	for _, p := range ps {
+		p.Description, p.KeyUses, p.StorageInfo = nil, nil, nil
+	}
+	return ps
 }
 
 func (h *Handlers) getProduct(c *gin.Context) {
@@ -69,44 +115,40 @@ func (h *Handlers) getProduct(c *gin.Context) {
 	if !ok {
 		return
 	}
-	p, err := h.repo.GetBySlugForBusiness(c.Request.Context(), businessID, c.Param("slug"))
-	if db.IsNoRows(err) {
-		// A renamed product still answers to its old slug; the client sees the
-		// current one in the response and corrects the URL.
-		if cur, lookupErr := h.repo.CurrentSlug(c.Request.Context(), c.Param("slug")); lookupErr == nil && cur != "" {
-			p, err = h.repo.GetBySlugForBusiness(c.Request.Context(), businessID, cur)
-		}
-	}
-	if err != nil {
+	slug := c.Param("slug")
+	h.cache.Serve(c, "product|"+businessID+"|"+slug, func(ctx context.Context) (any, *httpx.Meta, error) {
+		p, err := h.repo.GetBySlugForBusiness(ctx, businessID, slug)
 		if db.IsNoRows(err) {
-			httpx.Fail(c, httpx.ErrNotFound.WithMessage("We could not find that product."))
-			return
+			// A renamed product still answers to its old slug; the client sees
+			// the current one in the response and corrects the URL.
+			if cur, lookupErr := h.repo.CurrentSlug(ctx, slug); lookupErr == nil && cur != "" {
+				p, err = h.repo.GetBySlugForBusiness(ctx, businessID, cur)
+			}
 		}
-		httpx.Fail(c, err)
-		return
-	}
-	related, err := h.repo.RelatedProductsForBusiness(c.Request.Context(), businessID, p.ID, 6)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	httpx.OK(c, gin.H{"product": p, "related": related})
+		if db.IsNoRows(err) {
+			return nil, nil, httpx.ErrNotFound.WithMessage("We could not find that product.")
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		related, err := h.repo.RelatedProductsForBusiness(ctx, businessID, p.ID, 6)
+		if err != nil {
+			return nil, nil, err
+		}
+		return gin.H{"product": p, "related": cards(related)}, nil, nil
+	})
 }
 
 func (h *Handlers) listCategories(c *gin.Context) {
-	cats, err := h.repo.ListCategories(c.Request.Context())
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	httpx.OK(c, cats)
+	h.cache.Serve(c, "categories", func(ctx context.Context) (any, *httpx.Meta, error) {
+		cats, err := h.repo.ListCategories(ctx)
+		return cats, nil, err
+	})
 }
 
 func (h *Handlers) listBrands(c *gin.Context) {
-	brands, err := h.repo.ListBrands(c.Request.Context())
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	httpx.OK(c, brands)
+	h.cache.Serve(c, "brands", func(ctx context.Context) (any, *httpx.Meta, error) {
+		brands, err := h.repo.ListBrands(ctx)
+		return brands, nil, err
+	})
 }

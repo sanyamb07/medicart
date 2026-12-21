@@ -97,12 +97,14 @@ type ListFilter struct {
 	CategorySlug string
 	BrandSlug    string
 	MakerSlug    string // marketing company (product_makers)
-	MinPaise     int64
-	MaxPaise     int64
-	RxOnly       *bool  // nil = either, true = prescription only, false = OTC only
-	Sort         string // "relevance" | "price_asc" | "price_desc" | "name_asc" | "newest"
-	Page         int
-	PageSize     int
+	// Slugs keeps only these products, in this order (wishlist, recently viewed).
+	Slugs    []string
+	MinPaise int64
+	MaxPaise int64
+	RxOnly   *bool  // nil = either, true = prescription only, false = OTC only
+	Sort     string // "relevance" | "price_asc" | "price_desc" | "name_asc" | "newest"
+	Page     int
+	PageSize int
 	// IncludeInactive is for the admin product list only — the public
 	// storefront must never see a deactivated product.
 	IncludeInactive bool
@@ -189,12 +191,13 @@ const productColumns = `
 	  WHERE pi.product_id = p.id ORDER BY pi.display_order LIMIT 1) AS image_key
 `
 
-func scanProduct(row rowScanner) (*Product, error) {
+// scanProduct reads the shared product columns, plus any extra trailing columns.
+func scanProduct(row rowScanner, extra ...any) (*Product, error) {
 	var p Product
 	var availQty int64
 	var controlled bool
 	var imageKey *string
-	if err := row.Scan(
+	if err := row.Scan(append([]any{
 		&p.ID, &p.SKU, &p.Slug, &p.Name,
 		&p.BrandName, &p.BrandSlug, &p.Manufacturer,
 		&p.GenericName, &p.Strength, &p.DosageForm, &p.PackSize,
@@ -202,7 +205,7 @@ func scanProduct(row rowScanner) (*Product, error) {
 		&p.MRPPaise, &p.PricePaise, &p.RequiresPrescription, &p.MaxQtyPerOrder,
 		&p.IsDemoData, &p.IsFeatured, &p.IsActive, &controlled,
 		&availQty, &imageKey,
-	); err != nil {
+	}, extra...)...); err != nil {
 		return nil, err
 	}
 	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
@@ -321,39 +324,13 @@ func (r *Repo) List(ctx context.Context, f ListFilter) ([]*Product, int, error) 
 	out := make([]*Product, 0, f.PageSize)
 	for rows.Next() {
 		var rank float64
-		p, err := scanProductWithRank(rows, &rank)
+		p, err := scanProduct(rows, &rank)
 		if err != nil {
 			return nil, 0, err
 		}
 		out = append(out, p)
 	}
 	return out, total, rows.Err()
-}
-
-// scanProductWithRank scans the product columns plus a trailing rank column
-// that List always selects (even when it is the constant 0).
-func scanProductWithRank(row rowScanner, rank *float64) (*Product, error) {
-	var p Product
-	var availQty int64
-	var controlled bool
-	var imageKey *string
-	if err := row.Scan(
-		&p.ID, &p.SKU, &p.Slug, &p.Name,
-		&p.BrandName, &p.BrandSlug, &p.Manufacturer,
-		&p.GenericName, &p.Strength, &p.DosageForm, &p.PackSize,
-		&p.Description, &p.KeyUses, &p.StorageInfo, &p.ManufacturerInfo,
-		&p.MRPPaise, &p.PricePaise, &p.RequiresPrescription, &p.MaxQtyPerOrder,
-		&p.IsDemoData, &p.IsFeatured, &p.IsActive, &controlled,
-		&availQty, &imageKey, rank,
-	); err != nil {
-		return nil, err
-	}
-	p.DiscountPercent = money.DiscountPercent(money.Paise(p.MRPPaise), money.Paise(p.PricePaise))
-	p.AvailableQty = int(availQty)
-	p.InStock = availQty > 0
-	p.Quotable, p.Controlled = true, controlled
-	p.ImageURL = imageKey
-	return &p, nil
 }
 
 // GetBySlug loads one active product with its images, ingredients and categories.

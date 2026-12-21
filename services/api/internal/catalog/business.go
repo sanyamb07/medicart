@@ -59,7 +59,9 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		args    = []any{businessID}
 		argN    = 1
 		addArg  = func(v any) string { argN++; args = append(args, v); return fmt.Sprintf("$%d", argN) }
-		rankSel = "0 AS rank"
+		with    = ""
+		hits    = ""
+		rankSel = "0::float8"
 		orderBy = hasPhotoSQL + " DESC, bp.is_featured DESC, p.created_at DESC"
 	)
 	if f.WithPhoto {
@@ -76,18 +78,29 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		// ("viamin" vs "Vitamin C 500mg Tablets" = 0.19), so word-level
 		// similarity (<<%, pg_trgm strict_word_similarity >= 0.5, served by
 		// the trigram index) also matches; unrelated words score <= 0.15.
-		where = append(where, fmt.Sprintf(
-			"(p.search_vector @@ websearch_to_tsquery('simple', %s) OR p.name %% %s OR p.generic_name %% %s"+
-				" OR %s <<%% p.name OR %s <<%% coalesce(p.generic_name, ''))",
-			ph, ph, ph, ph, ph))
-		rankSel = fmt.Sprintf(
-			`(ts_rank(p.search_vector, websearch_to_tsquery('simple', %s)) +
-			  GREATEST(similarity(p.name, %s), similarity(coalesce(p.generic_name,''), %s),
-			           strict_word_similarity(%s, p.name), strict_word_similarity(%s, coalesce(p.generic_name,'')))) AS rank`,
-			ph, ph, ph, ph, ph)
+		//
+		// Matching runs first and on its own, so all five conditions are
+		// answered from the full-text and trigram indexes (~1 ms). Inside the
+		// joins below, or with coalesce() around an indexed column, Postgres
+		// tests every product instead (~35 ms).
+		with = strings.ReplaceAll(`WITH hits AS MATERIALIZED (
+			SELECT p.id,
+			       ts_rank(p.search_vector, websearch_to_tsquery('simple', $q)) +
+			       GREATEST(similarity(p.name, $q), similarity(coalesce(p.generic_name,''), $q),
+			                strict_word_similarity($q, p.name), strict_word_similarity($q, coalesce(p.generic_name,''))) AS rank
+			  FROM products p
+			 WHERE p.search_vector @@ websearch_to_tsquery('simple', $q)
+			    OR p.name % $q OR p.generic_name % $q OR $q <<% p.name OR $q <<% p.generic_name)`, "$q", ph)
+		hits = "JOIN hits ON hits.id = p.id"
+		rankSel = "hits.rank::float8"
 		if f.Sort == "" || f.Sort == "relevance" {
 			orderBy = "rank DESC, " + hasPhotoSQL + " DESC, bp.is_featured DESC"
 		}
+	}
+	if len(f.Slugs) > 0 {
+		ph := addArg(f.Slugs)
+		where = append(where, fmt.Sprintf("p.slug = ANY(%s::text[])", ph))
+		orderBy = fmt.Sprintf("array_position(%s::text[], p.slug)", ph)
 	}
 	if f.CategorySlug != "" {
 		ph := addArg(f.CategorySlug)
@@ -130,26 +143,28 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 
 	whereSQL := strings.Join(where, " AND ")
 
-	var total int
-	countSQL := fmt.Sprintf(`
-		SELECT count(*) FROM storefront_listings bp
-		JOIN products p ON p.id = bp.product_id
-		LEFT JOIN brands b ON b.id = p.brand_id
-		WHERE %s`, whereSQL)
-	if err := r.pool.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count business products: %w", err)
-	}
-
-	limitPH := addArg(f.PageSize)
-	offsetPH := addArg((f.Page - 1) * f.PageSize)
-	listSQL := fmt.Sprintf(`
-		SELECT %s, %s
+	from := fmt.Sprintf(`
 		  FROM storefront_listings bp
 		  JOIN products p ON p.id = bp.product_id
 		  LEFT JOIN brands b ON b.id = p.brand_id
-		 WHERE %s
-		 ORDER BY %s
-		 LIMIT %s OFFSET %s`, businessProductColumns, rankSel, whereSQL, orderBy, limitPH, offsetPH)
+		  %s
+		 WHERE %s`, hits, whereSQL)
+	filterArgs := args
+
+	// The inner query picks the page and counts all matches in one pass; the
+	// outer one reads the wide columns for just those rows.
+	limitPH := addArg(f.PageSize)
+	offsetPH := addArg((f.Page - 1) * f.PageSize)
+	listSQL := fmt.Sprintf(`%s
+		SELECT %s, bp.total, bp.rank AS rank
+		  FROM (SELECT bp.business_id, bp.product_id, bp.mrp_minor, bp.price_minor, bp.requires_prescription,
+		               bp.is_featured, count(*) OVER () AS total, %s AS rank
+		        %s
+		         ORDER BY %s
+		         LIMIT %s OFFSET %s) bp
+		  JOIN products p ON p.id = bp.product_id
+		  LEFT JOIN brands b ON b.id = p.brand_id
+		 ORDER BY %s`, with, businessProductColumns, rankSel, from, orderBy, limitPH, offsetPH, orderBy)
 
 	rows, err := r.pool.Query(ctx, listSQL, args...)
 	if err != nil {
@@ -157,17 +172,27 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	}
 	defer rows.Close()
 
+	var total int
 	out := make([]*Product, 0, f.PageSize)
 	for rows.Next() {
 		var rank float64
-		p, err := scanProductWithRank(rows, &rank)
+		p, err := scanProduct(rows, &total, &rank)
 		if err != nil {
 			return nil, 0, err
 		}
 		r.markOrderable(p)
 		out = append(out, p)
 	}
-	return out, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	// Past the last page there is no row to carry the total.
+	if len(out) == 0 && f.Page > 1 {
+		if err := r.pool.QueryRow(ctx, with+" SELECT count(*) "+from, filterArgs...).Scan(&total); err != nil {
+			return nil, 0, fmt.Errorf("count business products: %w", err)
+		}
+	}
+	return out, total, nil
 }
 
 // GetBySlugForBusiness loads one product as this business sells it — 404s
@@ -247,7 +272,7 @@ func (r *Repo) RelatedProductsForBusiness(ctx context.Context, businessID, produ
 	out := make([]*Product, 0, limit)
 	for rows.Next() {
 		var rank float64
-		p, err := scanProductWithRank(rows, &rank)
+		p, err := scanProduct(rows, &rank)
 		if err != nil {
 			return nil, err
 		}

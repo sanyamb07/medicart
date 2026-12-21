@@ -42,8 +42,9 @@ type seoStatus struct {
 // seoSnapshot keeps seo_products and product_makers in memory: the view ranks the whole
 // catalogue (~100 ms), far too slow to run for every product request.
 type seoSnapshot struct {
-	mu   sync.Mutex
-	byID map[string]snapshotEntry // business id → rows
+	mu         sync.Mutex
+	byID       map[string]snapshotEntry // business id → rows
+	refreshing map[string]bool
 }
 
 type snapshotEntry struct {
@@ -53,20 +54,44 @@ type snapshotEntry struct {
 
 const seoSnapshotTTL = time.Minute
 
+// seoStatusOf answers from the snapshot. An old snapshot is still used while
+// one goroutine reads the new one, so no visitor waits for it; only the first
+// request after a start, or a product added since, has to.
 func (r *Repo) seoStatusOf(ctx context.Context, businessID, slug string) (seoStatus, error) {
 	r.seo.mu.Lock()
-	defer r.seo.mu.Unlock()
-	e, ok := r.seo.byID[businessID]
-	if st, found := e.rows[slug]; ok && found && time.Since(e.at) < seoSnapshotTTL {
+	e := r.seo.byID[businessID]
+	st, found := e.rows[slug]
+	if found && time.Since(e.at) >= seoSnapshotTTL && !r.seo.refreshing[businessID] {
+		if r.seo.refreshing == nil {
+			r.seo.refreshing = map[string]bool{}
+		}
+		r.seo.refreshing[businessID] = true
+		go func() {
+			bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+			defer cancel()
+			// On failure the old rows stay in use and the next request retries.
+			_, _ = r.loadSEOSnapshot(bg, businessID)
+			r.seo.mu.Lock()
+			delete(r.seo.refreshing, businessID)
+			r.seo.mu.Unlock()
+		}()
+	}
+	r.seo.mu.Unlock()
+	if found {
 		return st, nil
 	}
+	rows, err := r.loadSEOSnapshot(ctx, businessID)
+	return rows[slug], err
+}
+
+func (r *Repo) loadSEOSnapshot(ctx context.Context, businessID string) (map[string]seoStatus, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT s.slug, s.index_status, s.canonical_slug, m.name, m.slug,
 		       count(*) OVER (PARTITION BY m.slug) >= $2
 		  FROM seo_products s LEFT JOIN product_makers m ON m.product_id = s.product_id
 		 WHERE s.business_id = $1`, businessID, MinMakerProducts)
 	if err != nil {
-		return seoStatus{}, fmt.Errorf("seo status: %w", err)
+		return nil, fmt.Errorf("seo status: %w", err)
 	}
 	defer rows.Close()
 	m := map[string]seoStatus{}
@@ -76,7 +101,7 @@ func (r *Repo) seoStatusOf(ctx context.Context, businessID, slug string) (seoSta
 		var name, maker *string
 		var hasPage bool
 		if err := rows.Scan(&s, &st.status, &st.canonical, &name, &maker, &hasPage); err != nil {
-			return seoStatus{}, err
+			return nil, err
 		}
 		if name != nil && maker != nil {
 			st.maker = &MakerRef{Name: *name}
@@ -87,13 +112,15 @@ func (r *Repo) seoStatusOf(ctx context.Context, businessID, slug string) (seoSta
 		m[s] = st
 	}
 	if err := rows.Err(); err != nil {
-		return seoStatus{}, err
+		return nil, err
 	}
+	r.seo.mu.Lock()
+	defer r.seo.mu.Unlock()
 	if r.seo.byID == nil {
 		r.seo.byID = map[string]snapshotEntry{}
 	}
 	r.seo.byID[businessID] = snapshotEntry{at: time.Now(), rows: m}
-	return m[slug], nil
+	return m, nil
 }
 
 func (r *Repo) attachSEO(ctx context.Context, businessID string, p *Product) error {
@@ -253,29 +280,25 @@ func (h *Handlers) listMakers(c *gin.Context) {
 	if !ok {
 		return
 	}
-	makers, err := h.repo.ListMakers(c.Request.Context(), businessID)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	httpx.OK(c, makers)
+	h.cache.Serve(c, "makers|"+businessID, func(ctx context.Context) (any, *httpx.Meta, error) {
+		makers, err := h.repo.ListMakers(ctx, businessID)
+		return makers, nil, err
+	})
 }
 
-func (h *Handlers) groupSummary(load func(context.Context, string, string) (*GroupSummary, error)) gin.HandlerFunc {
+func (h *Handlers) groupSummary(kind string, load func(context.Context, string, string) (*GroupSummary, error)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		businessID, ok := httpx.MustBusinessID(c)
 		if !ok {
 			return
 		}
-		g, err := load(c.Request.Context(), businessID, c.Param("slug"))
-		if err != nil {
-			httpx.Fail(c, err)
-			return
-		}
-		if g == nil {
-			httpx.Fail(c, httpx.ErrNotFound.WithMessage("We could not find that page."))
-			return
-		}
-		httpx.OK(c, g)
+		slug := c.Param("slug")
+		h.cache.Serve(c, kind+"|"+businessID+"|"+slug, func(ctx context.Context) (any, *httpx.Meta, error) {
+			g, err := load(ctx, businessID, slug)
+			if err == nil && g == nil {
+				err = httpx.ErrNotFound.WithMessage("We could not find that page.")
+			}
+			return g, nil, err
+		})
 	}
 }

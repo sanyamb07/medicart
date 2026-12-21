@@ -125,7 +125,8 @@ func run() error {
 		log.Info("prescription products open for online ordering", "count", len(rxSKUs))
 	}
 	catalogRepo.SetOrderPolicy(orderPolicy)
-	catalogHandlers := catalog.NewHandlers(catalogRepo)
+	// 30 s on top of the edge's five minutes: a change is still public quickly.
+	catalogHandlers := catalog.NewHandlers(catalogRepo).WithCache(httpx.NewResponseCache(30*time.Second, 32<<20))
 
 	crmRepo := crm.NewRepo(pool)
 	crmHandlers := crm.NewHandlers(crmRepo)

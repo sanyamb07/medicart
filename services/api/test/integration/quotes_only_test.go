@@ -64,3 +64,27 @@ func TestQuotesOnlyHidesSellingDetails(t *testing.T) {
 		t.Fatalf("quotes only: orderable listing must be empty, got %d (%d) %v", len(orderable), total, err)
 	}
 }
+
+// Wishlist and recently viewed ask for many products at once: they come back
+// in the order asked for, unknown addresses are left out, and a page past the
+// end still reports how many products matched.
+func TestListBySlugsAndTotals(t *testing.T) {
+	ctx := context.Background()
+	insertProduct(t, "Batch Alpha Tablet", "BATCH-A", "batch-alpha-tablet", 1000, 1200, false)
+	insertProduct(t, "Batch Beta Tablet", "BATCH-B", "batch-beta-tablet", 1000, 1200, false)
+	repo := catalog.NewRepo(pool)
+
+	list, total, err := repo.ListForBusiness(ctx, tenancy.DefaultBusinessID,
+		catalog.ListFilter{Slugs: []string{"batch-beta-tablet", "no-such-product", "batch-alpha-tablet"}, PageSize: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 || len(list) != 2 || list[0].Slug != "batch-beta-tablet" || list[1].Slug != "batch-alpha-tablet" {
+		t.Fatalf("got %d of %d: %+v", len(list), total, list)
+	}
+
+	list, total, err = repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{Query: "batch alpha", Page: 50})
+	if err != nil || len(list) != 0 || total < 1 {
+		t.Fatalf("past the last page: %d rows, total %d, %v", len(list), total, err)
+	}
+}
