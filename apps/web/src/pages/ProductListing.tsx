@@ -83,7 +83,7 @@ export default function ProductListing() {
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, page }],
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
       if (category) qs.set("category", category);
@@ -96,7 +96,7 @@ export default function ProductListing() {
       qs.set("sort", sort);
       qs.set("page", String(page));
       qs.set("pageSize", String(PAGE_SIZE));
-      return api.get<Envelope<Product[]>>(`/api/v1/products?${qs.toString()}`);
+      return api.get<Envelope<Product[]>>(`/api/v1/products?${qs.toString()}`, signal);
     },
     placeholderData: keepPreviousData,
   });
@@ -350,10 +350,11 @@ export default function ProductListing() {
 
           {!isLoading && data && products.length > 0 && (
             <>
+              <h2 className="sr-only">Products</h2>
               <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 ${order ? "lg:grid-cols-4 xl:grid-cols-5" : "xl:grid-cols-4"} transition-opacity ${isFetching ? "opacity-60" : ""}`}>
                 {products.map((p, i) => (
                   <li key={p.id}>
-                    <ProductCard product={p} eager={i < 4} />
+                    <ProductCard product={p} eager={i < 4} priority={i < 2} />
                   </li>
                 ))}
               </ul>

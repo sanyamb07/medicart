@@ -12,11 +12,12 @@ import DemoBanner from "./components/DemoBanner";
 import CountrySuggestion from "./components/CountrySuggestion";
 import AIChatWidget from "./components/AIChatWidget";
 import MobileNav from "./components/MobileNav";
-import Home from "./pages/Home";
-import ProductListing from "./pages/ProductListing";
-import ProductDetail from "./pages/ProductDetail";
-// Pages outside the main browse path are split into their own chunks so the
-// first visit downloads only what the home, listing and product pages need.
+// Every page is its own chunk: a visit downloads only the page it opens.
+// Prerendered pages preload theirs (scripts/prerender.mjs) and main.tsx
+// fetches the other browse pages once the first one is done.
+const Home = lazy(() => import("./pages/Home"));
+const ProductListing = lazy(() => import("./pages/ProductListing"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Cart = lazy(() => import("./pages/Cart"));

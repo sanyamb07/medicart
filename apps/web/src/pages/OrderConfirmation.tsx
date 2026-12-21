@@ -118,7 +118,7 @@ export default function OrderConfirmation() {
             sessionStorage.setItem(`wa-opened:${order.reference}`, "1");
             recordHandoff(order.reference, state.mobile);
           }}
-          className="btn btn-lg mt-5 w-full bg-[#1fa855] text-white hover:bg-[#178a45]"
+          className="btn btn-lg mt-5 w-full bg-[#15803d] text-white hover:bg-[#166534]"
         >
           <MessageCircle size={19} /> Confirm on WhatsApp
         </a>

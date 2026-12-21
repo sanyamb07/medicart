@@ -308,7 +308,7 @@ function Hero() {
 
           {MARKETPLACE && (
             // Shares one row on phones, whatever the font measures.
-            <div className="mt-5 flex gap-3">
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link to="/products" className="btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
                 <ClipboardList size={18} aria-hidden /> Browse medicines
               </Link>

@@ -20,7 +20,7 @@ export default function QuoteButton({ product, className = "btn-sm w-full" }: { 
   }
   if (listed) {
     return (
-      <Link to="/quote" className={`btn btn-soft ${className}`} aria-label={`${name} is in your quote list. View list`}>
+      <Link to="/quote" className={`btn btn-soft ${className}`} aria-label={`In list · View: ${name}`}>
         <Check size={15} aria-hidden /> In list · View
       </Link>
     );
@@ -29,7 +29,7 @@ export default function QuoteButton({ product, className = "btn-sm w-full" }: { 
     <button
       type="button"
       className={`btn btn-primary ${className}`}
-      aria-label={`Add ${name} to quote list`}
+      aria-label={`Add to quote: ${name}`}
       onClick={() =>
         quoteList.add(product)
           ? toast({ tone: "success", title: "Added to quote list", action: { label: "View list", to: "/quote" } })

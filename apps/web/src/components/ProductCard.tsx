@@ -18,7 +18,7 @@ import WhatsAppButton from "./WhatsAppButton";
 // The storefront's one product card. Information order follows how people
 // actually scan a pharmacy listing: what is it (name, pack) → is it for me
 // (salt, Rx) → what does it cost → can I get it → act.
-export default function ProductCard({ product, eager = false }: { product: Product; eager?: boolean }) {
+export default function ProductCard({ product, eager = false, priority = false }: { product: Product; eager?: boolean; priority?: boolean }) {
   const { qtyOf } = useCart();
   const add = useAddToCart();
   const setQty = useSetCartQty();
@@ -50,6 +50,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
             src={productImage(product)}
             alt={isIllustration ? "" : productAlt(product)}
             eager={eager}
+            priority={priority}
             pad={isIllustration ? "px-6 pb-7 pt-5" : "p-1.5"}
             className="transition-transform duration-300 group-hover:scale-[1.04]"
           />

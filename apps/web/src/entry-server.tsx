@@ -9,7 +9,7 @@ import type { Product } from "./types";
 
 // Public catalogue data only: nothing about a visitor is fetched at build time.
 const PUBLIC_QUERIES = new Set([
-  "storefront", "markets", "categories", "category", "brands", "makers", "maker", "products", "product", "product-info", "alternatives",
+  "storefront", "markets", "categories", "category", "brands", "makers", "maker", "products", "products-by-slug", "product", "product-info", "alternatives",
 ]);
 
 const isPublic = (q: Query) =>
@@ -22,7 +22,7 @@ const slim = (p: Product): Product => ({ ...p, description: null, keyUses: null,
 function slimData(q: Query): unknown {
   const d = q.state.data as { data: unknown } | undefined;
   if (!d) return d;
-  if (q.queryKey[0] === "products" || q.queryKey[0] === "alternatives") return { ...d, data: (d.data as Product[]).map(slim) };
+  if (q.queryKey[0] === "products" || q.queryKey[0] === "products-by-slug" || q.queryKey[0] === "alternatives") return { ...d, data: (d.data as Product[]).map(slim) };
   if (q.queryKey[0] === "product") {
     const v = d.data as { product: Product; related: Product[] };
     return { ...d, data: { ...v, related: v.related.map(slim) } };

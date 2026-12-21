@@ -37,8 +37,33 @@ const realFetch = globalThis.fetch;
 
 const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
 
-function page(template, { html, head, state }) {
+// Which source file draws an address, to preload its chunk with the page.
+const pageSource = (path) =>
+  path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
+  : /^\/products\/(?!page\/)/.test(path) ? "ProductDetail" : "ProductListing";
+
+/** The page's chunk and the chunks it imports, minus what every page loads. */
+function chunksOf(manifest, template, path) {
+  const seen = new Set();
+  const visit = (key) => {
+    const c = manifest[key];
+    if (!c) throw new Error(`${key} is not in the build manifest`);
+    if (seen.has(c.file)) return;
+    seen.add(c.file);
+    (c.imports ?? []).forEach(visit);
+  };
+  const source = `src/pages/${pageSource(path)}.tsx`;
+  // A small page can be folded into a shared chunk and lose its entry; then it
+  // simply loads without a hint.
+  if (!manifest[source] && !/Home|ProductListing|ProductDetail/.test(source)) return [];
+  visit(source);
+  return [...seen].filter((f) => !template.includes(f));
+}
+
+function page(template, { html, head, state }, chunks) {
+  const preload = chunks.map((f) => `<link rel="modulepreload" crossorigin href="/${f}">\n  `).join("  ");
   const out = template
+    .replace("</head>", () => `  ${preload}</head>`)
     .replace(/<title>.*?<\/title>\s*<meta name="description"[^>]*>/s, () => head)
     .replace('<div id="root"></div>', () => `<div id="root">${html}</div>\n    <script type="application/json" id="page-data">${state}</script>`);
   if (!out.includes('id="page-data"') || !out.includes('rel="canonical"')) throw new Error("dist/index.html no longer has the expected shape");
@@ -46,7 +71,7 @@ function page(template, { html, head, state }) {
 }
 
 if (!isMainThread) {
-  const { template, publicApi, readApi, rev } = workerData;
+  const { template, manifest, publicApi, readApi, rev } = workerData;
   // Shared data (categories, storefront…) is asked for by every page: fetch
   // it once. The build id in the URL skips stale edge-cached copies.
   const cache = new Map();
@@ -66,7 +91,7 @@ if (!isMainThread) {
     try {
       const file = fileFor(path);
       await mkdir(dirname(file), { recursive: true });
-      const out = page(template, await render(path));
+      const out = page(template, await render(path), chunksOf(manifest, template, path));
       await writeFile(file, out);
       parentPort.postMessage({ path, bytes: out.length });
     } catch (e) {
@@ -97,6 +122,8 @@ async function main() {
   // The untouched app shell. A second run reads the copy kept by the first.
   let template = await readFile(join(DIST, "index.html"), "utf8");
   if (template.includes('id="page-data"')) throw new Error("dist/ is already prerendered: run `npm run build` first");
+
+  const manifest = JSON.parse(await readFile(join(DIST, ".vite/manifest.json"), "utf8"));
 
   await build({
     root: WEB,
@@ -132,7 +159,7 @@ async function main() {
       { length: workers },
       () =>
         new Promise((done, fail) => {
-          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { template, publicApi, readApi, rev } });
+          const w = new Worker(fileURLToPath(import.meta.url), { workerData: { template, manifest, publicApi, readApi, rev } });
           let batch = [];
           w.on("message", (m) => {
             if (m.error) errors.push(m.error);
@@ -204,6 +231,7 @@ async function main() {
   // Cloudflare Pages refuses more than 20,000 files in one deployment.
   if (paths.length > 19000) throw new Error(`${paths.length} pages: too many for one Cloudflare Pages deployment`);
   await rm(SSR, { recursive: true, force: true });
+  await rm(join(DIST, ".vite"), { recursive: true, force: true });
   console.log(
     `✓ ${paths.length} pages (${urls.products.length} products, ${urls.categories.length} categories, ${urls.manufacturers.length} manufacturers), ` +
       `${listed} URLs in the sitemaps, ${(bytes / paths.length / 1024).toFixed(0)} KB average, ${((Date.now() - started) / 1000).toFixed(0)} s with ${workers} workers`,

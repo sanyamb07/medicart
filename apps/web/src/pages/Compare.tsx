@@ -240,7 +240,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
               <td className="px-5 py-3">
                 <Link to={`/products/${p.slug}`} className="flex items-center gap-3">
                   <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-inset ring-ink-100">
-                    <ProductImage src={productImage(p)} alt="" pad="p-1" />
+                    <ProductImage src={productImage(p)} alt="" pad="p-1" sizes="64px" />
                   </span>
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink-900 hover:text-brand-700">
@@ -280,7 +280,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
           <li key={p.id} className={`p-4 ${p.id === anchorId ? "bg-brand-50/50" : ""}`}>
             <div className="flex gap-3">
               <Link to={`/products/${p.slug}`} className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-inset ring-ink-100">
-                <ProductImage src={productImage(p)} alt="" pad="p-1" />
+                <ProductImage src={productImage(p)} alt="" pad="p-1" sizes="64px" />
               </Link>
               <div className="min-w-0 flex-1">
                 <Link to={`/products/${p.slug}`} className="block font-semibold leading-snug text-ink-900">

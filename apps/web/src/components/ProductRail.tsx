@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueries } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Product } from "../types";
@@ -99,20 +99,18 @@ export default function ProductRail({ id, title, subtitle, seeAllTo, products, l
 }
 
 /**
- * Resolves locally-remembered slugs (wishlist, recently viewed) to live
- * product data. Shares the ["product", slug] cache with the product page, so
- * anything already visited costs no extra request.
+ * Resolves remembered slugs (wishlist, recently viewed, hand-picked) to live
+ * product data, in the order given, with one request for the whole list.
+ * Products that are no longer listed are left out.
  */
 export function useProductsBySlug(slugs: string[]) {
-  const results = useQueries({
-    queries: slugs.map((slug) => ({
-      queryKey: ["product", slug],
-      queryFn: () => api.get<Envelope<{ product: Product; related: Product[] }>>(`/api/v1/products/${slug}`),
-      staleTime: 60_000,
-      retry: false,
-    })),
+  const { data, isLoading } = useQuery({
+    queryKey: ["products-by-slug", slugs],
+    queryFn: ({ signal }) => api.get<Envelope<Product[]>>(`/api/v1/products?slugs=${slugs.map(encodeURIComponent).join(",")}`, signal),
+    enabled: slugs.length > 0,
+    staleTime: 60_000,
+    // Adding or removing one product must not blank the others.
+    placeholderData: keepPreviousData,
   });
-  const loading = results.some((r) => r.isLoading);
-  const products = results.map((r) => r.data?.data.product).filter((p): p is Product => !!p);
-  return { products, loading };
+  return { products: slugs.length ? (data?.data ?? []).filter((p) => slugs.includes(p.slug)) : [], loading: isLoading };
 }

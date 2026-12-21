@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type Envelope } from "../lib/api";
+import { CATALOGUE_ONLY } from "../lib/features";
 
 export interface CustomerUser {
   id: string;
@@ -22,6 +23,8 @@ export function useAuth() {
         throw err;
       }
     },
+    // No customer accounts in catalogue-only mode, so nobody to ask about.
+    enabled: !CATALOGUE_ONLY,
     retry: false,
     staleTime: 60_000,
   });

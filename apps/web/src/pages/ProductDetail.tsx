@@ -164,7 +164,7 @@ export default function ProductDetail() {
               </ProductGallery>
             ) : (
               <div className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 shadow-card lg:aspect-square ${illustrationTint(product.genericName ?? product.name)}`}>
-                <ProductImage src={illustration} alt={`Illustration of a ${form || "medicine"} pack`} pad="p-10 sm:p-16" eager />
+                <ProductImage src={illustration} alt={`Illustration of a ${form || "medicine"} pack`} pad="p-10 sm:p-16" priority />
                 {onPhoto}
               </div>
             )}
@@ -854,7 +854,7 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
   return (
     <>
       <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink-50">
-        <ProductImage src={productImage(p)} alt="" pad="p-1.5" />
+        <ProductImage src={productImage(p)} alt="" pad="p-1.5" sizes="64px" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-ink-900">

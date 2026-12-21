@@ -31,7 +31,7 @@ test("WhatsApp enquiry asks for name and number, with the visitor's country code
   await from(page, "GB");
   await openProduct(page);
   const sent = await capture(page, "whatsapp");
-  await page.getByRole("button", { name: /on WhatsApp$/ }).locator("visible=true").first().click();
+  await page.getByRole("button", { name: /on WhatsApp/ }).locator("visible=true").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("dial-code")).toHaveText("+44");
   await dialog.getByRole("button", { name: "Continue to WhatsApp" }).click(); // empty: the browser stops it
@@ -48,7 +48,7 @@ test("the buyer can change the country, and closing sends nothing", async ({ pag
   await from(page, "US");
   await openProduct(page);
   const sent = await capture(page, "whatsapp");
-  await page.getByRole("button", { name: /on WhatsApp$/ }).locator("visible=true").first().click();
+  await page.getByRole("button", { name: /on WhatsApp/ }).locator("visible=true").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("dial-code")).toHaveText("+1");
   await dialog.getByLabel("Country").selectOption("JP");

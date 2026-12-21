@@ -34,8 +34,8 @@ export default function WhatsAppButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`btn bg-[#1fa855] text-white hover:bg-[#178a45] ${className}`}
-        aria-label={`Enquire about ${titleCase(product.name)} on WhatsApp`}
+        className={`btn bg-[#15803d] text-white hover:bg-[#166534] ${className}`}
+        aria-label={`${iconOnly ? "Enquire on WhatsApp" : label}: ${titleCase(product.name)}`}
         aria-haspopup="dialog"
         title={iconOnly ? "Enquire on WhatsApp" : undefined}
       >
@@ -119,7 +119,7 @@ function EnquiryDialog({ product, onClose }: { product: Product; onClose: () => 
         {send.isSuccess ? (
           <div className="space-y-3 text-center" aria-live="polite">
             <p className="text-ink-700">Opening WhatsApp. If it did not open, tap the button below.</p>
-            <a href={send.data.data.whatsappLink} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45]">
+            <a href={send.data.data.whatsappLink} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534]">
               <MessageCircle size={18} aria-hidden /> Open WhatsApp
             </a>
           </div>
@@ -159,7 +159,7 @@ function EnquiryDialog({ product, onClose }: { product: Product; onClose: () => 
                 {send.error instanceof ApiError ? send.error.message : "Could not open WhatsApp. Please try again."}
               </p>
             )}
-            <button type="submit" disabled={send.isPending} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45] disabled:opacity-70">
+            <button type="submit" disabled={send.isPending} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
               <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Continue to WhatsApp"}
             </button>
             <p className="text-xs leading-relaxed text-ink-500">

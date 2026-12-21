@@ -147,7 +147,7 @@ export default function Quote() {
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
             </p>
           )}
-          <button type="submit" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#1fa855] text-white hover:bg-[#178a45] disabled:opacity-70">
+          <button type="submit" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
             <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Send on WhatsApp"}
           </button>
           <p className="text-xs leading-relaxed text-ink-500">
@@ -197,7 +197,7 @@ function Sent({ reference, link }: { reference: string; link: string }) {
           <p className="mt-4 text-ink-600" aria-live="polite">
             Opening WhatsApp with your list. If it did not open, tap the button below.
           </p>
-          <a href={link} className="btn btn-lg mt-5 bg-[#1fa855] text-white hover:bg-[#178a45]">
+          <a href={link} className="btn btn-lg mt-5 bg-[#15803d] text-white hover:bg-[#166534]">
             <MessageCircle size={19} aria-hidden /> Open WhatsApp
           </a>
         </>

@@ -1,0 +1,3 @@
+inter-v1.woff2: Inter, Copyright The Inter Project Authors (https://github.com/rsms/inter)
+jakarta-v1.woff2: Plus Jakarta Sans, Copyright The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+Latin subsets limited to the weights this site uses. Licensed under the SIL Open Font License 1.1: https://openfontlicense.org

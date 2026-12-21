@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "../lib/api";
 import { formatMoney, setMoneyFormat } from "../lib/money";
 import { setAnalyticsPolicy } from "../lib/analytics";
+import { CATALOGUE_ONLY } from "../lib/features";
 import { directionFor, translate, type MessageKey } from "../i18n/messages";
 import { useStorefront } from "./useStorefront";
 
@@ -90,6 +91,8 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   const suggest = useQuery({
     queryKey: ["markets-suggest"],
     queryFn: () => api.get<Envelope<Suggestion>>("/api/v1/markets/suggest"),
+    // Only the store-switch banner uses it, which this mode does not show.
+    enabled: !CATALOGUE_ONLY,
     staleTime: Infinity,
     retry: false,
   });

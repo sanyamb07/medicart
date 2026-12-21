@@ -39,7 +39,11 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
       // edge (Sydney → origin) that is the most expensive one.
       out = out.replace(
         "<!--API_PRECONNECT-->",
-        /^https?:\/\//.test(apiBase) ? `<link rel="preconnect" href="${apiBase.match(/^https?:\/\/[^/]+/)![0]}" crossorigin />` : "",
+        // Twice: photos and JSON requests use separate connections (without
+        // and with CORS).
+        /^https?:\/\//.test(apiBase)
+          ? ["", " crossorigin"].map((cors) => `<link rel="preconnect" href="${apiBase.match(/^https?:\/\/[^/]+/)![0]}"${cors} />`).join("\n    ")
+          : "",
       );
       // Google Search Console ownership (only when a real token is supplied).
       const token = env.VITE_GSC_VERIFICATION;
@@ -51,10 +55,24 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
     },
   };
 
+  // Cloudflare turns a plain preload link into an Early Hint, so the browser
+  // asks for the stylesheet while the page is still on its way. The preload
+  // and the stylesheet must both go without `crossorigin`, or it loads twice.
+  const earlyCss: Plugin = {
+    name: "early-css",
+    transformIndexHtml: {
+      order: "post",
+      handler: (src) =>
+        src.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, '<link rel="preload" as="style" href="$1">\n    <link rel="stylesheet" href="$1">'),
+    },
+  };
+
   return {
-    plugins: [react(), html],
+    plugins: [react(), html, earlyCss],
     build: {
       target: "es2020",
+      // Read (and removed) by scripts/prerender.mjs.
+      manifest: !isSsrBuild,
       // A folder per release (deploy-frontend.sh): a bad copy of a file in the
       // CDN can then never be picked up by a later release.
       assetsDir: env.VITE_ASSETS_DIR || "assets",
@@ -64,6 +82,9 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         ? {}
         : {
             output: {
+              // Fold single-icon files into their users: a request each would
+              // cost more than the few bytes shared.
+              experimentalMinChunkSize: 10_000,
               manualChunks: {
                 react: ["react", "react-dom", "react-router-dom"],
                 query: ["@tanstack/react-query"],

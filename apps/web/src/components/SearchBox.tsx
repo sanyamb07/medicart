@@ -85,7 +85,8 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   const typing = debounced.length >= 2;
   const { data: results, isFetching } = useQuery({
     queryKey: ["suggest", debounced],
-    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?q=${encodeURIComponent(debounced)}&pageSize=12`),
+    // The signal drops an answer that is no longer wanted while typing goes on.
+    queryFn: ({ signal }) => api.get<Envelope<Product[]>>(`/api/v1/products?q=${encodeURIComponent(debounced)}&pageSize=12`, signal),
     enabled: typing,
     staleTime: 30_000,
     placeholderData: (prev) => prev,
@@ -377,7 +378,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
       return (
         <>
           <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-            <ProductImage src={productImage(p)} alt="" pad="p-1" />
+            <ProductImage src={productImage(p)} alt="" pad="p-1" sizes="48px" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-medium text-ink-900">

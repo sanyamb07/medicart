@@ -122,18 +122,30 @@ export function QtyStepper({
   );
 }
 
+// Width of a photo on a product card. On phones two cards share the screen;
+// leaving out the margins lets a 3x screen take the sharp 400 px copy instead
+// of the 1200 px original, which is up to seven times the download.
+const CARD_SIZES = "(min-width: 1280px) 200px, (min-width: 640px) 26vw, calc(50vw - 62px)";
+
 export function ProductImage({
   src,
   alt,
   className = "",
   pad = "p-5",
   eager = false,
+  priority = false,
+  sizes = CARD_SIZES,
 }: {
   src: string | null;
   alt: string;
   className?: string;
   pad?: string;
+  /** Above the fold: load at once instead of when scrolled near. */
   eager?: boolean;
+  /** The main picture of the page: load before everything else. */
+  priority?: boolean;
+  /** Shown width of the photo itself, without padding. */
+  sizes?: string;
 }) {
   // State is keyed to the URL so a gallery switching images re-runs the
   // loading shimmer and clears an earlier failure.
@@ -160,12 +172,12 @@ export function ProductImage({
       <img
         src={src}
         srcSet={small ? `${small} 400w, ${src} 1200w` : undefined}
-        sizes={small ? "(min-width: 1024px) 40vw, (min-width: 640px) 33vw, 50vw" : undefined}
+        sizes={small ? sizes : undefined}
         alt={alt}
         width={240}
         height={240}
-        loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager ? "high" : undefined}
+        loading={eager || priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
         // Already downloaded (cached, or shown by the prerendered page): no fade.
         ref={(el) => {
@@ -176,7 +188,7 @@ export function ProductImage({
         }}
         onLoad={() => setState({ src, status: "loaded" })}
         onError={() => setState({ src, status: "failed" })}
-        className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" || eager ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
+        className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" || eager || priority ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
       />
     </div>
   );
