@@ -47,15 +47,21 @@ type Product struct {
 	// online (internal/orderpolicy); the UI then offers an enquiry instead.
 	Orderable bool `json:"orderable"`
 	// Quotable: every product can go on a quote list. Controlled substances
-	// are quoted only to buyers in India with a drug licence number
-	// (internal/enquiries/quotes.go) and get no one-tap WhatsApp.
-	Quotable     bool          `json:"quotable"`
-	Controlled   bool          `json:"controlled"`
-	AvailableQty int           `json:"availableQty"`
-	ImageURL     *string       `json:"imageUrl"`
-	Images       []string      `json:"images,omitempty"`
-	Ingredients  []Ingredient  `json:"ingredients,omitempty"`
-	Categories   []CategoryRef `json:"categories,omitempty"`
+	// are quoted only to buyers in India
+	// (internal/enquiries/quotes.go).
+	Quotable     bool     `json:"quotable"`
+	Controlled   bool     `json:"controlled"`
+	AvailableQty int      `json:"availableQty"`
+	ImageURL     *string  `json:"imageUrl"`
+	Images       []string `json:"images,omitempty"`
+	// Approved genuine photos only, main one first; empty while the product
+	// has just an illustration. Detail responses only.
+	Photos      []Photo       `json:"photos,omitempty"`
+	Ingredients []Ingredient  `json:"ingredients,omitempty"`
+	Categories  []CategoryRef `json:"categories,omitempty"`
+	// Detail responses only.
+	SEO   *SEO      `json:"seo,omitempty"`
+	Maker *MakerRef `json:"maker,omitempty"`
 }
 
 type Ingredient struct {
@@ -90,6 +96,7 @@ type ListFilter struct {
 	Query        string
 	CategorySlug string
 	BrandSlug    string
+	MakerSlug    string // marketing company (product_makers)
 	MinPaise     int64
 	MaxPaise     int64
 	RxOnly       *bool  // nil = either, true = prescription only, false = OTC only
@@ -106,6 +113,14 @@ type ListFilter struct {
 	OrderableOnly bool
 }
 
+// Photo is one approved genuine photo of the product.
+type Photo struct {
+	URL    string `json:"url"`
+	Type   string `json:"type"` // FRONT, BACK, SIDE, CONTENTS or OTHER
+	Width  *int   `json:"width"`
+	Height *int   `json:"height"`
+}
+
 // hasPhotoSQL is true when a product has an approved genuine photo that
 // customers may see. Listings sort these first so a shelf leads with real
 // packs; nothing is hidden by the ordering.
@@ -119,6 +134,7 @@ type Repo struct {
 	// so storefront products carry no price, discount or stock and none is
 	// orderable. Suppliers quote on their own terms.
 	quotesOnly bool
+	seo        seoSnapshot
 }
 
 // SetQuotesOnly strips selling details from every storefront product.
@@ -388,17 +404,23 @@ func (r *Repo) GetByIDAdmin(ctx context.Context, id string) (*Product, error) {
 
 func (r *Repo) attachImages(ctx context.Context, p *Product) error {
 	rows, err := r.pool.Query(ctx,
-		`SELECT storage_key FROM customer_product_images WHERE product_id = $1 ORDER BY display_order`, p.ID)
+		`SELECT pi.storage_key, pi.image_type, pi.width, pi.height, pi.is_placeholder
+		   FROM customer_product_images c JOIN product_images pi ON pi.id = c.id
+		  WHERE c.product_id = $1 ORDER BY c.display_order, pi.created_at`, p.ID)
 	if err != nil {
 		return fmt.Errorf("load images: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var key string
-		if err := rows.Scan(&key); err != nil {
+		var ph Photo
+		var illustration bool
+		if err := rows.Scan(&ph.URL, &ph.Type, &ph.Width, &ph.Height, &illustration); err != nil {
 			return err
 		}
-		p.Images = append(p.Images, key)
+		p.Images = append(p.Images, ph.URL)
+		if !illustration {
+			p.Photos = append(p.Photos, ph)
+		}
 	}
 	return rows.Err()
 }

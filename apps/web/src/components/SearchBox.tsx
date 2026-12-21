@@ -1,3 +1,4 @@
+import { categoryPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -156,7 +157,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
         runSearch(o.label);
         return;
       case "category":
-        navigate(`/products?category=${o.slug}`);
+        navigate(categoryPath(o.slug));
         finish();
         return;
       case "product":

@@ -20,6 +20,9 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/products/:slug", h.getProduct)
 	r.GET("/categories", h.listCategories)
 	r.GET("/brands", h.listBrands)
+	r.GET("/categories/:slug", h.groupSummary(h.repo.CategorySummary))
+	r.GET("/manufacturers", h.listMakers)
+	r.GET("/manufacturers/:slug", h.groupSummary(h.repo.MakerSummary))
 }
 
 func (h *Handlers) listProducts(c *gin.Context) {
@@ -27,6 +30,7 @@ func (h *Handlers) listProducts(c *gin.Context) {
 		Query:         c.Query("q"),
 		CategorySlug:  c.Query("category"),
 		BrandSlug:     c.Query("brand"),
+		MakerSlug:     c.Query("manufacturer"),
 		WithPhoto:     c.Query("photo") == "1",
 		OrderableOnly: c.Query("orderable") == "true",
 		Sort:          c.Query("sort"),
@@ -66,6 +70,13 @@ func (h *Handlers) getProduct(c *gin.Context) {
 		return
 	}
 	p, err := h.repo.GetBySlugForBusiness(c.Request.Context(), businessID, c.Param("slug"))
+	if db.IsNoRows(err) {
+		// A renamed product still answers to its old slug; the client sees the
+		// current one in the response and corrects the URL.
+		if cur, lookupErr := h.repo.CurrentSlug(c.Request.Context(), c.Param("slug")); lookupErr == nil && cur != "" {
+			p, err = h.repo.GetBySlugForBusiness(c.Request.Context(), businessID, cur)
+		}
+	}
 	if err != nil {
 		if db.IsNoRows(err) {
 			httpx.Fail(c, httpx.ErrNotFound.WithMessage("We could not find that product."))

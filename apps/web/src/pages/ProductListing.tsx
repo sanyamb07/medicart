@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useSeo } from "../lib/seo";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSeo, type SeoInput } from "../lib/seo";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X } from "lucide-react";
-import { api, type Envelope } from "../lib/api";
-import type { Category, Product } from "../types";
+import { api, ApiError, type Envelope } from "../lib/api";
+import { listingPath, type ListingState } from "../lib/paths";
+import { groupIntro, groupSeo } from "../lib/seoText";
+import type { Category, GroupSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -37,17 +39,24 @@ interface Brand {
 }
 
 export default function ProductListing() {
-  const [params, setParams] = useSearchParams();
+  const route = useParams();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const q = params.get("q") ?? "";
-  const category = params.get("category") ?? "";
+  const category = route.category ?? "";
+  const maker = route.maker ?? "";
   const brand = params.get("brand") ?? "";
   const rx = params.get("rx") ?? ""; // "" | "otc" | "rx"
   const order = params.get("order") === "1" ? "1" : ""; // only products sold online
   const min = params.get("min") ?? "";
   const max = params.get("max") ?? "";
   const sort = params.get("sort") ?? "relevance";
-  const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
+  const page = Math.max(1, Number(route.page ?? params.get("page") ?? "1") || 1);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  const state: ListingState = { category, maker, q, brand, rx, order, min, max, sort, page };
+  const filtered = !!(q || brand || rx || order || min || max || sort !== "relevance");
+  const group = category ? "category" : maker ? "maker" : null;
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -60,12 +69,25 @@ export default function ProductListing() {
     staleTime: 5 * 60_000,
   });
 
+  // Name and catalogue figures for a category or manufacturer page.
+  const { data: groupData, error: groupError } = useQuery({
+    queryKey: [group ?? "category", category || maker],
+    queryFn: () =>
+      api.get<Envelope<GroupSummary>>(category ? `/api/v1/categories/${encodeURIComponent(category)}` : `/api/v1/manufacturers/${encodeURIComponent(maker)}`),
+    enabled: !!group,
+    staleTime: 5 * 60_000,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 1,
+  });
+  const summary = group ? groupData?.data : undefined;
+  const groupMissing = !!group && groupError instanceof ApiError && groupError.status === 404;
+
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["products", { q, category, brand, rx, order, min, max, sort, page }],
+    queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, page }],
     queryFn: () => {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
       if (category) qs.set("category", category);
+      if (maker) qs.set("manufacturer", maker);
       if (brand) qs.set("brand", brand);
       if (rx) qs.set("rxOnly", rx === "rx" ? "true" : "false");
       if (order) qs.set("orderable", "true");
@@ -88,34 +110,26 @@ export default function ProductListing() {
     if (q && data.data.length === 0) track("search_no_results", { query_len: q.length });
   }, [data, isLoading, q]);
 
-  const categoryName = categories?.data.find((c) => c.slug === category)?.name;
+  const categoryName = summary?.name ?? categories?.data.find((c) => c.slug === category)?.name;
   const brandName = brands?.data.find((b) => b.slug === brand)?.name;
   const title = q ? `Results for “${q}”` : categoryName ?? (order ? "Order online" : rx === "otc" ? "Everyday essentials" : rx === "rx" ? "Prescription medicines" : "All products");
 
+  const plain: SeoInput = {
+    title: q ? `${q} – search` : page > 1 ? `${title} – Page ${page}` : title,
+    description:
+      filtered || group
+        ? undefined
+        : `Browse ${total ? `${total.toLocaleString("en-IN")} ` : ""}medicines and health products by brand, composition, strength and form.${page > 1 ? ` Page ${page}.` : ""}`,
+    path: listingPath({ category, maker, page: filtered ? 1 : page }),
+  };
   useSeo({
-    title: q ? `${q} – search` : title,
-    description: categoryName
-      ? CATALOGUE_ONLY
-        ? `${categoryName}: compare brands by composition, strength and form.`
-        : `${categoryName}: compare brands and prices against MRP. Prescriptions are checked by a pharmacist.`
-      : undefined,
-    path: category ? `/products?category=${encodeURIComponent(category)}` : "/products",
-    noindex: !!q || !!brand || !!rx || !!order,
+    ...(summary && group && !filtered ? groupSeo(group, summary, page) : plain),
+    // Searches, filters and pages past the end are for visitors, not the index.
+    noindex: filtered || groupMissing || (!!data && !isFetching && products.length === 0),
   });
 
-  function update(patch: Record<string, string>, resetPage = true) {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    if (resetPage) next.delete("page");
-    setParams(next);
-  }
-
-  function goToPage(p: number) {
-    update({ page: p > 1 ? String(p) : "" }, false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function update(patch: Partial<ListingState>) {
+    navigate(listingPath({ ...state, ...patch, page: 1 }));
   }
 
   // GoodRx-style salt comparison: when a search lands on several brands that
@@ -132,6 +146,7 @@ export default function ProductListing() {
 
   const activeChips = [
     category && { key: "category", label: categoryName ?? category },
+    maker && { key: "maker", label: summary?.name ?? maker },
     brand && { key: "brand", label: brandName ?? brand },
     rx && { key: "rx", label: rx === "otc" ? "No prescription needed" : "Prescription only" },
     (min || max) && { key: "price", label: PRICE_BANDS.find((b) => b.min === min && b.max === max)?.label ?? `$${(Number(min) || 0) / 50} – ${max ? "$" + Number(max) / 50 : "∞"}` },
@@ -153,6 +168,21 @@ export default function ProductListing() {
     />
   );
 
+  // Links from before categories had their own pages.
+  const oldCategory = params.get("category");
+  if (oldCategory && !group) return <Navigate to={listingPath({ ...state, category: oldCategory })} replace />;
+  if (groupMissing) {
+    return (
+      <div className="page max-w-xl py-20 text-center">
+        <h1 className="text-2xl font-bold text-ink-900">We couldn't find that page</h1>
+        <p className="mt-2 text-ink-600">It may have been renamed or is no longer listed.</p>
+        <Link to="/products" className="btn btn-primary mt-6">
+          Browse all products
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="page py-6 sm:py-8">
       <nav aria-label="Breadcrumb" className="mb-3 text-sm text-ink-500">
@@ -168,6 +198,16 @@ export default function ProductListing() {
               Products
             </Link>
           </li>
+          {group && (
+            <>
+              <li aria-hidden>/</li>
+              <li>
+                <Link to={category ? "/categories" : "/manufacturers"} className="hover:text-ink-800">
+                  {category ? "Categories" : "Manufacturers"}
+                </Link>
+              </li>
+            </>
+          )}
           {(categoryName || q) && (
             <>
               <li aria-hidden>/</li>
@@ -184,15 +224,19 @@ export default function ProductListing() {
           <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-ink-500" aria-live="polite">
             {isLoading ? "Loading products…" : `${total.toLocaleString("en-IN")} product${total === 1 ? "" : "s"}`}
+            {page > 1 && ` · page ${page} of ${totalPages}`}
           </p>
+          {summary && group && !filtered && page === 1 && (
+            <p className="mt-3 max-w-3xl leading-relaxed text-ink-600">{groupIntro(group, summary)}</p>
+          )}
         </div>
       </div>
 
       {LIMITED_ORDERING && !q && (
         <div className="mt-5 flex gap-2" role="group" aria-label="What to show">
           {[
-            { on: !!order, label: "Order online", go: () => setParams({ order: "1" }) },
-            { on: !order, label: "All products & medicines", go: () => setParams({}) },
+            { on: !!order, label: "Order online", go: () => navigate(listingPath({ order: "1" })) },
+            { on: !order, label: "All products & medicines", go: () => navigate("/products") },
           ].map((tab) => (
             <button key={tab.label} type="button" aria-pressed={tab.on} onClick={tab.go} className={`chip ${tab.on ? "chip-active" : ""}`}>
               {tab.label}
@@ -260,7 +304,7 @@ export default function ProductListing() {
                 </button>
               ))}
               {activeChips.length > 1 && (
-                <button onClick={() => update({ category: "", brand: "", rx: "", min: "", max: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
+                <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
                   Clear all
                 </button>
               )}
@@ -290,7 +334,7 @@ export default function ProductListing() {
             </div>
           )}
 
-          {isError && (
+          {isError && !data && (
             <div className="panel p-10 text-center">
               <p className="font-semibold text-ink-800">We couldn't load products right now.</p>
               <p className="mt-1 text-sm text-ink-500">Check your connection and try again.</p>
@@ -300,11 +344,11 @@ export default function ProductListing() {
             </div>
           )}
 
-          {!isLoading && !isError && products.length === 0 && (
-            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", brand: "", rx: "", min: "", max: "" })} categories={categories?.data ?? []} />
+          {!isLoading && data && products.length === 0 && (
+            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} categories={categories?.data ?? []} />
           )}
 
-          {!isLoading && !isError && products.length > 0 && (
+          {!isLoading && data && products.length > 0 && (
             <>
               <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 ${order ? "lg:grid-cols-4 xl:grid-cols-5" : "xl:grid-cols-4"} transition-opacity ${isFetching ? "opacity-60" : ""}`}>
                 {products.map((p, i) => (
@@ -313,7 +357,7 @@ export default function ProductListing() {
                   </li>
                 ))}
               </ul>
-              {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onPage={goToPage} />}
+              {totalPages > 1 && <Pagination page={page} totalPages={totalPages} hrefFor={(p) => listingPath({ ...state, page: p })} />}
             </>
           )}
         </div>
@@ -331,7 +375,7 @@ export default function ProductListing() {
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">{filters}</div>
             <div className="flex gap-3 border-t border-ink-200 px-5 py-3 pb-safe">
-              <button onClick={() => update({ category: "", brand: "", rx: "", min: "", max: "" })} className="btn btn-secondary flex-1">
+              <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} className="btn btn-secondary flex-1">
                 Clear all
               </button>
               <button onClick={() => setSheetOpen(false)} className="btn btn-primary flex-[2]">
@@ -362,7 +406,7 @@ function Filters({
   rx: string;
   min: string;
   max: string;
-  update: (patch: Record<string, string>) => void;
+  update: (patch: Partial<ListingState>) => void;
 }) {
   return (
     <div className="space-y-7">
@@ -375,7 +419,7 @@ function Filters({
               key={c.id}
               name="category"
               checked={category === c.slug}
-              onChange={() => update({ category: c.slug })}
+              onChange={() => update({ category: c.slug, maker: "" })}
               label={
                 <span className="flex flex-1 items-center gap-2">
                   <Icon size={15} className="text-ink-400" /> {c.name}
@@ -432,29 +476,42 @@ function Radio({ name, checked, onChange, label }: { name: string; checked: bool
   );
 }
 
-function Pagination({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (p: number) => void }) {
+// Real links, so crawlers can follow them. Long listings also link every
+// 25th page: any page is then a few clicks away instead of a hundred.
+function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (p: number) => string }) {
   const pages = new Set([1, totalPages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= totalPages));
+  for (let p = 25; p < totalPages; p += 25) pages.add(p);
   const sorted = [...pages].sort((a, b) => a - b);
+  // A filtered listing pages by query string, which does not scroll by itself.
+  const toTop = () => window.scrollTo({ top: 0 });
+  const step = (to: number, label: string, children: React.ReactNode) =>
+    to >= 1 && to <= totalPages ? (
+      <Link to={hrefFor(to)} onClick={toTop} className="btn btn-sm btn-secondary" aria-label={label}>
+        {children}
+      </Link>
+    ) : (
+      <span className="btn btn-sm btn-secondary opacity-40" aria-hidden>
+        {children}
+      </span>
+    );
   return (
-    <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1.5">
-      <button onClick={() => onPage(page - 1)} disabled={page <= 1} className="btn btn-sm btn-secondary disabled:opacity-40" aria-label="Previous page">
-        <ChevronLeft size={16} /> <span className="hidden sm:inline">Previous</span>
-      </button>
+    <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-1.5">
+      {step(page - 1, "Previous page", <><ChevronLeft size={16} /> <span className="hidden sm:inline">Previous</span></>)}
       {sorted.map((p, i) => (
         <span key={p} className="flex items-center gap-1.5">
           {i > 0 && p - sorted[i - 1] > 1 && <span className="px-1 text-ink-400">…</span>}
-          <button
-            onClick={() => onPage(p)}
+          <Link
+            to={hrefFor(p)}
+            onClick={toTop}
+            aria-label={`Page ${p}`}
             aria-current={p === page ? "page" : undefined}
-            className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold tabular ${p === page ? "bg-ink-900 text-white" : "text-ink-700 hover:bg-ink-100"}`}
+            className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-semibold tabular ${p === page ? "bg-ink-900 text-white" : "text-ink-700 hover:bg-ink-100"}`}
           >
             {p}
-          </button>
+          </Link>
         </span>
       ))}
-      <button onClick={() => onPage(page + 1)} disabled={page >= totalPages} className="btn btn-sm btn-secondary disabled:opacity-40" aria-label="Next page">
-        <span className="hidden sm:inline">Next</span> <ChevronRight size={16} />
-      </button>
+      {step(page + 1, "Next page", <><span className="hidden sm:inline">Next</span> <ChevronRight size={16} /></>)}
     </nav>
   );
 }
@@ -485,7 +542,7 @@ function EmptyResults({ q, hasFilters, clear, categories }: { q: string; hasFilt
             </Link>
           ))}
           {categories.slice(0, 3).map((c) => (
-            <Link key={c.id} to={`/products?category=${c.slug}`} className="chip">
+            <Link key={c.id} to={listingPath({ category: c.slug })} className="chip">
               {c.name}
             </Link>
           ))}

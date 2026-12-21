@@ -1,13 +1,66 @@
 import { useEffect } from "react";
 import { BRAND_NAME } from "./brand";
 
-// Per-page metadata for search engines and link previews. The SPA renders
-// in the browser; Google executes JavaScript, but other crawlers and link
-// unfurlers may only see index.html — prerendering public pages is the
-// planned follow-up (docs/SEO.md).
+// Per-page metadata for search engines and link previews. The same head is
+// written twice: as text by the prerender build (scripts/prerender.mjs), so
+// every crawler sees it in the HTML, and in the DOM as a visitor moves
+// between pages. The wording comes from lib/seoText.ts.
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ?? window.location.origin;
-const BRAND = BRAND_NAME;
+const SITE_URL =
+  (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ??
+  (typeof window === "undefined" ? (import.meta.env.DEV ? "http://localhost:5173" : "") : window.location.origin);
+
+export interface SeoInput {
+  title: string;
+  description?: string;
+  /** Path of the canonical URL; omit to use the current path. */
+  path?: string;
+  /** Locales the page exists in (one per LIVE market). */
+  locales?: string[];
+  jsonLd?: object | object[] | null;
+  image?: string | null;
+  /** Internal search results and similar pages: crawlable links, not indexed. */
+  noindex?: boolean;
+}
+
+interface Head {
+  title: string;
+  /** null removes the tag. */
+  metas: ["name" | "property", string, string | null][];
+  links: { rel: string; href: string; hreflang?: string }[];
+  ld: string;
+}
+
+function buildHead(s: SeoInput, currentPath: string): Head {
+  const title = s.title.includes(BRAND_NAME) ? s.title : `${s.title} | ${BRAND_NAME}`;
+  const url = SITE_URL + (s.path ?? currentPath);
+  const image = s.image ?? null;
+  const text = s.description ?? null;
+  return {
+    title,
+    metas: [
+      ["name", "robots", s.noindex ? "noindex, follow" : null],
+      ...(text ? ([["name", "description", text]] as Head["metas"]) : []),
+      ["property", "og:site_name", BRAND_NAME],
+      ["property", "og:type", "website"],
+      ["property", "og:title", title],
+      ["property", "og:url", url],
+      ...(text ? ([["property", "og:description", text]] as Head["metas"]) : []),
+      ["property", "og:image", image],
+      ["name", "twitter:card", image ? "summary_large_image" : "summary"],
+      ["name", "twitter:title", title],
+      ...(text ? ([["name", "twitter:description", text]] as Head["metas"]) : []),
+      ["name", "twitter:image", image],
+    ],
+    links: [
+      { rel: "canonical", href: url },
+      // One market today: every page exists in en-IN, which is also x-default.
+      // With /xx/ market paths each locale gets its own URL here.
+      ...(s.locales ?? ["en-IN"]).concat("x-default").map((hreflang) => ({ rel: "alternate", href: url, hreflang })),
+    ],
+    ld: s.jsonLd ? JSON.stringify(s.jsonLd) : "",
+  };
+}
 
 function setMeta(attr: "name" | "property", key: string, content: string | null) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -39,62 +92,55 @@ function setLink(rel: string, href: string | null, hreflang?: string) {
   el.href = href;
 }
 
-export interface SeoInput {
-  title: string;
-  description?: string;
-  /** Path (no query) of the canonical URL; omit to use the current path. */
-  path?: string;
-  /** Locales the page exists in (one per LIVE market). */
-  locales?: string[];
-  jsonLd?: object | object[] | null;
-  image?: string | null;
-  /** Internal search results and similar pages: crawlable links, not indexed. */
-  noindex?: boolean;
+function applyHead(h: Head) {
+  document.title = h.title;
+  for (const [attr, key, content] of h.metas) setMeta(attr, key, content);
+  for (const l of h.links) setLink(l.rel, l.href, l.hreflang);
+  let script = document.getElementById("ld-json") as HTMLScriptElement | null;
+  if (h.ld) {
+    if (!script) {
+      script = document.createElement("script");
+      script.type = "application/ld+json";
+      script.id = "ld-json";
+      document.head.appendChild(script);
+    }
+    script.textContent = h.ld;
+  } else {
+    script?.remove();
+  }
 }
 
-export function useSeo({ title, description, path, locales = ["en-IN"], jsonLd, image, noindex = false }: SeoInput) {
-  const ld = jsonLd ? JSON.stringify(jsonLd) : "";
-  const localeKey = locales.join(",");
-  useEffect(() => {
-    const full = title.includes(BRAND) ? title : `${title} | ${BRAND}`;
-    const url = SITE_URL + (path ?? window.location.pathname);
-    document.title = full;
-    setMeta("name", "robots", noindex ? "noindex, follow" : null);
-    if (description) setMeta("name", "description", description);
-    setLink("canonical", url);
-    // One market today: every page exists in en-IN, which is also x-default.
-    // With /xx/ market paths each locale gets its own URL here.
-    for (const l of localeKey.split(",")) setLink("alternate", url, l);
-    setLink("alternate", url, "x-default");
-    setMeta("property", "og:title", full);
-    setMeta("property", "og:url", url);
-    setMeta("property", "og:type", "website");
-    if (description) setMeta("property", "og:description", description);
-    setMeta("property", "og:image", image ?? null);
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-    let script = document.getElementById("ld-json") as HTMLScriptElement | null;
-    if (ld) {
-      if (!script) {
-        script = document.createElement("script");
-        script.type = "application/ld+json";
-        script.id = "ld-json";
-        document.head.appendChild(script);
-      }
-      script.textContent = ld;
-    } else {
-      script?.remove();
-    }
-  }, [title, description, path, localeKey, ld, image, noindex]);
+/** The page's head as HTML, for the prerender build. */
+export function headHtml(h: Head): string {
+  return [
+    `<title>${esc(h.title)}</title>`,
+    ...h.metas.filter(([, , c]) => c !== null).map(([a, k, c]) => `<meta ${a}="${k}" content="${esc(c!)}" />`),
+    ...h.links.map((l) => `<link rel="${l.rel}"${l.hreflang ? ` hreflang="${l.hreflang}"` : ""} href="${esc(l.href)}" />`),
+    ...(h.ld ? [`<script type="application/ld+json" id="ld-json">${h.ld.replace(/</g, "\\u003c")}</script>`] : []),
+  ].join("\n    ");
+}
+
+/** Filled by useSeo while a page renders on the build machine (one at a time). */
+export const serverHead: { current: Head | null; path: string } = { current: null, path: "/" };
+
+export function useSeo(input: SeoInput) {
+  const head = buildHead(input, import.meta.env.SSR ? serverHead.path : window.location.pathname);
+  if (import.meta.env.SSR) serverHead.current = head;
+  const key = JSON.stringify(head);
+  useEffect(() => applyHead(JSON.parse(key) as Head), [key]);
 }
 
 /** Keeps private pages (cart, account, checkout…) out of search results. */
-export function useNoIndex() {
+export function useNoIndex(active = true) {
   useEffect(() => {
+    if (!active) return;
     setMeta("name", "robots", "noindex, nofollow");
     setLink("canonical", null);
     document.getElementById("ld-json")?.remove();
     return () => setMeta("name", "robots", null);
-  }, []);
+  }, [active]);
 }
 
 export function absoluteUrl(pathOrUrl: string) {

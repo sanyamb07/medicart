@@ -1,3 +1,4 @@
+import { categoryPath } from "../lib/paths";
 import { useQuoteList } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -41,6 +42,8 @@ export default function Header() {
 
   // Exactly one search box is mounted (desktop row or mobile row) so focus,
   // the "/" shortcut and screen readers never meet a hidden duplicate.
+  // null = not known yet (prerendered HTML): both search boxes are there and
+  // the md: classes show the right one until JavaScript keeps just that one.
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   // Publish the header's live height so sticky sub-bars (e.g. listing
@@ -109,9 +112,9 @@ export default function Header() {
                 </div>
               )}
 
-              {isDesktop && (
+              {isDesktop !== false && (
                 <div
-                  className={`flex-1 max-w-2xl transition-[opacity,transform] duration-200 ${
+                  className={`hidden flex-1 md:block max-w-2xl transition-[opacity,transform] duration-200 ${
                     heroSearchVisible ? "pointer-events-none -translate-y-1 opacity-0" : "opacity-100"
                   }`}
                   aria-hidden={heroSearchVisible || undefined}
@@ -202,7 +205,7 @@ export default function Header() {
           <>
             {/* Mobile / tablet: search gets its own full-width row. */}
             {!isDesktop && (
-              <div className="pb-3">
+              <div className="pb-3 md:hidden">
                 <SearchBox />
                 {/* Collapses once the page scrolls so the sticky header stays slim. */}
                 {!scrolled && CAN_ORDER && (
@@ -245,10 +248,10 @@ export default function Header() {
                 </li>
                 {(categories?.data ?? []).map((c) => {
                   const Icon = categoryLook(c.slug).icon;
-                  const active = location.pathname === "/products" && new URLSearchParams(location.search).get("category") === c.slug;
+                  const active = location.pathname === categoryPath(c.slug);
                   return (
                     <li key={c.id}>
-                      <Link to={`/products?category=${c.slug}`} className={navClass(active)}>
+                      <Link to={categoryPath(c.slug)} className={navClass(active)}>
                         <Icon size={15} className="text-ink-400" aria-hidden />
                         {c.name}
                       </Link>
@@ -271,13 +274,13 @@ function navClass(active: boolean) {
 }
 
 function useMediaQuery(query: string) {
-  return useSyncExternalStore(
+  return useSyncExternalStore<boolean | null>(
     (cb) => {
       const mql = window.matchMedia(query);
       mql.addEventListener("change", cb);
       return () => mql.removeEventListener("change", cb);
     },
     () => window.matchMedia(query).matches,
-    () => false,
+    () => null,
   );
 }

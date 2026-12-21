@@ -15,6 +15,7 @@ The goal is a fast site in the US, UK and Australia from one inexpensive origin.
 | Long-lived asset caching | `_headers`: `/assets/*` immutable for 1 year (hashed names) | Repeat visits download no JavaScript or CSS |
 | Connection warm-up | `<link rel="preconnect">` to the API in `index.html` | The TLS handshake overlaps the JS download |
 | PostgreSQL | Tuned for a small host (`shared_buffers=256MB`, `random_page_cost=1.1`, …); slow queries over 500 ms logged | 58 MB database fully in memory |
+| Prerendered pages | Public pages are static HTML with their data included (`docs/SEO.md`); fallback fonts are scaled to the web fonts' widths | Timings in `docs/SEO_IMPLEMENTATION_REPORT.md` |
 | API | Gin + pgx pool (10 connections); FEFO and catalogue queries were already indexed (existing migrations) | Local timings: list 54 ms, search 82–95 ms, product 35 ms, categories 20 ms, storefront/markets <2 ms |
 
 ## Not done (deliberately)
@@ -22,7 +23,6 @@ The goal is a fast site in the US, UK and Australia from one inexpensive origin.
 - **Redis:** catalogue reads are absorbed by the edge cache; there's no measured need.
 - **Cloudflare Polish / Pro / Argo:** paid. Images are already optimised WebP.
 - **Self-hosted fonts:** Google Fonts loads with `display=swap` and preconnect. Self-hosting would remove two third-party origins. This is a small, optional follow-up.
-- **Pre-rendering:** planned SEO follow-up (`docs/SEO.md`). Not needed while the site is `noindex`.
 
 ## To measure after go-live
 

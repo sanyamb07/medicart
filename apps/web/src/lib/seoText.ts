@@ -1,0 +1,196 @@
+// Titles, descriptions and structured data for catalogue pages, written only
+// from catalogue fields. A missing field is left out, never guessed.
+//
+// Prescription medicines are described, not promoted: no price, offer or
+// call to buy in their metadata (Drugs and Cosmetics Rules, rule 106;
+// Google also bars prescription medicines from product offers).
+import type { GroupSummary, MedicineInfo, Product } from "../types";
+import { BRAND_NAME } from "./brand";
+import { marketerShort } from "./catalog";
+import { titleCase } from "./categories";
+import { canOrder, QUOTES_ONLY } from "./features";
+import { categoryPath, makerPath, productPath } from "./paths";
+import { absoluteUrl } from "./seo";
+import { usdUnit } from "./usdPrice";
+
+// Longer than the ~60 characters Google shows, so that when something is cut
+// off it is the brand name and not the composition.
+const TITLE_MAX = 72;
+const DESCRIPTION_MAX = 160;
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9.%]/g, "");
+
+/** "Ampicillin +cloxacillin" → "Ampicillin + Cloxacillin". */
+const tidy = (s: string) => titleCase(s).replace(/\s*\+\s*/g, " + ").replace(/,(?=\S)/g, ", ").trim();
+
+function fitTitle(candidates: string[]): string {
+  const full = candidates.map((c) => `${c} | ${BRAND_NAME}`);
+  return full.find((t) => t.length <= TITLE_MAX) ?? full[full.length - 1];
+}
+
+/** Adds sentences in order of importance while they fit. */
+function fitDescription(sentences: (string | null | false | undefined)[]): string {
+  let out = "";
+  for (const s of sentences) if (s && out.length + s.length + 1 <= DESCRIPTION_MAX) out += (out ? " " : "") + s;
+  return out;
+}
+
+export function listOf(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+const isPhoto = (url: string | null) => !!url && !url.startsWith("/img/") && !url.endsWith(".svg");
+
+/** Alt text for a product picture; drawings are described as drawings. */
+export function productAlt(p: Product): string {
+  const name = titleCase(p.name);
+  if (!isPhoto(p.imageUrl)) return `Illustration of a ${p.dosageForm?.toLowerCase() || "medicine"} pack`;
+  const generic = p.genericName && !squash(p.name).includes(squash(p.genericName)) ? ` (${tidy(p.genericName)})` : "";
+  return `${name}${generic} pack`;
+}
+
+/** Selling details may be stated only for products sold here without a prescription. */
+const mayOffer = (p: Product) => canOrder(p) && !p.requiresPrescription && p.pricePaise > 0;
+
+export function productSeo(p: Product, info: MedicineInfo | undefined, currency: { code: string; minorUnits: number }) {
+  const name = titleCase(p.name);
+  const generic = p.genericName ? tidy(p.genericName) : null;
+  const named = generic && !squash(p.name).includes(squash(p.genericName!)) ? `${name} (${generic})` : name;
+  const hasUses = !!(p.keyUses || info?.uses || info?.guide);
+  const maker = p.maker?.name ?? p.manufacturer ?? marketerShort(p.manufacturerInfo);
+  const form = p.dosageForm && p.dosageForm !== "OTHER" ? titleCase(p.dosageForm) : null;
+  const offer = mayOffer(p);
+
+  const topics = [generic && "Composition", hasUses && "Uses", offer && "Price in India"].filter(Boolean) as string[];
+  const about = topics.length > 1 ? `${topics.slice(0, -1).join(", ")} & ${topics[topics.length - 1]}` : (topics[0] ?? "");
+  const title =
+    p.seo?.title ??
+    fitTitle([...(about ? [`${named} – ${about}`] : []), named, ...(about ? [`${name} – ${about}`] : []), name]);
+
+  const strength = p.strength && !squash(p.name).includes(squash(p.strength)) ? ` ${p.strength.toLowerCase()}` : "";
+  const facts = [form, p.packSize && !squash(p.name).includes(squash(p.packSize)) ? p.packSize : null].filter(Boolean).join(", ");
+  const details = facts && maker ? `${facts}, marketed by ${maker}.` : facts ? `${facts}.` : maker ? `Marketed by ${maker}.` : null;
+  const covered = [generic && "composition", hasUses && "uses", "safety information"].filter(Boolean) as string[];
+  const description =
+    p.seo?.description ??
+    fitDescription([
+      generic ? `${name} contains ${generic}${strength}.` : `${name}: product information.`,
+      details,
+      p.requiresPrescription && "Prescription-only medicine.",
+      offer && `Price ${usdUnit(p.pricePaise)}.`,
+      covered.length > 1 && `See ${listOf(covered)}.`,
+      !p.requiresPrescription && QUOTES_ONLY && "Request a quote from licensed suppliers.",
+    ]);
+
+  const url = absoluteUrl(productPath(p.slug));
+  const factory = p.manufacturer ?? /manufactured by\s+([^;,]+)/i.exec(p.manufacturerInfo ?? "")?.[1]?.trim();
+  // schema.org Drug is a type of Product and is the accurate one for a
+  // medicine with a known ingredient; everything else is a plain Product.
+  const isDrug = !!generic && p.dosageForm !== "DEVICE" && !offer;
+  const product = {
+    "@context": "https://schema.org",
+    "@type": isDrug ? "Drug" : "Product",
+    name,
+    url,
+    sku: p.sku,
+    description,
+    ...(p.brandName ? { brand: { "@type": "Brand", name: p.brandName } } : {}),
+    ...(factory ? { manufacturer: { "@type": "Organization", name: factory } } : {}),
+    ...(isPhoto(p.imageUrl) ? { image: [absoluteUrl(p.imageUrl!)] } : {}),
+    ...(isDrug
+      ? {
+          nonProprietaryName: generic,
+          activeIngredient: p.ingredients?.length ? p.ingredients.map((i) => tidy(i.name)).join(", ") : generic,
+          ...(form ? { dosageForm: form } : {}),
+          ...(p.requiresPrescription ? { prescriptionStatus: "https://schema.org/PrescriptionOnly" } : {}),
+        }
+      : {}),
+    // Only for products that can really be bought here. In quotes-only mode
+    // nothing has a price, so nothing carries an offer.
+    ...(offer
+      ? {
+          offers: {
+            "@type": "Offer",
+            url,
+            priceCurrency: currency.code,
+            price: (p.pricePaise / 10 ** currency.minorUnits).toFixed(currency.minorUnits),
+            availability: p.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          },
+        }
+      : {}),
+  };
+  const category = p.categories?.[0];
+  return {
+    title,
+    description,
+    path: productPath(p.seo?.canonicalSlug ?? p.slug),
+    noindex: p.seo ? !p.seo.indexable : false,
+    image: isPhoto(p.imageUrl) ? absoluteUrl(p.imageUrl!) : null,
+    jsonLd: [
+      product,
+      breadcrumbs([category ? { name: category.name, path: categoryPath(category.slug) } : { name: "Products", path: "/products" }, { name }]),
+    ],
+  };
+}
+
+export function breadcrumbs(trail: { name: string; path?: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [{ name: "Home", path: "/" }, ...trail].map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      ...(c.path ? { item: absoluteUrl(c.path) } : {}),
+    })),
+  };
+}
+
+// ---------------------------------------------------------------- category and manufacturer pages
+
+export type GroupKind = "category" | "maker";
+
+export function groupSeo(kind: GroupKind, g: GroupSummary, page: number) {
+  const pageTag = page > 1 ? ` – Page ${page}` : "";
+  const top = g.generics.slice(0, 3).map((x) => tidy(x.name));
+  const base = kind === "category" ? categoryPath(g.slug) : makerPath(g.slug);
+  const count = `${g.products.toLocaleString("en-IN")} products`;
+  return {
+    title: fitTitle(
+      kind === "category"
+        ? [`${g.name}: Brands, Compositions & Forms${pageTag}`, `${g.name}${pageTag}`]
+        : [`${g.name} Medicines: Product List${pageTag}`, `${g.name} Medicines${pageTag}`, `${g.name}${pageTag}`],
+    ),
+    description: fitDescription([
+      page > 1 && `Page ${page}.`,
+      kind === "category"
+        ? `Browse ${count} in ${g.name} by brand, composition, strength and form.`
+        : `Browse ${count} marketed by ${g.name}, with composition, strength and form.`,
+      top.length > 0 && `Includes ${listOf(top)}.`,
+    ]),
+    path: page > 1 ? `${base}/page/${page}` : base,
+    jsonLd: breadcrumbs([
+      kind === "category" ? { name: "Categories", path: "/categories" } : { name: "Manufacturers", path: "/manufacturers" },
+      { name: g.name },
+    ]),
+  };
+}
+
+/** Introduction made of figures counted from the listings on this page. */
+export function groupIntro(kind: GroupKind, g: GroupSummary): string {
+  const n = (x: number) => x.toLocaleString("en-IN");
+  const out: string[] = [];
+  if (g.description) out.push(g.description);
+  const rx =
+    g.prescription === 0 ? "" : g.prescription === g.products ? ", all prescription-only" : `, ${n(g.prescription)} of them prescription-only`;
+  out.push(
+    kind === "category"
+      ? `${g.name} lists ${n(g.products)} products${rx}.`
+      : `${BRAND_NAME} lists ${n(g.products)} products marketed by ${g.name}${rx}.`,
+  );
+  if (g.forms.length > 1) out.push(`The most common forms are ${listOf(g.forms.slice(0, 3).map((f) => `${f.name.toLowerCase()} (${n(f.count)})`))}.`);
+  const generics = g.generics.filter((x) => x.count > 1).slice(0, 4);
+  if (generics.length > 1) out.push(`Compositions listed most often: ${listOf(generics.map((x) => `${tidy(x.name)} (${x.count})`))}.`);
+  if (kind === "maker") out.push("The marketing company is taken from each listing; the factory named on the pack can be a different company.");
+  return out.join(" ");
+}

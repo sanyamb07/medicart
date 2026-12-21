@@ -53,9 +53,17 @@ cd "$WEB"
 # SKIP_INSTALL=1 keeps node_modules as it is (npm ci deletes it, which breaks
 # a dev server running from this folder).
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
-VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
-VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true VITE_BUILD_REV="$REV" \
-  npm run build
+export VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
+  VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true VITE_BUILD_REV="$REV"
+# Optional, from the environment (docs/SEO.md): VITE_GSC_VERIFICATION, VITE_GA4_ID.
+export VITE_GSC_VERIFICATION="${VITE_GSC_VERIFICATION:-}" VITE_GA4_ID="${VITE_GA4_ID:-}"
+ASSETS_DIR="assets/r$(date +%Y%m%d%H%M%S)"
+export VITE_ASSETS_DIR="$ASSETS_DIR"
+npm run build
+# One HTML file per public page, sitemaps, 404 page and redirects. Reads the
+# catalogue from the live API, so the API must be deployed first. Redeploy
+# after catalogue changes: new products get their page then.
+npm run prerender
 
 # A production bundle must not point at a developer server. (A bare
 # "http://localhost" with no port is React Router's dummy base for URL
@@ -72,6 +80,11 @@ ROBOTS_LINE=""
 # Cloudflare Pages response headers. static.cloudflareinsights.com /
 # cloudflareinsights.com: Cloudflare Web Analytics (cookieless), which
 # Cloudflare injects at the edge when enabled for the zone.
+GA_SCRIPT="" GA_CONNECT=""
+if [ -n "$VITE_GA4_ID" ]; then
+  GA_SCRIPT=" https://www.googletagmanager.com"
+  GA_CONNECT=" https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
+fi
 cat > dist/_headers <<EOF
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -79,7 +92,7 @@ cat > dist/_headers <<EOF
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com$GA_SCRIPT; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN https://cloudflareinsights.com$GA_CONNECT; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 $ROBOTS_LINE
 
 /assets/*
@@ -103,15 +116,33 @@ if [ "${USE_WRANGLER_LOGIN:-0}" = 1 ]; then unset CLOUDFLARE_API_TOKEN
 else : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"; fi
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
 npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true
+# Two steps. While a release rolls out, a visitor can get a new page and ask
+# for its scripts from a location that does not have them yet; Cloudflare then
+# keeps the wrong answer for up to a year (this broke the site on 2026-12-21).
+# So the new files go up first, next to the pages that are live now.
+LAST="$HOME/.cache/onetruedose/last-dist"
+if [ -f "$LAST/index.html" ]; then
+  mkdir -p "$LAST/$ASSETS_DIR"; cp -a "dist/$ASSETS_DIR/." "$LAST/$ASSETS_DIR/"
+  npx --yes wrangler@4 pages deploy "$LAST" --project-name "$PROJECT" --branch main --commit-hash "$REV-files" --commit-dirty=true
+  sleep 60
+else
+  echo "! no copy of the live site in $LAST: publishing in one step"
+fi
 npx --yes wrangler@4 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$REV" --commit-dirty=true
-# Check the live entry files the way a browser asks for them (compressed).
+mkdir -p "$LAST"; rsync -a --delete dist/ "$LAST/"
+# Check the live entry files the way a browser asks for them (compressed,
+# with an Origin header: Cloudflare keeps a separate copy for those).
 # Wait first: asking during the rollout is what can make the edge cache
 # index.html under a script's name.
 sleep 60
 bad=0
-for a in $(grep -oE '/assets/[A-Za-z0-9_.-]+\.(js|css)' dist/index.html | sort -u); do
-  ct="$(curl -s -o /dev/null -m 20 -H 'Accept-Encoding: gzip, deflate, br' -w '%{content_type}' "$SITE_URL$a")"
+for a in $(grep -oE '/assets/[A-Za-z0-9_./-]+\.(js|css)' dist/index.html | sort -u); do
+  ct="$(curl -s -o /dev/null -m 20 -H 'Accept-Encoding: gzip, deflate, br' -H "Origin: $SITE_URL" -w '%{content_type}' "$SITE_URL$a")"
   case "$ct" in *html*|"") echo "✗ $SITE_URL$a is served as '$ct'"; bad=1 ;; esac
 done
-[ "$bad" = 0 ] || { echo "✗ live site serves a broken entry file: purge it in Cloudflare (Caching › Purge) and redeploy"; exit 1; }
+# Search engines need the page text, the sitemap and real 404s.
+grep -q 'rel="canonical"' <(curl -s -m 20 "$SITE_URL/products") || { echo "✗ $SITE_URL/products has no prerendered content"; bad=1; }
+grep -q '<sitemapindex' <(curl -s -m 20 "$SITE_URL/sitemap.xml") || { echo "✗ $SITE_URL/sitemap.xml is not the sitemap"; bad=1; }
+[ "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE_URL/no-such-page-$REV")" = 404 ] || { echo "✗ unknown pages do not answer 404"; bad=1; }
+[ "$bad" = 0 ] || { echo "✗ live checks failed (see above). For a broken entry file: purge it in Cloudflare (Caching › Purge) and redeploy"; exit 1; }
 echo "✓ frontend deployed ($REV)"

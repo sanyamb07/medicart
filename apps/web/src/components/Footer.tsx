@@ -7,6 +7,7 @@ import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
 import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
+import { categoryPath } from "../lib/paths";
 
 export default function Footer() {
   const { t } = useMarket();
@@ -39,11 +40,12 @@ export default function Footer() {
         </div>
         <FooterCol title={t("footer.shop")}>
           {(categories?.data ?? []).slice(0, 6).map((c) => (
-            <FooterLink key={c.id} to={`/products?category=${c.slug}`}>
+            <FooterLink key={c.id} to={categoryPath(c.slug)}>
               {c.name}
             </FooterLink>
           ))}
           <FooterLink to="/products">{t("footer.allProducts")}</FooterLink>
+          <FooterLink to="/manufacturers">Manufacturers</FooterLink>
         </FooterCol>
         {CATALOGUE_ONLY ? (
           <FooterCol title="Contact">

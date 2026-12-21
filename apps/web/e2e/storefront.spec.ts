@@ -58,7 +58,9 @@ test.describe("storefront (India, the only live market)", () => {
     const p = await findProduct(page, { rx: false });
     await page.goto(`/products/${p.slug}`);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`/products/${p.slug}$`));
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    // Seed and held-back listings are deliberately noindex; the API says which.
+    const { seo } = (await (await page.request.get(`${API}/api/v1/products/${p.slug}`)).json()).data.product;
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(seo.indexable ? 0 : 1);
   });
 
   test("no serious accessibility violations on key pages", async ({ page }) => {

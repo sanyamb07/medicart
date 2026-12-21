@@ -10,6 +10,7 @@ import { ProductImage, QtyStepper, WishlistButton } from "./product/bits";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { isBulk, packStep, unitWord } from "../lib/bulk";
 import { marketerShort } from "../lib/catalog";
+import { productAlt } from "../lib/seoText";
 import QuoteButton from "./QuoteButton";
 import { illustrationTint } from "../lib/tint";
 import WhatsAppButton from "./WhatsAppButton";
@@ -47,7 +48,7 @@ export default function ProductCard({ product, eager = false }: { product: Produ
         >
           <ProductImage
             src={productImage(product)}
-            alt=""
+            alt={isIllustration ? "" : productAlt(product)}
             eager={eager}
             pad={isIllustration ? "px-6 pb-7 pt-5" : "p-1.5"}
             className="transition-transform duration-300 group-hover:scale-[1.04]"

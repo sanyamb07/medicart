@@ -20,6 +20,7 @@ export const MAX_QUOTE_LINES = 50;
 export const MAX_QUOTE_QTY = 1_000_000;
 
 let lines: QuoteLine[] = load();
+const NONE: QuoteLine[] = []; // what prerendered pages show
 const listeners = new Set<() => void>();
 
 function load(): QuoteLine[] {
@@ -78,4 +79,4 @@ export const quoteList = {
   },
 };
 
-export const useQuoteList = () => useSyncExternalStore(subscribe, () => lines);
+export const useQuoteList = () => useSyncExternalStore(subscribe, () => lines, () => NONE);

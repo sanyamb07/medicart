@@ -1,0 +1,281 @@
+package catalog
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/sanyam/medicart/services/api/internal/db"
+	"github.com/sanyam/medicart/services/api/internal/httpx"
+)
+
+// SEO tells the storefront how a product page should appear in search. It
+// comes from the seo_products view (migration 000022), which the sitemap
+// reads too, so a page's robots tag and the sitemap cannot disagree.
+type SEO struct {
+	Indexable     bool   `json:"indexable"`
+	CanonicalSlug string `json:"canonicalSlug"`
+	// Set only when staff edited them; otherwise the site writes its own.
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+}
+
+// MakerRef is the company that markets a product. Slug is empty when the
+// company has too few products here for a page of its own.
+type MakerRef struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+// MinMakerProducts is how many listed products a company needs before it gets
+// its own page; below that the page would only repeat the product page.
+const MinMakerProducts = 3
+
+type seoStatus struct {
+	status, canonical string
+	maker             *MakerRef
+}
+
+// seoSnapshot keeps seo_products and product_makers in memory: the view ranks the whole
+// catalogue (~100 ms), far too slow to run for every product request.
+type seoSnapshot struct {
+	mu   sync.Mutex
+	byID map[string]snapshotEntry // business id → rows
+}
+
+type snapshotEntry struct {
+	at   time.Time
+	rows map[string]seoStatus // slug → status
+}
+
+const seoSnapshotTTL = time.Minute
+
+func (r *Repo) seoStatusOf(ctx context.Context, businessID, slug string) (seoStatus, error) {
+	r.seo.mu.Lock()
+	defer r.seo.mu.Unlock()
+	e, ok := r.seo.byID[businessID]
+	if st, found := e.rows[slug]; ok && found && time.Since(e.at) < seoSnapshotTTL {
+		return st, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT s.slug, s.index_status, s.canonical_slug, m.name, m.slug,
+		       count(*) OVER (PARTITION BY m.slug) >= $2
+		  FROM seo_products s LEFT JOIN product_makers m ON m.product_id = s.product_id
+		 WHERE s.business_id = $1`, businessID, MinMakerProducts)
+	if err != nil {
+		return seoStatus{}, fmt.Errorf("seo status: %w", err)
+	}
+	defer rows.Close()
+	m := map[string]seoStatus{}
+	for rows.Next() {
+		var s string
+		var st seoStatus
+		var name, maker *string
+		var hasPage bool
+		if err := rows.Scan(&s, &st.status, &st.canonical, &name, &maker, &hasPage); err != nil {
+			return seoStatus{}, err
+		}
+		if name != nil && maker != nil {
+			st.maker = &MakerRef{Name: *name}
+			if hasPage {
+				st.maker.Slug = *maker
+			}
+		}
+		m[s] = st
+	}
+	if err := rows.Err(); err != nil {
+		return seoStatus{}, err
+	}
+	if r.seo.byID == nil {
+		r.seo.byID = map[string]snapshotEntry{}
+	}
+	r.seo.byID[businessID] = snapshotEntry{at: time.Now(), rows: m}
+	return m[slug], nil
+}
+
+func (r *Repo) attachSEO(ctx context.Context, businessID string, p *Product) error {
+	st, err := r.seoStatusOf(ctx, businessID, p.Slug)
+	if err != nil {
+		return err
+	}
+	seo := &SEO{Indexable: st.status == "index" || st.status == "duplicate", CanonicalSlug: st.canonical}
+	if seo.CanonicalSlug == "" {
+		seo.CanonicalSlug = p.Slug
+	}
+	err = r.pool.QueryRow(ctx, `
+		SELECT NULLIF(trim(seo_title), ''), NULLIF(trim(meta_description), '')
+		  FROM product_enrichment WHERE product_id = $1 AND edited_at IS NOT NULL`, p.ID).
+		Scan(&seo.Title, &seo.Description)
+	if err != nil && !db.IsNoRows(err) {
+		return fmt.Errorf("seo overrides: %w", err)
+	}
+	p.SEO, p.Maker = seo, st.maker
+	return nil
+}
+
+// CurrentSlug resolves a slug the product used to have, "" when unknown.
+func (r *Repo) CurrentSlug(ctx context.Context, old string) (string, error) {
+	var slug string
+	err := r.pool.QueryRow(ctx, `
+		SELECT p.slug FROM product_slug_history h JOIN products p ON p.id = h.product_id
+		 WHERE h.old_slug = $1`, old).Scan(&slug)
+	if db.IsNoRows(err) {
+		return "", nil
+	}
+	return slug, err
+}
+
+// ---------------------------------------------------------------- category and maker pages
+
+// Count is a label with the number of products behind it.
+type Count struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+// GroupSummary describes a category or maker page with figures counted from
+// the catalogue. The page introduction is written from these, so it is
+// specific to the page and never claims more than the listings show.
+type GroupSummary struct {
+	Name         string  `json:"name"`
+	Slug         string  `json:"slug"`
+	Description  *string `json:"description"`
+	Products     int     `json:"products"`
+	Prescription int     `json:"prescription"`
+	Forms        []Count `json:"forms"`
+	Generics     []Count `json:"generics"`
+}
+
+// MakerSummary is one row of the manufacturer directory.
+type MakerSummary struct {
+	Name     string `json:"name"`
+	Slug     string `json:"slug"`
+	Products int    `json:"products"`
+}
+
+// ListMakers returns the companies that have a page of their own.
+func (r *Repo) ListMakers(ctx context.Context, businessID string) ([]MakerSummary, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT min(m.name), m.slug, count(*) FROM product_makers m
+		  JOIN storefront_listings sl ON sl.product_id = m.product_id AND sl.business_id = $1
+		 GROUP BY m.slug HAVING count(*) >= $2 ORDER BY count(*) DESC, m.slug`, businessID, MinMakerProducts)
+	if err != nil {
+		return nil, fmt.Errorf("list makers: %w", err)
+	}
+	defer rows.Close()
+	out := []MakerSummary{}
+	for rows.Next() {
+		var m MakerSummary
+		if err := rows.Scan(&m.Name, &m.Slug, &m.Products); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+const (
+	categoryMembers = `SELECT pc.product_id FROM product_categories pc JOIN categories c ON c.id = pc.category_id WHERE c.slug = $2 AND c.is_active`
+	makerMembers    = `SELECT product_id FROM product_makers WHERE slug = $2`
+)
+
+// CategorySummary returns nil when the category does not exist.
+func (r *Repo) CategorySummary(ctx context.Context, businessID, slug string) (*GroupSummary, error) {
+	g := &GroupSummary{Slug: slug}
+	err := r.pool.QueryRow(ctx,
+		`SELECT name, description FROM categories WHERE slug = $1 AND is_active`, slug).Scan(&g.Name, &g.Description)
+	if db.IsNoRows(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("category: %w", err)
+	}
+	return g, r.fillSummary(ctx, businessID, categoryMembers, g)
+}
+
+// MakerSummary returns nil when the company has no page.
+func (r *Repo) MakerSummary(ctx context.Context, businessID, slug string) (*GroupSummary, error) {
+	makers, err := r.ListMakers(ctx, businessID)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range makers {
+		if m.Slug == slug {
+			g := &GroupSummary{Name: m.Name, Slug: slug}
+			return g, r.fillSummary(ctx, businessID, makerMembers, g)
+		}
+	}
+	return nil, nil
+}
+
+func (r *Repo) fillSummary(ctx context.Context, businessID, members string, g *GroupSummary) error {
+	err := r.pool.QueryRow(ctx, `
+		SELECT count(*), count(*) FILTER (WHERE sl.requires_prescription)
+		  FROM storefront_listings sl WHERE sl.business_id = $1 AND sl.product_id IN (`+members+`)`,
+		businessID, g.Slug).Scan(&g.Products, &g.Prescription)
+	if err != nil {
+		return fmt.Errorf("group totals: %w", err)
+	}
+	// Controlled medicines are listed but not named in page introductions.
+	counts := func(expr string) ([]Count, error) {
+		rows, err := r.pool.Query(ctx, `
+			SELECT min(`+expr+`), count(*) FROM storefront_listings sl
+			  JOIN products p ON p.id = sl.product_id AND NOT p.is_controlled_substance
+			  LEFT JOIN dosage_forms df ON df.code = p.dosage_form
+			 WHERE sl.business_id = $1 AND `+expr+` IS NOT NULL AND sl.product_id IN (`+members+`)
+			 GROUP BY lower(`+expr+`) ORDER BY count(*) DESC, 1 LIMIT 6`, businessID, g.Slug)
+		if err != nil {
+			return nil, fmt.Errorf("group counts: %w", err)
+		}
+		defer rows.Close()
+		out := []Count{}
+		for rows.Next() {
+			var c Count
+			if err := rows.Scan(&c.Name, &c.Count); err != nil {
+				return nil, err
+			}
+			out = append(out, c)
+		}
+		return out, rows.Err()
+	}
+	if g.Forms, err = counts("df.label"); err != nil {
+		return err
+	}
+	g.Generics, err = counts("NULLIF(trim(p.generic_name), '')")
+	return err
+}
+
+func (h *Handlers) listMakers(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	makers, err := h.repo.ListMakers(c.Request.Context(), businessID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, makers)
+}
+
+func (h *Handlers) groupSummary(load func(context.Context, string, string) (*GroupSummary, error)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		businessID, ok := httpx.MustBusinessID(c)
+		if !ok {
+			return
+		}
+		g, err := load(c.Request.Context(), businessID, c.Param("slug"))
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if g == nil {
+			httpx.Fail(c, httpx.ErrNotFound.WithMessage("We could not find that page."))
+			return
+		}
+		httpx.OK(c, g)
+	}
+}

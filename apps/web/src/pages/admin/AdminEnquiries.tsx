@@ -45,7 +45,7 @@ export default function AdminEnquiries() {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold text-slate-900">Enquiries</h1>
-          <p className="text-sm text-slate-500">Leads captured by the AI assistant — don't let interest go cold.</p>
+          <p className="text-sm text-slate-500">Who asked for what. Tap a phone number to open the WhatsApp chat.</p>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/admin/catalog" className="text-sm text-slate-400 hover:text-slate-600">Catalog</Link>
@@ -80,7 +80,7 @@ export default function AdminEnquiries() {
                     <td className="px-4 py-3">
                       <span className="block font-medium text-slate-800">{row.fullName ?? row.contactName ?? "Unnamed"}</span>
                       <span className="block text-xs text-slate-400">
-                        {[row.contactEmail, row.mobile ?? row.contactMobile, row.countryCode].filter(Boolean).join(" · ") || "—"}
+                        <Contact row={row} />
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
@@ -135,6 +135,24 @@ export default function AdminEnquiries() {
         ← Back to storefront
       </Link>
     </div>
+  );
+}
+
+// Indian numbers are stored as 10 digits, all others with their country code.
+function Contact({ row }: { row: Enquiry }) {
+  const digits = (row.mobile ?? row.contactMobile ?? "").replace(/\D/g, "");
+  const full = digits.length === 10 && (row.countryCode ?? "IN") === "IN" ? `91${digits}` : digits;
+  const rest = [row.contactEmail, row.countryCode].filter(Boolean).join(" · ");
+  if (!full && !rest) return <>—</>;
+  return (
+    <>
+      {full && (
+        <a href={`https://wa.me/${full}`} target="_blank" rel="noreferrer" className="block text-sm font-medium text-brand-700 hover:underline">
+          +{full}
+        </a>
+      )}
+      {rest}
+    </>
   );
 }
 

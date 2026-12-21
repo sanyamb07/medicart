@@ -13,10 +13,10 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
 )
 
-// One tap on "Enquire on WhatsApp" stores an enquiry with a reference and
-// returns a wa.me link with the ready message, prescription medicines
+// "Enquire on WhatsApp" needs a name and phone number, stores them as an
+// enquiry with a reference and returns a wa.me link with the ready message, prescription medicines
 // included, controlled ones too (flagged for staff). Add to quote asks for a
-// drug licence number and an Indian address for controlled medicines.
+// an Indian address for controlled medicines.
 func TestDirectWhatsAppEnquiry(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -31,7 +31,16 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-syrup-" + sfx})
+	enquire := func(slug, name, country, mobile string) (int, map[string]any) {
+		return call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": slug, "name": name, "countryCode": country, "mobile": mobile})
+	}
+	// Nobody is stored without a name and a usable number.
+	for _, bad := range [][3]string{{"", "IN", "9876543210"}, {"  ", "IN", "9876543210"}, {"A", "IN", ""}, {"A", "IN", "12345"}, {"A", "", "9876543210"}, {"A", "GB", "07700 900123"}} {
+		if code, _ := enquire("wa-syrup-"+sfx, bad[0], bad[1], bad[2]); code != http.StatusUnprocessableEntity {
+			t.Errorf("incomplete details %v: %d, want 422", bad, code)
+		}
+	}
+	code, body := enquire("wa-syrup-"+sfx, "Asha Buyer", "IN", "98765 43210")
 	if code != http.StatusCreated {
 		t.Fatalf("otc: %d %v", code, body)
 	}
@@ -53,8 +62,22 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 		t.Fatalf("enquiry not stored: %d %v", stored, err)
 	}
 
-	// Prescription medicine: same one-tap flow; the supplier checks on WhatsApp.
-	code, body = call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-rx-" + sfx})
+	if !strings.Contains(text, "my name is Asha Buyer") {
+		t.Errorf("message does not say who is asking: %q", text)
+	}
+	if code, body := enquire("wa-syrup-"+sfx, "Ben Buyer", "gb", "+44 7700 900123"); code != http.StatusCreated {
+		t.Fatalf("UK buyer: %d %v", code, body)
+	}
+	for _, want := range [][3]string{{"Asha Buyer", "9876543210", "IN"}, {"Ben Buyer", "447700900123", "GB"}} {
+		var n int
+		if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM enquiries WHERE contact_name = $1 AND contact_mobile = $2 AND country_code = $3 AND $4 = ANY(products_discussed)`,
+			want[0], want[1], want[2], "WA Syrup "+sfx).Scan(&n); err != nil || n != 1 {
+			t.Errorf("contact %v stored %d times (%v)", want, n, err)
+		}
+	}
+
+	// Prescription medicine: same flow; the supplier checks on WhatsApp.
+	code, body = enquire("wa-rx-"+sfx, "Asha Buyer", "IN", "98765 43210")
 	if code != http.StatusCreated {
 		t.Fatalf("prescription medicine: %d %v", code, body)
 	}
@@ -63,8 +86,8 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	if rt := ru.Query().Get("text"); !strings.Contains(rt, "I am interested in WA Rx "+sfx) || !strings.Contains(rt, rxData["reference"].(string)) {
 		t.Fatalf("prescription message: %q", rt)
 	}
-	// Controlled medicine: same one-tap flow; the stored enquiry flags it.
-	if code, body := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "wa-ctrl-" + sfx}); code != http.StatusCreated {
+	// Controlled medicine: same flow; the stored enquiry flags it.
+	if code, body := enquire("wa-ctrl-"+sfx, "Asha Buyer", "IN", "98765 43210"); code != http.StatusCreated {
 		t.Errorf("controlled medicine: %d %v, want 201", code, body)
 	}
 	var flagged int
@@ -72,29 +95,30 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	if flagged != 1 {
 		t.Errorf("controlled WhatsApp enquiry not flagged for staff: %d", flagged)
 	}
-	if code, _ := call(t, r, http.MethodPost, "/api/v1/enquiries/whatsapp", map[string]any{"slug": "no-such-" + sfx}); code != http.StatusUnprocessableEntity {
+	if code, _ := enquire("no-such-"+sfx, "Asha Buyer", "IN", "98765 43210"); code != http.StatusUnprocessableEntity {
 		t.Errorf("unknown product: %d, want 422", code)
 	}
 
-	// Add to quote works for controlled medicines too, but only from India
-	// with a drug licence number.
-	quote := func(country, licence string) (int, map[string]any) {
+	// Add to quote works for controlled medicines too, but only from India;
+	// no licence number is asked for.
+	quote := func(country string) (int, map[string]any) {
+		mobile := "9876543210"
+		if country != "IN" {
+			mobile = "+447700900123"
+		}
 		return call(t, r, http.MethodPost, "/api/v1/enquiries/quote", map[string]any{
-			"name": "Ctrl Test " + sfx, "email": "ctrl@example.com", "mobile": "9876543210", "countryCode": country,
-			"licenceNumber": licence, "items": []map[string]any{{"slug": "wa-ctrl-" + sfx, "qty": 10}}})
+			"name": "Ctrl Test " + sfx, "email": "ctrl@example.com", "mobile": mobile, "countryCode": country,
+			"items": []map[string]any{{"slug": "wa-ctrl-" + sfx, "qty": 10}}})
 	}
-	if code, body := quote("IN", ""); code != http.StatusUnprocessableEntity {
-		t.Errorf("controlled quote without licence: %d %v, want 422", code, body)
-	}
-	if code, body := quote("GB", "GB-12345"); code != http.StatusForbidden {
+	if code, body := quote("GB"); code != http.StatusForbidden {
 		t.Errorf("controlled quote from abroad: %d %v, want 403", code, body)
 	}
-	code, body = quote("IN", "MH-20B-12345")
+	code, body = quote("IN")
 	if code != http.StatusCreated {
-		t.Fatalf("controlled quote with licence: %d %v", code, body)
+		t.Fatalf("controlled quote from India: %d %v", code, body)
 	}
 	cu, _ := url.Parse(body["data"].(map[string]any)["whatsappLink"].(string))
-	if ct := cu.Query().Get("text"); !strings.Contains(ct, "WA Ctrl "+sfx) || !strings.Contains(ct, "Drug licence no.: MH-20B-12345") {
+	if ct := cu.Query().Get("text"); !strings.Contains(ct, "WA Ctrl "+sfx) {
 		t.Errorf("controlled quote message: %q", ct)
 	}
 	t.Cleanup(func() {

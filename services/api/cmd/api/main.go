@@ -189,7 +189,7 @@ func run() error {
 
 	inventoryAdminHandlers := inventory.NewAdminHandlers(pool)
 
-	enrichmentHandlers := enrichment.NewHandlers(enrichment.NewService(pool, os.Getenv("OPENFDA_API_KEY")))
+	enrichmentHandlers := enrichment.NewHandlers(enrichment.NewService(pool, os.Getenv("OPENFDA_API_KEY"))).WithPhotoStore(store)
 	marketHandlers := markets.NewHandlers(markets.NewRepo(pool, rec))
 	privacyHandlers := privacy.NewHandlers(privacy.NewService(pool, rec))
 
@@ -241,7 +241,7 @@ func run() error {
 	router.GET("/healthz", healthz)
 	// Uptime monitors often probe with HEAD; answer it instead of 404.
 	router.HEAD("/healthz", healthz)
-	router.GET("/sitemap.xml", seo.Handler(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID))
+	seo.NewHandlers(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID).Register(router)
 	registerFileServing(router, store)
 	readyz := func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)

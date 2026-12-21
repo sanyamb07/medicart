@@ -54,8 +54,8 @@ export default {
         canvas: "#f6f7f5",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        display: ['"Plus Jakarta Sans"', "Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "Inter Fallback", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        display: ['"Plus Jakarta Sans"', "Jakarta Fallback", "system-ui", "sans-serif"],
       },
       fontSize: {
         // 12px is the floor for anything a customer needs to read.

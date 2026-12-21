@@ -2,6 +2,13 @@
 // colocated in the frontend app rather than in packages/shared-types for
 // this iteration — see docs/IMPLEMENTATION_PLAN.md.
 
+export interface ProductPhoto {
+  url: string;
+  type: "FRONT" | "BACK" | "SIDE" | "CONTENTS" | "OTHER";
+  width: number | null;
+  height: number | null;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -27,16 +34,39 @@ export interface Product {
   orderable?: boolean;
   /** Can go on a quote list (every product). */
   quotable?: boolean;
-  /** Controlled medicine: quote needs a drug licence and an Indian address. */
+  /** Controlled medicine: quoted only to licensed buyers in India. */
   controlled?: boolean;
   isDemoData: boolean;
   isFeatured: boolean;
   inStock: boolean;
   availableQty: number;
+  /** Approved pictures of the real pack, main one first (product page only). */
+  photos?: ProductPhoto[];
   imageUrl: string | null;
   isActive: boolean;
   ingredients?: { name: string; strength: string | null }[];
   categories?: { id: string; name: string; slug: string }[];
+  /** How the page appears in search (detail responses only). */
+  seo?: { indexable: boolean; canonicalSlug: string; title: string | null; description: string | null };
+  /** Marketing company; slug is empty when it has no page of its own. */
+  maker?: { name: string; slug: string };
+}
+
+export interface MakerSummary {
+  name: string;
+  slug: string;
+  products: number;
+}
+
+/** Category or manufacturer page: figures counted from its listings. */
+export interface GroupSummary {
+  name: string;
+  slug: string;
+  description: string | null;
+  products: number;
+  prescription: number;
+  forms: { name: string; count: number }[];
+  generics: { name: string; count: number }[];
 }
 
 export interface Batch {
@@ -449,6 +479,8 @@ export interface ImageCandidate {
   qaStatus: string | null;
   qaNotes: string | null;
   packText: string | null;
+  imageType: ProductPhoto["type"];
+  licenseStatus: "UNCONFIRMED" | "PERMISSION_GRANTED" | "LICENSED" | "OWN_PHOTO";
   verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
   reviewAction: string | null;
   notes: string | null;

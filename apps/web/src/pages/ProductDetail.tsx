@@ -1,9 +1,9 @@
 import QuoteButton from "../components/QuoteButton";
 import { productImage } from "../lib/illustration";
 import { useEffect, useState } from "react";
-import { absoluteUrl, useSeo } from "../lib/seo";
+import { useSeo } from "../lib/seo";
 import { useMarket } from "../hooks/useMarket";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, Navigate, useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -26,10 +26,13 @@ import { api, ApiError, type Envelope } from "../lib/api";
 import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
 import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
 import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder } from "../lib/features";
-import type { MedicineInfo, Product } from "../types";
+import type { MedicineInfo, Product, ProductPhoto } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
-import { compositionKey, marketerShort } from "../lib/catalog";
+import { compositionKey } from "../lib/catalog";
+import { categoryPath, makerPath, productPath } from "../lib/paths";
+import { productAlt, productSeo } from "../lib/seoText";
+import ProductGallery from "../components/product/ProductGallery";
 import { illustrationTint } from "../lib/tint";
 import { titleCase } from "../lib/categories";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
@@ -49,7 +52,6 @@ export default function ProductDetail() {
   const { slug = "" } = useParams();
   const { market } = useMarket();
   const [qty, setQty] = useState(1);
-  const [imageIdx, setImageIdx] = useState(0);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["product", slug],
@@ -68,7 +70,6 @@ export default function ProductDetail() {
 
   useEffect(() => {
     setQty(1);
-    setImageIdx(0);
   }, [slug]);
 
   useEffect(() => {
@@ -77,60 +78,16 @@ export default function ProductDetail() {
     recordView(product.slug);
   }, [product]);
 
-  const seoName = product ? titleCase(product.name) : "Product";
-  const realPhoto = product?.imageUrl && !product.imageUrl.endsWith(".svg") ? absoluteUrl(product.imageUrl) : null;
-  const primaryCategory = product?.categories?.[0];
-  useSeo({
-    title: product ? `${seoName}${product.packSize ? ` (${product.packSize})` : ""}` : "Product",
-    description: product
-      ? CATALOGUE_ONLY
-        ? `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. Product information.${
-            product.requiresPrescription ? " Prescription-only medicine." : ""
-          }`
-        : `${seoName}${product.genericName ? ` contains ${product.genericName}` : ""}. ${usdUnit(product.pricePaise)}${
-          usdDiscountPercent(product.pricePaise, product.mrpPaise) > 0 ? ` (${usdDiscountPercent(product.pricePaise, product.mrpPaise)}% off MRP)` : ""
-        }.${product.requiresPrescription ? " Prescription required." : ""}`
-      : undefined,
-    path: `/products/${slug}`,
-    image: realPhoto,
-    jsonLd: product
-      ? [
-          {
-            "@context": "https://schema.org",
-            "@type": "Product",
-            name: seoName,
-            sku: product.sku,
-            ...(product.brandName ? { brand: { "@type": "Brand", name: product.brandName } } : {}),
-            ...(product.genericName ? { description: `Contains ${product.genericName}.` } : {}),
-            ...(realPhoto ? { image: [realPhoto] } : {}),
-            // No Offer in catalogue-only mode: nothing is for sale, and
-            // structured data must not say otherwise.
-            ...(CATALOGUE_ONLY ? {} : { offers: {
-              "@type": "Offer",
-              url: absoluteUrl(`/products/${product.slug}`),
-              priceCurrency: market.currency,
-              price: (product.pricePaise / 10 ** market.currencyMinorUnits).toFixed(market.currencyMinorUnits),
-              availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            } }),
-          },
-          {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-              ...(primaryCategory
-                ? [{ "@type": "ListItem", position: 2, name: primaryCategory.name, item: absoluteUrl(`/products?category=${primaryCategory.slug}`) }]
-                : []),
-              { "@type": "ListItem", position: primaryCategory ? 3 : 2, name: seoName },
-            ],
-          },
-        ]
-      : null,
-  });
+  const notFound = error instanceof ApiError && error.status === 404;
+  useSeo(
+    product
+      ? productSeo(product, info, { code: market.currency, minorUnits: market.currencyMinorUnits })
+      : { title: notFound ? "Product not found" : "Product", path: productPath(slug), noindex: notFound },
+  );
 
   if (isLoading) return <DetailSkeleton />;
-  if (isError || !data || !product) {
-    const notFound = error instanceof ApiError && error.status === 404;
+  // A failed background refresh keeps showing the product we already have.
+  if (!data || !product || (isError && notFound)) {
     return (
       <div className="page max-w-xl py-20 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
@@ -147,15 +104,32 @@ export default function ProductDetail() {
     );
   }
 
+  // The product was renamed: the API answered the old address with the new one.
+  if (product.slug !== slug) return <Navigate to={productPath(product.slug)} replace />;
+
   const related = data.data.related;
   const name = titleCase(product.name);
   const form = product.dosageForm?.toLowerCase() ?? "";
   // Every image that is still a drawing (not a verified photo of this pack)
   // is labelled as one, so nobody mistakes it for the product they'll receive.
-  const isIllustration = !product.imageUrl || product.imageUrl.startsWith("/img/") || (info ? info.imageStatus !== "verified" : false);
-  const images = [
-    { src: productImage(product) ?? (FORM_IMAGES.has(form) ? `/img/forms/${form}.svg` : null), label: "Product" },
-  ];
+  const isIllustration = !product.photos?.length && (!product.imageUrl || product.imageUrl.startsWith("/img/") || (info ? info.imageStatus !== "verified" : false));
+  const illustration = productImage(product) ?? (FORM_IMAGES.has(form) ? `/img/forms/${form}.svg` : null);
+  // Older API answers have no photo list: the main photo is still shown.
+  const photos: ProductPhoto[] = product.photos?.length
+    ? product.photos
+    : isIllustration || !product.imageUrl
+      ? []
+      : [{ url: product.imageUrl, type: "FRONT", width: null, height: null }];
+  const onPhoto = (
+    <>
+      <WishlistButton slug={product.slug} name={name} className="absolute right-4 top-4 h-11 w-11" />
+      {product.requiresPrescription && (
+        <span className="badge badge-rx absolute left-4 top-4 px-2 py-1 text-sm">
+          <FileText size={14} /> Prescription required
+        </span>
+      )}
+    </>
+  );
   const category = product.categories?.[0];
 
   return (
@@ -169,7 +143,7 @@ export default function ProductDetail() {
             <li aria-hidden><ChevronRight size={14} /></li>
             {category ? (
               <li>
-                <Link to={`/products?category=${category.slug}`} className="hover:text-ink-800">{category.name}</Link>
+                <Link to={categoryPath(category.slug)} className="hover:text-ink-800">{category.name}</Link>
               </li>
             ) : (
               <li>
@@ -184,44 +158,26 @@ export default function ProductDetail() {
         <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
           {/* Gallery */}
           <div className="min-w-0 lg:sticky lg:top-36 lg:self-start">
-            <div
-              className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 shadow-card lg:aspect-square ${
-                isIllustration ? illustrationTint(product.genericName ?? product.name) : "bg-white"
-              }`}
-            >
-              <ProductImage
-                src={images[imageIdx]?.src ?? null}
-                alt={isIllustration ? `Illustration of a ${form || "medicine"} pack` : name}
-                pad={isIllustration ? "p-10 sm:p-16" : "p-4 sm:p-6"}
-                eager
-              />
-              <WishlistButton slug={product.slug} name={name} className="absolute right-4 top-4 h-11 w-11" />
-              {product.requiresPrescription && (
-                <span className="badge badge-rx absolute left-4 top-4 px-2 py-1 text-sm">
-                  <FileText size={14} /> Prescription required
-                </span>
-              )}
-            </div>
+            {photos.length > 0 ? (
+              <ProductGallery key={product.slug} photos={photos} alt={productAlt(product)}>
+                {onPhoto}
+              </ProductGallery>
+            ) : (
+              <div className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 shadow-card lg:aspect-square ${illustrationTint(product.genericName ?? product.name)}`}>
+                <ProductImage src={illustration} alt={`Illustration of a ${form || "medicine"} pack`} pad="p-10 sm:p-16" eager />
+                {onPhoto}
+              </div>
+            )}
+            {photos.length > 0 && (
+              <p className="mt-2.5 flex items-start gap-1.5 text-xs text-ink-500">
+                <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
+                Pack pictures are for identification. The pack may look different from batch to batch.
+              </p>
+            )}
             {isIllustration && (
               <p className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-500">
                 <Info size={13} aria-hidden /> Illustration of the {form || "product"} form. The pack you receive may look different.
               </p>
-            )}
-            {images.length > 1 && (
-              <div className="mt-3 flex gap-3" role="tablist" aria-label="Product images">
-                {images.map((img, i) => (
-                  <button
-                    key={img.label}
-                    role="tab"
-                    aria-selected={i === imageIdx}
-                    aria-label={`Show ${img.label} image`}
-                    onClick={() => setImageIdx(i)}
-                    className={`h-14 w-14 sm:h-20 sm:w-20 overflow-hidden rounded-xl border-2 bg-white ${i === imageIdx ? "border-brand-600" : "border-ink-200 hover:border-ink-300"}`}
-                  >
-                    <ProductImage src={img.src} alt="" pad="p-2" />
-                  </button>
-                ))}
-              </div>
             )}
           </div>
 
@@ -233,12 +189,18 @@ export default function ProductDetail() {
               </Link>
             )}
             <h1 className="mt-1 text-2xl font-bold leading-tight text-ink-900 sm:text-[2rem]">{name}</h1>
-            {!product.brandName && marketerShort(product.manufacturerInfo) && (
+            {!product.brandName && product.maker && (
               <p className="mt-1 text-sm text-ink-500">
                 By{" "}
-                <a href="#manufacturer" className="font-medium text-ink-700 hover:text-brand-700 hover:underline">
-                  {marketerShort(product.manufacturerInfo)}
-                </a>
+                {product.maker.slug ? (
+                  <Link to={makerPath(product.maker.slug)} className="font-medium text-ink-700 hover:text-brand-700 hover:underline">
+                    {product.maker.name}
+                  </Link>
+                ) : (
+                  <a href="#manufacturer" className="font-medium text-ink-700 hover:text-brand-700 hover:underline">
+                    {product.maker.name}
+                  </a>
+                )}
               </p>
             )}
             {product.genericName && (
@@ -708,7 +670,16 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
     {
       id: "manufacturer",
       title: "Manufacturer",
-      body: <p>{[product.manufacturer, product.manufacturerInfo].filter(Boolean).join(" · ") || <span className="text-ink-500">Not yet confirmed for this listing.</span>}</p>,
+      body: (
+        <>
+          <p>{[product.manufacturer, product.manufacturerInfo].filter(Boolean).join(" · ") || <span className="text-ink-500">Not yet confirmed for this listing.</span>}</p>
+          {product.maker?.slug && (
+            <Link to={makerPath(product.maker.slug)} className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline">
+              See all products by {product.maker.name}
+            </Link>
+          )}
+        </>
+      ),
     },
     {
       id: "safety",
@@ -911,7 +882,7 @@ function RecentlyViewed({ exclude }: { exclude: string }) {
 
 function DetailSkeleton() {
   return (
-    <div className="page py-8" aria-busy="true" aria-label="Loading product">
+    <div className="page py-8" role="status" aria-busy="true" aria-label="Loading product">
       <div className="skeleton mb-6 h-4 w-64" />
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
         <div className="skeleton aspect-square rounded-3xl" />

@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { boot } from "./lib/hydration";
 import { CATALOGUE_ONLY, LIMITED_ORDERING } from "./lib/features";
 import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
+import { gaPageView } from "./lib/ga";
+import { useNoIndex } from "./lib/seo";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import DemoBanner from "./components/DemoBanner";
@@ -26,6 +29,7 @@ const Login = lazy(() => import("./pages/Login"));
 const MockCheckout = lazy(() => import("./pages/MockCheckout"));
 const Account = lazy(() => import("./pages/Account"));
 const Businesses = lazy(() => import("./pages/Businesses"));
+const Manufacturers = lazy(() => import("./pages/Manufacturers"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Categories = lazy(() => import("./pages/Categories"));
 const UploadPrescription = lazy(() => import("./pages/UploadPrescription"));
@@ -43,10 +47,21 @@ const PlatformBusinesses = lazy(() => import("./pages/platform/PlatformBusinesse
 const PlatformProducts = lazy(() => import("./pages/platform/PlatformProducts"));
 const PlatformProductForm = lazy(() => import("./pages/platform/PlatformProductForm"));
 const PlatformAffiliates = lazy(() => import("./pages/platform/PlatformAffiliates"));
+const PlatformPhotos = lazy(() => import("./pages/platform/PlatformPhotos"));
 const PlatformMedicines = lazy(() => import("./pages/platform/PlatformMedicines"));
 const AffiliateLogin = lazy(() => import("./pages/AffiliateLogin"));
 const AffiliateApply = lazy(() => import("./pages/AffiliateApply"));
 const AffiliateDashboard = lazy(() => import("./pages/AffiliateDashboard"));
+
+// Sits inside the page's Suspense boundary: React attaches a boundary's
+// content in one go, so this effect runs only once the page is attached,
+// however slow the device is (window "load" can fire before that).
+function HydrationDone() {
+  useEffect(() => {
+    boot.hydrating = false;
+  }, []);
+  return null;
+}
 
 export default function App() {
   const location = useLocation();
@@ -65,6 +80,12 @@ export default function App() {
     captureReferralFromURL();
   }, []);
 
+  useEffect(() => {
+    // After the page has set its own title.
+    const t = setTimeout(() => gaPageView(location.pathname), 0);
+    return () => clearTimeout(t);
+  }, [location.pathname]);
+
   // New page → start at the top (but keep in-page #anchors working).
   useEffect(() => {
     if (!location.hash) window.scrollTo({ top: 0 });
@@ -77,6 +98,7 @@ export default function App() {
         <Route path="/platform" element={<PlatformLogin />} />
         <Route path="/platform/businesses" element={<PlatformBusinesses />} />
         <Route path="/platform/affiliates" element={<PlatformAffiliates />} />
+        <Route path="/platform/photos" element={<PlatformPhotos />} />
         <Route path="/platform/medicines" element={<PlatformMedicines />} />
         <Route path="/platform/products" element={<PlatformProducts />} />
         <Route path="/platform/products/new" element={<PlatformProductForm />} />
@@ -116,6 +138,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
+          {["/products/page/:page", "/category/:category", "/category/:category/page/:page", "/manufacturer/:maker", "/manufacturer/:maker/page/:page"].map(
+            (path) => <Route key={path} path={path} element={<ProductListing />} />,
+          )}
+          <Route path="/manufacturers" element={<Manufacturers />} />
           <Route path="/enquiry" element={<Enquiry />} />
           <Route path="/quote" element={<Quote />} />
           {CATALOGUE_ONLY ? (
@@ -169,6 +195,7 @@ export default function App() {
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+      <HydrationDone />
       </Suspense>
       </main>
       {!isFocused && <Footer />}
@@ -183,6 +210,7 @@ export default function App() {
 }
 
 function NotFound() {
+  useNoIndex();
   return (
     <div className="max-w-xl mx-auto px-4 py-20 text-center">
       <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">

@@ -115,7 +115,7 @@ fi
 echo "→ /opt/medicart"
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 0750 /opt/medicart /opt/medicart/backups
 
-echo "→ daily encrypted backup timer (03:15 UTC)"
+echo "→ encrypted backup timer (1st and 16th, 03:15 UTC)"
 cat > /etc/systemd/system/medicart-backup.service <<EOF
 [Unit]
 Description=OneTrueDose encrypted database + files backup to R2
@@ -130,10 +130,10 @@ ExecStart=/opt/medicart/infra/scripts/backup-db.sh
 EOF
 cat > /etc/systemd/system/medicart-backup.timer <<'EOF'
 [Unit]
-Description=Daily OneTrueDose backup
+Description=OneTrueDose backup (1st and 16th of each month)
 
 [Timer]
-OnCalendar=*-*-* 03:15:00 UTC
+OnCalendar=*-*-01,16 03:15:00 UTC
 RandomizedDelaySec=10m
 Persistent=true
 

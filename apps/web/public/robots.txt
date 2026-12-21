@@ -5,10 +5,14 @@ Disallow: /platform
 Disallow: /account
 Disallow: /cart
 Disallow: /checkout
+Disallow: /orders/
 Disallow: /track
 Disallow: /wishlist
 Disallow: /affiliate
 Disallow: /pay/
+# Searches and filters: endless combinations of pages listed elsewhere.
+Disallow: /products?
+Disallow: /compare?
 
-# Generated from the live catalogue by the API (only sellable products).
-Sitemap: https://api.onetruedose.com/sitemap.xml
+# Written by the site build from the live catalogue (scripts/prerender.mjs).
+Sitemap: https://onetruedose.com/sitemap.xml

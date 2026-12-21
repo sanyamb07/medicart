@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Arial scaled to the web fonts' measured widths, shown until they have
+   loaded, so lines wrap the same and nothing moves when they arrive. */
+@font-face {
+  font-family: "Inter Fallback"; font-weight: 400; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 107.33%; ascent-override: 90.3%; descent-override: 22.5%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 108.69%; ascent-override: 89.1%; descent-override: 22.2%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 101.77%; ascent-override: 95.2%; descent-override: 23.7%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 103.11%; ascent-override: 94.0%; descent-override: 23.4%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Jakarta Fallback"; font-weight: 600 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 101.57%; ascent-override: 102.2%; descent-override: 21.9%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Jakarta Fallback"; font-weight: 800; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 102.80%; ascent-override: 101.0%; descent-override: 21.6%; line-gap-override: 0%;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

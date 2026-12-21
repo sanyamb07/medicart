@@ -99,6 +99,9 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		ph := addArg(f.BrandSlug)
 		where = append(where, fmt.Sprintf("b.slug = %s", ph))
 	}
+	if f.MakerSlug != "" {
+		where = append(where, fmt.Sprintf("p.id IN (SELECT product_id FROM product_makers WHERE slug = %s)", addArg(f.MakerSlug)))
+	}
 	if f.RxOnly != nil {
 		where = append(where, fmt.Sprintf("bp.requires_prescription = %s", addArg(*f.RxOnly)))
 	}
@@ -120,6 +123,10 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	case "newest":
 		orderBy = "p.created_at DESC"
 	}
+
+	// Imports share one created_at, so without a unique last key a product can
+	// appear on two pages of a listing and another on none.
+	orderBy += ", p.id"
 
 	whereSQL := strings.Join(where, " AND ")
 
@@ -187,6 +194,9 @@ func (r *Repo) GetBySlugForBusiness(ctx context.Context, businessID, slug string
 	if err := r.attachCategories(ctx, p); err != nil {
 		return nil, err
 	}
+	if err := r.attachSEO(ctx, businessID, p); err != nil {
+		return nil, err
+	}
 	return p, nil
 }
 
@@ -207,6 +217,9 @@ func (r *Repo) GetByIDForBusiness(ctx context.Context, businessID, productID str
 // productID that this business can actually sell (storefront_listings), at
 // this business's own price. The product page uses this so a related item
 // can never surface a product that is ineligible in the business's market.
+// Products of the same dosage form come first, then the list starts just
+// after this product and wraps round, so every product in a category is
+// linked from others instead of the same few being linked from all.
 func (r *Repo) RelatedProductsForBusiness(ctx context.Context, businessID, productID string, limit int) ([]*Product, error) {
 	if limit <= 0 || limit > 20 {
 		limit = 6
@@ -216,14 +229,15 @@ func (r *Repo) RelatedProductsForBusiness(ctx context.Context, businessID, produ
 		  FROM storefront_listings bp
 		  JOIN products p ON p.id = bp.product_id
 		  LEFT JOIN brands b ON b.id = p.brand_id
-		 WHERE bp.business_id = $1 AND p.id <> $2
+		 WHERE bp.business_id = $1 AND p.id <> $2::uuid
 		   AND p.id IN (
 		       SELECT pc2.product_id FROM product_categories pc2
 		        WHERE pc2.category_id IN (
-		            SELECT category_id FROM product_categories WHERE product_id = $2
-		        ) AND pc2.product_id <> $2
+		            SELECT category_id FROM product_categories WHERE product_id = $2::uuid
+		        ) AND pc2.product_id <> $2::uuid
 		   )
-		 ORDER BY bp.is_featured DESC, p.created_at DESC
+		 ORDER BY (p.dosage_form IS NOT DISTINCT FROM (SELECT dosage_form FROM products WHERE id = $2::uuid)) DESC,
+		          (p.id > $2::uuid) DESC, p.id
 		 LIMIT $3`, businessProductColumns)
 	rows, err := r.pool.Query(ctx, sql, businessID, productID, limit)
 	if err != nil {

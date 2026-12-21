@@ -95,7 +95,9 @@ export default function Compare() {
     description: salt
       ? `Brands containing ${titleCase(salt)}, grouped by exact strength and form. Ask a pharmacist before switching a prescribed medicine.`
       : undefined,
-    path: salt ? `/compare?salt=${encodeURIComponent(salt)}` : "/compare",
+    path: "/compare",
+    // Built from a search, one page per query string: useful to visitors, not to a search index.
+    noindex: true,
   });
 
   const { data, isLoading, isError } = useQuery({

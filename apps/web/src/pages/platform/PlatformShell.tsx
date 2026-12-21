@@ -1,12 +1,13 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { ClipboardList, LogOut, Package, Percent, ShieldCheck, Store } from "lucide-react";
+import { Camera, ClipboardList, LogOut, Package, Percent, ShieldCheck, Store } from "lucide-react";
 import { api } from "../../lib/api";
 
 const NAV = [
   { to: "/platform/businesses", label: "Businesses", icon: Store },
   { to: "/platform/products", label: "Master catalog", icon: Package },
   { to: "/platform/medicines", label: "Medicine info", icon: ClipboardList },
+  { to: "/platform/photos", label: "Product photos", icon: Camera },
   { to: "/platform/affiliates", label: "Affiliates", icon: Percent },
 ];
 

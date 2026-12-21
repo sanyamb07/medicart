@@ -1,3 +1,4 @@
+import { categoryPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
@@ -168,7 +169,7 @@ export default function Home() {
           id="pain"
           title="Pain & fever relief"
           subtitle={CATALOGUE_ONLY ? "Compare brands by salt and strength" : "Compare brands by salt, strength and price"}
-          seeAllTo="/products?category=pain-relief"
+          seeAllTo="/category/pain-relief"
           products={pain.data?.data}
           loading={pain.isLoading}
         />
@@ -177,7 +178,7 @@ export default function Home() {
           id="diabetes"
           title="Diabetes care"
           subtitle="Everyday treatments, shown with the manufacturer's own pack"
-          seeAllTo="/products?category=diabetes-care"
+          seeAllTo="/category/diabetes-care"
           products={diabetes.data?.data}
           loading={diabetes.isLoading}
         />
@@ -188,7 +189,7 @@ export default function Home() {
           id="skin"
           title="Skin care"
           subtitle="Creams, gels and treatments"
-          seeAllTo="/products?category=skin-care"
+          seeAllTo="/category/skin-care"
           products={skin.data?.data}
           loading={skin.isLoading}
         />
@@ -306,11 +307,12 @@ function Hero() {
           </div>
 
           {MARKETPLACE && (
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link to="/products" className="btn btn-lg bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
+            // Shares one row on phones, whatever the font measures.
+            <div className="mt-5 flex gap-3">
+              <Link to="/products" className="btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
                 <ClipboardList size={18} aria-hidden /> Browse medicines
               </Link>
-              <a href="#how-it-works" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">
+              <a href="#how-it-works" className="btn btn-lg flex-1 border border-white/30 px-3 text-white hover:bg-white/10 sm:flex-none sm:px-6">
                 How it works
               </a>
             </div>
@@ -524,7 +526,7 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
           return (
             <li key={c.id} className="w-[8.5rem] shrink-0 snap-start sm:w-auto">
               <Link
-                to={`/products?category=${c.slug}`}
+                to={categoryPath(c.slug)}
                 className={`group flex h-full flex-col rounded-2xl p-4 ring-1 ring-inset ring-black/[0.04] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-cardHover ${look.tile}`}
               >
                 <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 shadow-sm ${look.icon_fg} transition-transform group-hover:scale-105`}>
@@ -597,9 +599,9 @@ function SeasonalCollection() {
   // Curated entry points into real catalogue searches/categories for the
   // current season (winter in most of India from November).
   const items = [
-    { title: "Cough, cold & flu", body: "Relief for seasonal sniffles", to: "/products?category=cold-immunity", icon: Thermometer, tone: "bg-[#ebf4fd] text-[#1d5fa8]" },
+    { title: "Cough, cold & flu", body: "Relief for seasonal sniffles", to: "/category/cold-immunity", icon: Thermometer, tone: "bg-[#ebf4fd] text-[#1d5fa8]" },
     { title: "Immunity boosters", body: "Vitamin C, zinc & multivitamins", to: "/products?q=vitamin%20c", icon: ShieldCheck, tone: "bg-[#fdf6e3] text-[#9a6700]" },
-    { title: "Dry winter skin", body: "Moisturisers & skin repair", to: "/products?category=skin-care", icon: PackageCheck, tone: "bg-[#fbeff4] text-[#a23767]" },
+    { title: "Dry winter skin", body: "Moisturisers & skin repair", to: "/category/skin-care", icon: PackageCheck, tone: "bg-[#fbeff4] text-[#a23767]" },
   ];
   return (
     <section aria-labelledby="season-title">

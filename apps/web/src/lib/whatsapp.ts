@@ -1,6 +1,6 @@
 import type { Product } from "../types";
 import { MARKETPLACE } from "./features";
 
-/** One-tap WhatsApp on every product, prescription and controlled ones
+/** Enquire on WhatsApp on every product, prescription and controlled ones
  *  included. */
 export const canWhatsApp = (p: Product) => MARKETPLACE && !!p.quotable;

@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"image/png"
 	"math"
 	"math/bits"
 	"net/http"
@@ -37,6 +36,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/config"
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/enrichment"
+	"github.com/sanyam/medicart/services/api/internal/photo"
 	"github.com/sanyam/medicart/services/api/internal/storage"
 )
 
@@ -63,9 +63,11 @@ func main() {
 	importPath := flag.String("import", "", "supplier list JSON (from data/tools/parse_source.py)")
 	auditPath := flag.String("audit", "", "auditor output audit_rows.json")
 	imagesPath := flag.String("images", "", "QA-approved integration file for researched products")
+	publish := flag.Int("publish", 0, "with -images: approve the file's photos as this batch number (at most 50 photos)")
 	dry := flag.Bool("dry-run", false, "log what would change, write nothing")
 	backfill := flag.String("backfill-images", "", "directory tree of original downloads: add dimensions, format, pHash and the preserved original to stored images")
 	lifecycle := flag.String("lifecycle", "", "images_unresolved.tsv: set each unresolved product's image research status")
+	mcatPath := flag.String("mcat", "", "product_mcats.json (from data/tools/map_mcat.py): replace the MCAT mapping")
 	flag.Parse()
 
 	cfg, err := config.Load()
@@ -81,6 +83,9 @@ func main() {
 	if *auditPath != "" {
 		must(runAudit(ctx, pool, *auditPath, *dry))
 	}
+	if *mcatPath != "" {
+		must(runMCAT(ctx, pool, *mcatPath, *dry))
+	}
 	if *lifecycle != "" {
 		must(runLifecycle(ctx, pool, *lifecycle, *dry))
 	}
@@ -94,7 +99,7 @@ func main() {
 		}
 		must(err)
 		if *imagesPath != "" {
-			must(runImages(ctx, pool, store, *imagesPath, *dry))
+			must(runImages(ctx, pool, store, *imagesPath, *dry, *publish))
 		}
 		if *backfill != "" {
 			must(runBackfill(ctx, pool, store, *backfill, *dry))
@@ -523,12 +528,14 @@ type integrated struct {
 		SourceName      string `json:"source_name"`
 		VisiblePackText string `json:"visible_pack_text"`
 		QANote          string `json:"qa_note"`
+		// FRONT (default, the main photo), BACK, SIDE, CONTENTS or OTHER.
+		ImageType string `json:"image_type"`
 	} `json:"image"`
 }
 
 var imageTypes = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
-func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path string, dry bool) error {
+func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path string, dry bool, batch int) error {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -537,8 +544,11 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 	if err := json.Unmarshal(raw, &items); err != nil {
 		return err
 	}
+	if batch > 0 && len(items) > enrichment.MaxBatch {
+		return fmt.Errorf("a batch holds at most %d photos, the file has %d", enrichment.MaxBatch, len(items))
+	}
 	base := filepath.Dir(filepath.Dir(filepath.Dir(path))) // .../data
-	var withImage, withMfr int
+	var withImage, withMfr, published int
 	for _, it := range items {
 		var pid string
 		if err := pool.QueryRow(ctx, `SELECT id::text FROM products WHERE sku = $1`, it.SKU).Scan(&pid); err != nil {
@@ -575,7 +585,7 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 			if err := pool.QueryRow(ctx, `SELECT name FROM products WHERE id = $1`, pid).Scan(&pname); err != nil {
 				return err
 			}
-			large, small, w, hgt, err := optimise(body)
+			large, small, w, hgt, err := photo.Optimise(ctx, body)
 			if err != nil {
 				logf("image_rejected_unreadable", it.SKU, "error", err.Error())
 				continue
@@ -584,7 +594,7 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 				logf("image_rejected_too_small", it.SKU, "size", fmt.Sprintf("%dx%d", w, hgt))
 				continue
 			}
-			ph, err := dhash(body)
+			ph, err := photo.DHash(ctx, body)
 			if err != nil {
 				logf("image_rejected_unreadable", it.SKU, "error", err.Error())
 				continue
@@ -592,7 +602,7 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 			// A close pHash is a supporting signal only: brand families share one
 			// carton template (e.g. 50 mg and 100 mg differ only in printed
 			// text), so it flags the image for a strength check, never rejects.
-			if other, dist, err := nearDuplicate(ctx, pool, ph, pid); err != nil {
+			if other, dist, err := photo.NearDuplicate(ctx, pool, ph, pid); err != nil {
 				return err
 			} else if other != "" {
 				layoutNote = fmt.Sprintf("SIMILAR_LAYOUT: pHash within %d bits of %s's image; confirm the strength printed on this pack", dist, other)
@@ -600,7 +610,7 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 			}
 			imgW, imgH, imgFmt, imgPH, imgExt = w, hgt, strings.TrimPrefix(ext, "."), ph, ext
 			// Descriptive, stable name; the hash makes a changed image a new key.
-			stem := fmt.Sprintf("products/%s/%s-%s", it.SKU, strings.Trim(slugRe.ReplaceAllString(strings.ToLower(pname), "-"), "-"), sum[:8])
+			stem := photo.KeyStem(it.SKU, pname, it.Image.ImageType, sum)
 			key = stem + ".webp"
 			origKey = stem + "-original" + imgExt
 			if !dry {
@@ -664,6 +674,10 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 				if srcType == "" {
 					srcType = "manufacturer_catalogue"
 				}
+				imageType := it.Image.ImageType
+				if imageType == "" {
+					imageType = "FRONT"
+				}
 				var qaNotes []string
 				if it.Image.QANote != "" {
 					qaNotes = append(qaNotes, it.Image.QANote)
@@ -677,12 +691,12 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 				if _, err := q.Exec(ctx, `
 					INSERT INTO product_images (product_id, storage_key, alt_text, sort_order, source_name, source_url, source_page_url,
 					                            visible_pack_text, content_sha256, verification_notes, is_placeholder, verification_status,
-					                            width, height, format, source_type, qa_status, qa_notes, phash, original_storage_key)
-					SELECT $1, $2, p.name, 0, $3, $4, $5, $6, $7, NULLIF($8,''), FALSE, 'PENDING',
-					       $9, $10, $11, $12, 'QA_PASSED', NULLIF($13,''), $14, $15 FROM products p
+					                            width, height, format, source_type, qa_status, qa_notes, phash, original_storage_key, image_type)
+					SELECT $1, $2, p.name, array_position(ARRAY['FRONT','CONTENTS','BACK','SIDE','OTHER'], $16::text) - 1, $3, $4, $5, $6, $7, NULLIF($8,''), FALSE, 'PENDING',
+					       $9, $10, $11, $12, 'QA_PASSED', NULLIF($13,''), $14, $15, $16 FROM products p
 					 WHERE p.id = $1 AND NOT EXISTS (SELECT 1 FROM product_images i WHERE i.product_id = $1 AND i.content_sha256 = $7)`,
 					pid, url, it.Image.SourceName, it.Image.ImageURL, it.Image.PageURL, it.Image.VisiblePackText, sum, it.Image.QANote,
-					imgW, imgH, imgFmt, srcType, strings.Join(qaNotes, "; "), imgPH, origURL); err != nil {
+					imgW, imgH, imgFmt, srcType, strings.Join(qaNotes, "; "), imgPH, origURL, imageType); err != nil {
 					return err
 				}
 				if _, err := q.Exec(ctx, `UPDATE product_enrichment SET image_research_status = 'PHARMACIST_REVIEW_PENDING', image_research_note = NULL
@@ -693,6 +707,15 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 					return err
 				}
 				withImage++
+				if batch > 0 {
+					changed, err := enrichment.PublishPhoto(ctx, q, pid, sum, batch, it.Image.QANote)
+					if err != nil {
+						return err
+					}
+					if changed {
+						published++
+					}
+				}
 			}
 			_, err := q.Exec(ctx, enrichment.RecomputeVerificationSQL, pid)
 			return err
@@ -703,7 +726,7 @@ func runImages(ctx context.Context, pool *db.Pool, store storage.Store, path str
 		}
 		logf("integrated", it.SKU, "image_key", key, "manufacturer", deref(it.Manufacturer))
 	}
-	logf("images_done", "", "images_pending_review", withImage, "manufacturers", withMfr)
+	logf("images_done", "", "photos_in_file", withImage, "published", published, "manufacturers", withMfr)
 	return nil
 }
 
@@ -717,114 +740,6 @@ const DisplayManufacturerSQL = `
 	            ELSE 'Marketed by ' || e.marketer_name || '; manufactured by ' || e.manufacturer_name END
 	  FROM product_enrichment e
 	 WHERE p.id = $1 AND e.product_id = p.id AND e.edited_at IS NULL`
-
-// dhash is a 64-bit difference hash: the image is reduced to 9x8 grey
-// pixels and each bit records whether a pixel is brighter than its right
-// neighbour. Re-encoded, resized or lightly recompressed copies of the same
-// picture land within a few bits of each other.
-func dhash(src []byte) (string, error) {
-	dir, err := os.MkdirTemp("", "catalog-hash-")
-	if err != nil {
-		return "", err
-	}
-	defer os.RemoveAll(dir)
-	in, out := filepath.Join(dir, "in"), filepath.Join(dir, "h.png")
-	if err := os.WriteFile(in, src, 0o600); err != nil {
-		return "", err
-	}
-	if b, err := exec.Command("vips", "thumbnail", in, out, "9", "--height", "8", "--size", "force").CombinedOutput(); err != nil {
-		return "", fmt.Errorf("vips: %v: %s", err, b)
-	}
-	f, err := os.Open(out)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	img, err := png.Decode(f)
-	if err != nil {
-		return "", err
-	}
-	grey := func(x, y int) uint32 {
-		r, g, b, _ := img.At(img.Bounds().Min.X+x, img.Bounds().Min.Y+y).RGBA()
-		return (299*r + 587*g + 114*b) / 1000
-	}
-	var h uint64
-	for y := 0; y < 8; y++ {
-		for x := 0; x < 8; x++ {
-			h <<= 1
-			if grey(x, y) > grey(x+1, y) {
-				h |= 1
-			}
-		}
-	}
-	return fmt.Sprintf("%016x", h), nil
-}
-
-// nearDuplicate returns another product whose image hash is within 4 bits of
-// ph. Two different products sharing one picture means one mapping is wrong.
-func nearDuplicate(ctx context.Context, pool *db.Pool, ph, pid string) (string, int, error) {
-	want, err := strconv.ParseUint(ph, 16, 64)
-	if err != nil {
-		return "", 0, err
-	}
-	rows, err := pool.Query(ctx, `
-		SELECT p.sku, i.phash FROM product_images i JOIN products p ON p.id = i.product_id
-		 WHERE i.phash IS NOT NULL AND i.product_id <> $1 AND i.verification_status <> 'REJECTED'`, pid)
-	if err != nil {
-		return "", 0, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var sku, h string
-		if err := rows.Scan(&sku, &h); err != nil {
-			return "", 0, err
-		}
-		if v, err := strconv.ParseUint(h, 16, 64); err == nil {
-			if d := bits.OnesCount64(v ^ want); d <= 4 {
-				return sku, d, nil
-			}
-		}
-	}
-	return "", 0, rows.Err()
-}
-
-// optimise produces the display image (WebP, at most 1600 px, never
-// upscaled, metadata stripped) and a 400 px card-size variant, using libvips.
-// It also returns the source's pixel size.
-func optimise(src []byte) (large, small []byte, w, h int, err error) {
-	dir, err := os.MkdirTemp("", "catalog-img-")
-	if err != nil {
-		return nil, nil, 0, 0, err
-	}
-	defer os.RemoveAll(dir)
-	in := filepath.Join(dir, "in")
-	if err := os.WriteFile(in, src, 0o600); err != nil {
-		return nil, nil, 0, 0, err
-	}
-	out, err := exec.Command("vipsheader", "-f", "width", in).Output()
-	if err != nil {
-		return nil, nil, 0, 0, fmt.Errorf("not a readable image: %w", err)
-	}
-	w, _ = strconv.Atoi(strings.TrimSpace(string(out)))
-	out, err = exec.Command("vipsheader", "-f", "height", in).Output()
-	if err != nil {
-		return nil, nil, 0, 0, err
-	}
-	h, _ = strconv.Atoi(strings.TrimSpace(string(out)))
-	for _, v := range []struct {
-		size string
-		dst  *[]byte
-	}{{"1600", &large}, {"400", &small}} {
-		o := filepath.Join(dir, v.size+".webp")
-		if b, err := exec.Command("vips", "thumbnail", in, o+"[Q=85,strip]", v.size, "--size", "down").CombinedOutput(); err != nil {
-			return nil, nil, 0, 0, fmt.Errorf("vips: %v: %s", err, b)
-		}
-		if *v.dst, err = os.ReadFile(o); err != nil {
-			return nil, nil, 0, 0, err
-		}
-	}
-	return large, small, w, h, nil
-}
 
 func deref(s *string) string {
 	if s == nil {
@@ -898,7 +813,7 @@ func runBackfill(ctx context.Context, pool *db.Pool, store storage.Store, dir st
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.sku, err)
 		}
-		ph, err := dhash(body)
+		ph, err := photo.DHash(ctx, body)
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.sku, err)
 		}

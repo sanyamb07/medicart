@@ -1,3 +1,5 @@
+import { categoryPath } from "../lib/paths";
+import { breadcrumbs } from "../lib/seoText";
 import { useSeo } from "../lib/seo";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +12,12 @@ import { CATALOGUE_ONLY } from "../lib/features";
 // Full category directory. On phones this is the "Categories" tab of the
 // bottom navigation, so it is laid out as a tappable list.
 export default function Categories() {
-  useSeo({ title: "All categories", description: "Browse medicines and health products by category.", path: "/categories" });
+  useSeo({
+    title: "Medicine and health product categories",
+    description: "Browse medicines and health products by category: antibiotics, skin care, pain relief, digestive care, diabetes care and more.",
+    path: "/categories",
+    jsonLd: breadcrumbs([{ name: "Categories" }]),
+  });
   const { data, isLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
@@ -43,7 +50,7 @@ export default function Categories() {
           const Icon = look.icon;
           return (
             <li key={c.id}>
-              <Link to={`/products?category=${c.slug}`} className="flex items-center gap-4 p-4 hover:bg-ink-50">
+              <Link to={categoryPath(c.slug)} className="flex items-center gap-4 p-4 hover:bg-ink-50">
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${look.tile} ${look.icon_fg}`}>
                   <Icon size={22} strokeWidth={1.75} />
                 </span>

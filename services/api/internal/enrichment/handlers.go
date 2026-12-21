@@ -10,11 +10,21 @@ import (
 
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/storage"
 )
 
-type Handlers struct{ svc *Service }
+type Handlers struct {
+	svc   *Service
+	store storage.Store
+}
 
 func NewHandlers(svc *Service) *Handlers { return &Handlers{svc: svc} }
+
+// WithPhotoStore turns on photo upload in the platform admin.
+func (h *Handlers) WithPhotoStore(store storage.Store) *Handlers {
+	h.store = store
+	return h
+}
 
 // Register mounts the public, read-only medicine information endpoint.
 func (h *Handlers) Register(r gin.IRouter) {
@@ -29,6 +39,10 @@ func (h *Handlers) RegisterPlatformAdmin(r gin.IRouter) {
 	r.PATCH("/enrichment/products/:id", h.update)
 	r.GET("/enrichment/products/:id/images", h.images)
 	r.POST("/enrichment/images/bulk-approve", h.bulkApprove)
+	r.POST("/enrichment/products/:id/images", h.uploadPhoto)
+	r.GET("/enrichment/photo-coverage", h.photoCoverage)
+	r.GET("/enrichment/photo-products", h.photoProducts)
+	r.PUT("/enrichment/products/:id/images/order", h.orderPhotos)
 	r.POST("/enrichment/run", h.run)
 }
 
@@ -380,11 +394,12 @@ func (h *Handlers) update(c *gin.Context) {
 			if req.ImageSourceURL != nil {
 				srcURL = strings.TrimSpace(*req.ImageSourceURL)
 			}
-			// The previous candidate is superseded, not deleted: its provenance
-			// stays on record. The placeholder row is kept as the fallback.
+			// Older undecided candidates are superseded, not deleted: their
+			// provenance stays on record. Approved photos stay live until a
+			// person removes them. The placeholder row is kept as the fallback.
 			if _, err := q.Exec(ctx, `
 				UPDATE product_images SET verification_status = 'REJECTED', verification_notes = 'Superseded by a newer image'
-				 WHERE product_id = $1 AND NOT is_placeholder AND verification_status <> 'REJECTED'`, id); err != nil {
+				 WHERE product_id = $1 AND NOT is_placeholder AND verification_status = 'PENDING'`, id); err != nil {
 				return err
 			}
 			if _, err := q.Exec(ctx, `
@@ -393,7 +408,7 @@ func (h *Handlers) update(c *gin.Context) {
 				id, strings.TrimSpace(*req.ImageURL), src, srcURL); err != nil {
 				return err
 			}
-			if _, err := q.Exec(ctx, `UPDATE product_enrichment SET image_status = 'needs_review' WHERE product_id = $1`, id); err != nil {
+			if _, err := q.Exec(ctx, `UPDATE product_enrichment SET image_status = 'needs_review' WHERE product_id = $1 AND image_status <> 'verified'`, id); err != nil {
 				return err
 			}
 		}
@@ -495,7 +510,7 @@ var imageResearchAfter = map[string]string{
 	"MANUAL_VERIFICATION": "MANUAL_VERIFICATION_REQUIRED",
 }
 
-// decideImage records one pharmacist decision on one pending candidate.
+// decideImage records one pharmacist decision on one photo.
 // Only APPROVE makes an image visible to customers; every other decision
 // keeps it hidden and records why, so research can act on it.
 func decideImage(ctx context.Context, q db.Querier, productID, userID, decision string, imageID *string, noteText string) error {
@@ -507,20 +522,25 @@ func decideImage(ctx context.Context, q db.Querier, productID, userID, decision 
 	            ORDER BY created_at DESC LIMIT 1)`
 	args := []any{productID, userID, noteText}
 	if imageID != nil && *imageID != "" {
-		target = `(SELECT id FROM product_images WHERE product_id = $1 AND id = $4::uuid AND NOT is_placeholder AND verification_status = 'PENDING')`
+		// Named explicitly, an approved photo can also be taken down again.
+		from := `('PENDING', 'VERIFIED')`
+		if decision == "APPROVE" || decision == "MANUAL_VERIFICATION" {
+			from = `('PENDING')`
+		}
+		target = `(SELECT id FROM product_images WHERE product_id = $1 AND id = $4::uuid AND NOT is_placeholder AND verification_status IN ` + from + `)`
 		args = append(args, *imageID)
 	}
 	var sql string
 	switch decision {
 	case "APPROVE":
-		sql = `UPDATE product_images SET verification_status = 'VERIFIED', verified_at = now(), verified_by = $2, reviewed_at = now(),
+		sql = `UPDATE product_images SET verification_status = 'VERIFIED', verified_at = now(), verified_by = NULLIF($2::text, '')::uuid, reviewed_at = now(),
 		       review_action = NULL, verification_notes = COALESCE(NULLIF($3,''), verification_notes) WHERE id = ` + target
 	case "MANUAL_VERIFICATION":
 		sql = `UPDATE product_images SET qa_status = 'MANUAL_VERIFICATION_REQUIRED', review_action = 'MANUAL_VERIFICATION', reviewed_at = now(),
-		       verification_notes = COALESCE(NULLIF($3,''), verification_notes), verified_by = $2 WHERE id = ` + target
+		       verification_notes = COALESCE(NULLIF($3,''), verification_notes), verified_by = NULLIF($2::text, '')::uuid WHERE id = ` + target
 	default:
 		sql = `UPDATE product_images SET verification_status = 'REJECTED', review_action = '` + decision + `', reviewed_at = now(), verified_at = now(),
-		       verified_by = $2, verification_notes = COALESCE(NULLIF($3,''), '` + decision + `') WHERE id = ` + target
+		       verified_by = NULLIF($2::text, '')::uuid, verification_notes = COALESCE(NULLIF($3,''), '` + decision + `') WHERE id = ` + target
 	}
 	tag, err := q.Exec(ctx, sql, args...)
 	if err != nil {
@@ -529,18 +549,52 @@ func decideImage(ctx context.Context, q db.Querier, productID, userID, decision 
 	if tag.RowsAffected() == 0 {
 		return httpx.ErrValidation.WithMessage("There is no pending image to decide on.")
 	}
-	imageStatus := "needs_review"
-	switch decision {
-	case "APPROVE":
-		imageStatus = "verified"
-	case "REJECTED", "REQUEST_BETTER_IMAGE", "WRONG_MANUFACTURER", "WRONG_MEDICINE":
-		imageStatus = "placeholder"
+	if decision == "APPROVE" {
+		// Two approved photos never share a place: the one already live keeps
+		// it (a second front view goes to the end, not to the main spot).
+		if _, err := q.Exec(ctx, `
+			UPDATE product_images i SET sort_order = o.last + 1
+			  FROM (SELECT max(sort_order) OVER () AS last, count(*) OVER (PARTITION BY sort_order) AS n,
+			               id, row_number() OVER (PARTITION BY sort_order ORDER BY verified_at DESC, created_at DESC) AS newest
+			          FROM product_images WHERE product_id = $1 AND NOT is_placeholder AND verification_status = 'VERIFIED') o
+			 WHERE i.id = o.id AND o.n > 1 AND o.newest = 1`, productID); err != nil {
+			return err
+		}
 	}
+	// A product can have several photos: it stays verified while any approved
+	// one is left, whatever was decided about another.
 	_, err = q.Exec(ctx, `
-		UPDATE product_enrichment SET image_research_status = $2, image_status = $3,
-		       image_research_note = COALESCE(NULLIF($4,''), image_research_note)
-		 WHERE product_id = $1`, productID, research, imageStatus, noteText)
+		UPDATE product_enrichment e SET
+		       image_research_status = CASE WHEN n.verified > 0 THEN 'APPROVED' ELSE $2 END,
+		       image_status = CASE WHEN n.verified > 0 THEN 'verified' WHEN n.pending > 0 THEN 'needs_review' ELSE 'placeholder' END,
+		       image_research_note = COALESCE(NULLIF($3,''), image_research_note)
+		  FROM (SELECT count(*) FILTER (WHERE verification_status = 'VERIFIED') AS verified,
+		               count(*) FILTER (WHERE verification_status = 'PENDING') AS pending
+		          FROM product_images WHERE product_id = $1 AND NOT is_placeholder) n
+		 WHERE e.product_id = $1`, productID, research, noteText)
 	return err
+}
+
+// MaxBatch is the most photos one publishing batch may put on the site.
+const MaxBatch = 50
+
+// PublishPhoto approves one imported photo as part of a publishing batch. It
+// is safe to repeat: a photo that is already live stays as it is, and one a
+// person rejected is never brought back. It reports whether it changed anything.
+func PublishPhoto(ctx context.Context, q db.Querier, productID, sha256 string, batch int, note string) (bool, error) {
+	var id, status string
+	if err := q.QueryRow(ctx, `SELECT id::text, verification_status FROM product_images
+		 WHERE product_id = $1 AND content_sha256 = $2 AND NOT is_placeholder`, productID, sha256).Scan(&id, &status); err != nil {
+		return false, err
+	}
+	if status != "PENDING" {
+		return false, nil
+	}
+	if err := decideImage(ctx, q, productID, "", "APPROVE", &id, note); err != nil {
+		return false, err
+	}
+	_, err := q.Exec(ctx, `UPDATE product_images SET publish_batch = $2 WHERE id = $1`, id, batch)
+	return err == nil, err
 }
 
 // ImageCandidate is one stored image of a product, for side-by-side review.
@@ -557,6 +611,8 @@ type ImageCandidate struct {
 	Format             *string    `json:"format"`
 	QAStatus           *string    `json:"qaStatus"`
 	QANotes            *string    `json:"qaNotes"`
+	ImageType          string     `json:"imageType"`
+	LicenseStatus      string     `json:"licenseStatus"`
 	PackText           *string    `json:"packText"`
 	VerificationStatus string     `json:"verificationStatus"`
 	ReviewAction       *string    `json:"reviewAction"`
@@ -568,8 +624,10 @@ type ImageCandidate struct {
 func (h *Handlers) images(c *gin.Context) {
 	rows, err := h.svc.pool.Query(c.Request.Context(), `
 		SELECT id::text, storage_key, original_storage_key, source_name, source_url, source_page_url, source_type, width, height,
-		       format, qa_status, qa_notes, visible_pack_text, verification_status, review_action, verification_notes, created_at, reviewed_at
-		  FROM product_images WHERE product_id = $1 AND NOT is_placeholder ORDER BY created_at DESC`, c.Param("id"))
+		       format, qa_status, qa_notes, image_type, license_status, visible_pack_text, verification_status, review_action, verification_notes,
+		       created_at, reviewed_at
+		  FROM product_images WHERE product_id = $1 AND NOT is_placeholder
+		 ORDER BY verification_status = 'VERIFIED' DESC, CASE WHEN verification_status = 'VERIFIED' THEN sort_order END, created_at DESC`, c.Param("id"))
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -579,7 +637,7 @@ func (h *Handlers) images(c *gin.Context) {
 	for rows.Next() {
 		var m ImageCandidate
 		if err := rows.Scan(&m.ID, &m.URL, &m.OriginalURL, &m.SourceName, &m.SourceURL, &m.SourcePageURL, &m.SourceType, &m.Width,
-			&m.Height, &m.Format, &m.QAStatus, &m.QANotes, &m.PackText, &m.VerificationStatus, &m.ReviewAction, &m.Notes,
+			&m.Height, &m.Format, &m.QAStatus, &m.QANotes, &m.ImageType, &m.LicenseStatus, &m.PackText, &m.VerificationStatus, &m.ReviewAction, &m.Notes,
 			&m.CreatedAt, &m.ReviewedAt); err != nil {
 			httpx.Fail(c, err)
 			return

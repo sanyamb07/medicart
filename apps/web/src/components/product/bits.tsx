@@ -6,6 +6,7 @@ import { Heart, Minus, Pill, Plus, Trash2 } from "lucide-react";
 import { usdDiscountPercent, usdUnit } from "../../lib/usdPrice";
 import { useWishlist } from "../../lib/prefs";
 import { useToast } from "../Toast";
+import { boot } from "../../lib/hydration";
 
 export function Price({
   pricePaise,
@@ -138,7 +139,8 @@ export function ProductImage({
   // loading shimmer and clears an earlier failure.
   const [state, setState] = useState<{ src: string | null; status: "loading" | "loaded" | "failed" }>({
     src,
-    status: "loading",
+    // Prerendered pictures must show before (or without) JavaScript.
+    status: import.meta.env.SSR || boot.hydrating ? "loaded" : "loading",
   });
   const status = state.src === src ? state.status : "loading";
   if (!src || status === "failed") {
@@ -165,9 +167,16 @@ export function ProductImage({
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : undefined}
         decoding="async"
+        // Already downloaded (cached, or shown by the prerendered page): no fade.
+        ref={(el) => {
+          if (!el?.complete || !el.currentSrc) return;
+          // Prerendered pictures can finish (or fail) before React listens.
+          if (el.naturalWidth > 0 && status === "loading") setState({ src, status: "loaded" });
+          else if (el.naturalWidth === 0 && !src.includes(".svg")) setState({ src, status: "failed" });
+        }}
         onLoad={() => setState({ src, status: "loaded" })}
         onError={() => setState({ src, status: "failed" })}
-        className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
+        className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" || eager ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
       />
     </div>
   );

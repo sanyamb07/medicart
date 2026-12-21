@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 // https://vite.dev/config/
-export default defineConfig(({ mode, command }) => {
+export default defineConfig(({ mode, command, isSsrBuild }) => {
   const env = loadEnv(mode, ".", "VITE_");
   const brand = env.VITE_BRAND_NAME || "MediCart";
   const catalogueOnly = env.VITE_CATALOGUE_ONLY === "true";
@@ -41,6 +41,12 @@ export default defineConfig(({ mode, command }) => {
         "<!--API_PRECONNECT-->",
         /^https?:\/\//.test(apiBase) ? `<link rel="preconnect" href="${apiBase.match(/^https?:\/\/[^/]+/)![0]}" crossorigin />` : "",
       );
+      // Google Search Console ownership (only when a real token is supplied).
+      const token = env.VITE_GSC_VERIFICATION;
+      if (token) {
+        if (!/^[\w-]+$/.test(token)) throw new Error("VITE_GSC_VERIFICATION must be the token only, not the whole meta tag");
+        out = out.replace("</head>", `  <meta name="google-site-verification" content="${token}" />\n  </head>`);
+      }
       return out;
     },
   };
@@ -49,16 +55,21 @@ export default defineConfig(({ mode, command }) => {
     plugins: [react(), html],
     build: {
       target: "es2020",
+      // A folder per release (deploy-frontend.sh): a bad copy of a file in the
+      // CDN can then never be picked up by a later release.
+      assetsDir: env.VITE_ASSETS_DIR || "assets",
       // Vendor code changes far less often than app code; separate chunks
       // stay in browser and edge caches across deploys.
-      rollupOptions: {
-        output: {
-          manualChunks: {
-            react: ["react", "react-dom", "react-router-dom"],
-            query: ["@tanstack/react-query"],
+      rollupOptions: isSsrBuild
+        ? {}
+        : {
+            output: {
+              manualChunks: {
+                react: ["react", "react-dom", "react-router-dom"],
+                query: ["@tanstack/react-query"],
+              },
+            },
           },
-        },
-      },
     },
   };
 });

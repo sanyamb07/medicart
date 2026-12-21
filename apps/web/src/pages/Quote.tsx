@@ -8,7 +8,8 @@ import { unitWord } from "../lib/bulk";
 import { MAX_QUOTE_QTY, quoteList, useQuoteList } from "../lib/quote";
 import { useSeo } from "../lib/seo";
 import { QUOTES_ONLY } from "../lib/features";
-import { COUNTRIES } from "../lib/countries";
+import PhoneFields from "../components/PhoneFields";
+import { internationalNumber, useDetectedCountry } from "../lib/phone";
 
 // Quote list → a few details → straight to WhatsApp. Nothing is sold or
 // charged here: the supplier replies with price and stock. The form asks only
@@ -17,10 +18,12 @@ import { COUNTRIES } from "../lib/countries";
 export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
-  const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "IN", address: "", licenceNumber: "", website: "" });
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "", address: "", website: "" });
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
-  const india = form.countryCode === "IN";
+  const detected = useDetectedCountry();
+  const country = form.countryCode || detected || "IN";
+  const india = country === "IN";
   // Controlled medicines: licensed buyers in India only (the API enforces it).
   const hasControlled = lines.some((l) => l.controlled);
   const blocked = hasControlled && !india;
@@ -29,7 +32,8 @@ export default function Quote() {
     mutationFn: () =>
       api.post<Envelope<{ reference: string; whatsappLink: string }>>("/api/v1/enquiries/quote", {
         ...form,
-        licenceNumber: hasControlled ? form.licenceNumber : "",
+        countryCode: country,
+        mobile: internationalNumber(country, form.mobile),
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
       }),
     onSuccess: (res) => {
@@ -86,7 +90,7 @@ export default function Quote() {
                       {name}
                     </Link>
                     {l.controlled ? (
-                      <p className="text-xs font-medium text-rx-700">Controlled medicine · drug licence needed</p>
+                      <p className="text-xs font-medium text-rx-700">Controlled medicine · licensed buyers in India only</p>
                     ) : (
                       l.rx && <p className="text-xs font-medium text-rx-700">Prescription medicine</p>
                     )}
@@ -118,40 +122,17 @@ export default function Quote() {
           <Field label="Email" error={fieldErr("email")}>
             <input required type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
           </Field>
-          <Field label="Country" error={fieldErr("countryCode")}>
-            <select className="input" autoComplete="country" value={form.countryCode} onChange={set("countryCode")}>
-              {COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Phone number" error={fieldErr("mobile")} hint={india ? undefined : "Include your country code, for example +44 7700 900123."}>
-            <input
-              required
-              type="tel"
-              inputMode="tel"
-              autoComplete={india ? "tel-national" : "tel"}
-              maxLength={24}
-              placeholder={india ? "10-digit mobile number" : "+ country code and number"}
-              className="input tabular"
-              value={form.mobile}
-              onChange={set("mobile")}
-            />
-          </Field>
+          <PhoneFields
+            country={country}
+            phone={form.mobile}
+            onCountry={(c) => setForm((f) => ({ ...f, countryCode: c }))}
+            onPhone={(p) => setForm((f) => ({ ...f, mobile: p }))}
+            countryError={fieldErr("countryCode")}
+            phoneError={fieldErr("mobile")}
+          />
           <Field label="Address (optional)" error={fieldErr("address")}>
             <input maxLength={300} autoComplete="street-address" className="input" value={form.address} onChange={set("address")} />
           </Field>
-          {hasControlled && (
-            <Field
-              label="Drug licence number"
-              error={fieldErr("licenceNumber")}
-              hint="Needed because your list has a controlled medicine. The supplier checks it before quoting."
-            >
-              <input required maxLength={80} className="input" value={form.licenceNumber} onChange={set("licenceNumber")} />
-            </Field>
-          )}
           {blocked && (
             <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Controlled medicines are quoted only to licensed buyers in India. Remove them from your list to send it from another country.
