@@ -10,9 +10,12 @@ EDGE="${2:-tunnel}"
 ssh "$HOST" "EDGE=$EDGE bash -s" <<'REMOTE'
 set -euo pipefail
 cd /opt/medicart/infra/deployment
-docker image inspect medicart-api:previous >/dev/null || { echo "✗ no previous image to roll back to"; exit 1; }
-docker tag medicart-api:previous medicart-api:local
-docker compose -f docker-compose.prod.yml --env-file ../../.env --profile "$EDGE" up -d --no-build api
+env_of() { sed -n "s/^$1=//p" /opt/medicart/.env | tail -1 | tr -d "\"'"; }
+STACK="$(env_of STACK_NAME)"; STACK="${STACK:-medicart}"
+IMAGE="$(env_of API_IMAGE)"; IMAGE="${IMAGE:-medicart-api:local}"
+docker image inspect "${IMAGE%:*}:previous" >/dev/null || { echo "✗ no previous image to roll back to"; exit 1; }
+docker tag "${IMAGE%:*}:previous" "$IMAGE"
+docker compose -p "$STACK" -f docker-compose.prod.yml --env-file ../../.env --profile "$EDGE" up -d --no-deps --no-build api </dev/null
 echo "rollback $(date -u +%FT%TZ)" >> /opt/medicart/deployments.log
-echo "✓ rolled back; check: docker compose -f docker-compose.prod.yml ps"
+echo "✓ rolled back; check: docker ps --filter name=$STACK-api"
 REMOTE

@@ -92,10 +92,13 @@ cat > dist/_headers <<EOF
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com$GA_SCRIPT; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN https://cloudflareinsights.com$GA_CONNECT; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com$GA_SCRIPT; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: $API_ORIGIN; connect-src 'self' $API_ORIGIN https://cloudflareinsights.com$GA_CONNECT; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 $ROBOTS_LINE
 
 /assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
 /img/*
@@ -123,6 +126,7 @@ npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main >/
 LAST="$HOME/.cache/onetruedose/last-dist"
 if [ -f "$LAST/index.html" ]; then
   mkdir -p "$LAST/$ASSETS_DIR"; cp -a "dist/$ASSETS_DIR/." "$LAST/$ASSETS_DIR/"
+  mkdir -p "$LAST/fonts"; cp -a dist/fonts/. "$LAST/fonts/"
   npx --yes wrangler@4 pages deploy "$LAST" --project-name "$PROJECT" --branch main --commit-hash "$REV-files" --commit-dirty=true
   sleep 60
 else
