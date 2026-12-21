@@ -88,7 +88,7 @@ The category page on phones scores worse although its text appears sooner (first
 ## Remaining, by owner
 
 1. **Legal review** of the public prescription-medicine pages, which are now open to search engines.
-2. **Pharmacist:** check the 62 strengths below. They are also shown to customers today, so this matters regardless of SEO.
+2. **Pharmacist:** check the 62 strengths below. Since 2026-12-22 these products are hidden from customers (`is_active = FALSE`; SKUs in `docs/hidden-strength-skus.txt`) and their old addresses redirect to `/products` (`apps/web/scripts/withdrawn-products.txt`). After confirmation: correct name and strength, set the product active, remove its line from the redirect list, and redeploy the site.
 3. **Pharmacist:** decide how the 53 veterinary products should be labelled.
 4. **Catalogue:** confirm manufacturers, categories and photos; unify composition spellings.
 5. **Engineering, optional:** self-hosted fonts, composition pages, a scheduled rebuild after catalogue changes. In ordering mode the page shows USD while structured data says INR; fix before ordering is switched on.

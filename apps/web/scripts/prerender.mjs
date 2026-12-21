@@ -177,8 +177,12 @@ async function main() {
     await writeFile(join(DIST, name), xml);
   }
 
-  const MAX_RENAMES = 1900; // Cloudflare Pages allows 2,000 static rules
+  const MAX_RENAMES = 1800; // Cloudflare Pages allows 2,000 static rules
   if (urls.redirects.length > MAX_RENAMES) console.warn(`! only the first ${MAX_RENAMES} of ${urls.redirects.length} renamed products get a 301`);
+  // Cloudflare can keep serving a removed page for 7 days; a redirect beats that cache.
+  const live = new Set(urls.products.map((p) => p.slug));
+  const withdrawn = (await readFile(join(WEB, "scripts/withdrawn-products.txt"), "utf8"))
+    .split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !live.has(l));
   const shellRoutes = [
     "/cart", "/checkout", "/track", "/login", "/account", "/wishlist", "/businesses", "/upload-prescription", "/enquiry", "/quote", "/compare", "/privacy",
     "/admin", "/platform", "/affiliate", "/admin/*", "/platform/*", "/affiliate/*", "/orders/*", "/pay/*", "/help/*",
@@ -187,6 +191,7 @@ async function main() {
     join(DIST, "_redirects"),
     [
       ...urls.redirects.slice(0, MAX_RENAMES).map((r) => `/products/${r.from} /products/${r.to} 301`),
+      ...withdrawn.map((slug) => `/products/${slug} /products 302`),
       "/category /categories 301",
       "/manufacturer /manufacturers 301",
       "/products/page/1 /products 301",
