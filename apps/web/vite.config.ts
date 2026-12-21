@@ -58,17 +58,29 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
   // Cloudflare turns a plain preload link into an Early Hint, so the browser
   // asks for the stylesheet while the page is still on its way. The preload
   // and the stylesheet must both go without `crossorigin`, or it loads twice.
-  const earlyCss: Plugin = {
-    name: "early-css",
+  // The page is readable before any script runs, so scripts are asked for at
+  // the end of it: in the head they share a slow connection with the
+  // stylesheet and hold back the first paint (0.3 s on slow 4G). Fonts are
+  // not preloaded for the same reason; the fallbacks have the same widths.
+  const paintFirst: Plugin = {
+    name: "paint-first",
     transformIndexHtml: {
       order: "post",
-      handler: (src) =>
-        src.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, '<link rel="preload" as="style" href="$1">\n    <link rel="stylesheet" href="$1">'),
+      handler: (src) => {
+        const scripts: string[] = [];
+        const rest = src.replace(/[ \t]*<(?:script type="module"[^>]*><\/script>|link rel="modulepreload"[^>]*>)\n?/g, (tag) => {
+          scripts.push(tag.trim());
+          return "";
+        });
+        return rest
+          .replace("</body>", () => `  ${scripts.join("\n    ")}\n  </body>`)
+          .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, '<link rel="preload" as="style" href="$1">\n    <link rel="stylesheet" href="$1">');
+      },
     },
   };
 
   return {
-    plugins: [react(), html, earlyCss],
+    plugins: [react(), html, ...(command === "build" ? [paintFirst] : [])],
     build: {
       target: "es2020",
       // Read (and removed) by scripts/prerender.mjs.
@@ -82,12 +94,11 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         ? {}
         : {
             output: {
-              // Fold single-icon files into their users: a request each would
-              // cost more than the few bytes shared.
-              experimentalMinChunkSize: 10_000,
               manualChunks: {
                 react: ["react", "react-dom", "react-router-dom"],
                 query: ["@tanstack/react-query"],
+                // One file instead of a request per icon.
+                icons: ["lucide-react"],
               },
             },
           },

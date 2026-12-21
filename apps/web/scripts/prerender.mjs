@@ -63,7 +63,7 @@ function chunksOf(manifest, template, path) {
 function page(template, { html, head, state }, chunks) {
   const preload = chunks.map((f) => `<link rel="modulepreload" crossorigin href="/${f}">\n  `).join("  ");
   const out = template
-    .replace("</head>", () => `  ${preload}</head>`)
+    .replace("</body>", () => `  ${preload}</body>`)
     .replace(/<title>.*?<\/title>\s*<meta name="description"[^>]*>/s, () => head)
     .replace('<div id="root"></div>', () => `<div id="root">${html}</div>\n    <script type="application/json" id="page-data">${state}</script>`);
   if (!out.includes('id="page-data"') || !out.includes('rel="canonical"')) throw new Error("dist/index.html no longer has the expected shape");
