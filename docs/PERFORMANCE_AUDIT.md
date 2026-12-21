@@ -21,11 +21,11 @@ Some of these runs overlapped with other work on the laptop, so treat them as ap
 
 | Found | Change |
 |---|---|
-| The Google Fonts stylesheet blocked the first paint; fonts came from two extra domains | Two trimmed font files (56 KB) served from `/fonts/`, preloaded |
+| The Google Fonts stylesheet blocked the first paint; fonts came from two extra domains | Two trimmed font files (56 KB) served from `/fonts/`, loaded after the first paint; the fallback fonts have the same widths |
 | The home page asked for the same data again right after loading, including 14 single-product requests | Prerendered data counts as fresh while the page loads and is refreshed once the browser is idle; `GET /products?slugs=` fetches a list in one request |
 | Every visit asked "who is logged in" and got a 401, though this mode has no customer accounts | Not asked in catalogue-only mode |
 | Phones could be told to fetch the 1200 px photo for a small card | Accurate `sizes` per use; only the first photos get high priority |
-| All browse pages were in one script | One chunk per page, preloaded by the page that needs it; the others are fetched when idle |
+| All browse pages were in one script | One chunk per page, asked for at the end of the HTML; the others are fetched when idle |
 | Typing in search left old requests running | They are cancelled |
 | Listing query read every wide row, then counted again | One pass: pick the page's rows with the total, then read only those |
 | Search could not use its indexes because of `coalesce()` in the condition | Condition rewritten; the existing trigram and full-text indexes are used |
@@ -54,7 +54,27 @@ Local copy of the catalogue, database limited to 2 CPUs:
 
 ## 4. Pages, before and after
 
-<!-- RESULTS -->
+Live site, mobile Lighthouse, median of 3 (before: 3–4 runs):
+
+| Page | Score | FCP | LCP | TBT |
+|---|---|---|---|---|
+| Home | 89 → 96 | 2.8 → 2.1 s | 2.8 → 2.1 s | 125 → 72 ms |
+| Products | 80 → 98 | 2.4 → 1.8 s | 4.6 → 2.2 s | 63 → 28 ms |
+| Category | 84 → 90 | 3.4 → 2.9 s | 3.4 → **2.9 s** | 62 → 20 ms |
+| Product | 83 → 89 | 2.5 → 2.0 s | 3.6 → **3.7 s** | 32 → 22 ms |
+
+Accessibility, best practices and SEO are 100 on all four. CLS is at most 0.002. Bold: still over the 2.5 s target.
+
+Live site, Chrome with a slow phone's network and processor (150 ms, 1.6 Mbit/s, 4x slower CPU), median of 5, minutes before and after the release:
+
+| Page | FCP | LCP | Interactive |
+|---|---|---|---|
+| Home | 1.15 → 0.81 s | 1.15 → 0.81 s | 3.88 → 3.95 s |
+| Products | 0.97 → 0.65 s | 1.13 → 1.23 s | 2.95 → 2.86 s |
+| Category | 0.98 → 0.69 s | 0.98 → 0.69 s | 2.89 → 2.88 s |
+| Product | 1.01 → 0.59 s | 1.03 → 0.91 s | 2.30 → 2.34 s |
+
+A first version preloaded the fonts and page scripts. That delayed the first paint by 0.3 s on a slow connection, so it was changed before release. Do not add those preloads back without measuring with real throttling: Lighthouse's simulation did not show it.
 
 INP needs real visitors and cannot be measured in a lab. TBT is the lab stand-in.
 
@@ -69,7 +89,7 @@ INP needs real visitors and cannot be measured in a lab. TBT is the lab stand-in
 
 - **Redis:** one API process on one server. The in-memory cache does the job without another service to run.
 - **New indexes:** the existing ones were enough once the queries could use them.
-- **800 px photos:** a 3x phone takes the 1200 px original for the main product photo, which keeps packs readable. A middle size would save data but means processing every photo again.
+- **800 px photos (the next step worth taking):** phones take the 1200 px original for the main product photo, and that is why the product page misses the LCP target. A middle size means processing every photo again, on the live server.
 - **AVIF, paid Cloudflare features:** no measured need.
 
 ## 7. Deploying
@@ -78,4 +98,4 @@ INP needs real visitors and cannot be measured in a lab. TBT is the lab stand-in
 2. Then the site: `SITE_INDEXING=index infra/scripts/deploy-frontend.sh`. The new pages use `?slugs=`, so the order matters.
 3. Undo: `infra/scripts/rollback-api.sh` for the API; Cloudflare Pages → Deployments → Rollback for the site. Roll the site back first.
 
-`npm run seo:check` and `npx playwright test performance enquiry seo` cover the behaviour above.
+`npm run seo:check` and `npx playwright test performance enquiry seo` cover the behaviour above. Released on 22 December 2026 as `bbe904c`.
