@@ -66,6 +66,10 @@ Live site, mobile Lighthouse, median of 3 (before: 3–4 runs):
 
 After the 800 px photos (1c20228), median of 3: Category 99, LCP **1.7 s**; Product 90, LCP **3.4 s** (photo 34 KB instead of 63 KB). Lighthouse shows the product photo starting 1.4–1.7 s into the load: it waits for the page and then for a connection to api.onetruedose.com, a separate address. Chrome with real throttling shows the same page's main photo at 0.9 s, so the simulation is pessimistic here, but serving photos from the site's own address would remove that wait.
 
+Main photo from onetruedose.com (764863e; `apps/web/functions/files/products`, one or two requests per page view, falls back to the API): with real throttling the photo shows at 1.49 s instead of 1.64 s on a product page and 0.74 s instead of 1.27 s on a listing. Lighthouse's simulation scores it worse (product LCP 4.1 s, listing 3.3 s), because it gives the photo's old separate connection its own bandwidth while real phones share one; the observed LCP in those same runs was 0.7–0.9 s. Kept, because Google ranks on real visitors. To undo: remove the function and set VITE_PHOTO_PROXY=false.
+
+Builds: the prerender uses 12 workers (it mostly waits for the API), 4 min 10 s instead of 12 min 40 s.
+
 Accessibility, best practices and SEO are 100 on all four. CLS is at most 0.002. Bold: still over the 2.5 s target.
 
 Live site, Chrome with a slow phone's network and processor (150 ms, 1.6 Mbit/s, 4x slower CPU), median of 5, minutes before and after the release:
