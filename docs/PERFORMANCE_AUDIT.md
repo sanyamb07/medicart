@@ -27,6 +27,7 @@ Some of these runs overlapped with other work on the laptop, so treat them as ap
 | Phones could be told to fetch the 1200 px photo for a small card | Accurate `sizes` per use; only the first photos get high priority |
 | All browse pages were in one script | One chunk per page, asked for at the end of the HTML; the others are fetched when idle |
 | Typing in search left old requests running | They are cancelled |
+| Phones took the 1200 px file for the main product photo (63 KB for a typical pack) | An 800 px copy (33 KB) that the API makes from the display photo on first request and keeps next to it; the display photo is served if that fails. All 1,066 existing photos have one. No database change |
 | Listing query read every wide row, then counted again | One pass: pick the page's rows with the total, then read only those |
 | Search could not use its indexes because of `coalesce()` in the condition | Condition rewritten; the existing trigram and full-text indexes are used |
 | The same public answers were computed for every request | 30-second in-memory cache (32 MB limit), one computation at a time, ETag and 304 |
@@ -89,7 +90,6 @@ INP needs real visitors and cannot be measured in a lab. TBT is the lab stand-in
 
 - **Redis:** one API process on one server. The in-memory cache does the job without another service to run.
 - **New indexes:** the existing ones were enough once the queries could use them.
-- **800 px photos (the next step worth taking):** phones take the 1200 px original for the main product photo, and that is why the product page misses the LCP target. A middle size means processing every photo again, on the live server.
 - **AVIF, paid Cloudflare features:** no measured need.
 
 ## 7. Deploying

@@ -12,7 +12,7 @@ C="docker compose -f docker-compose.prod.yml --env-file ../../.env --profile $ED
 | What changed | Command (from your machine) |
 |---|---|
 | API / database migrations | `infra/scripts/deploy-api.sh ubuntu@<host> $EDGE`: syncs code, builds on the host, restarts, waits until healthy, and logs the revision to `/opt/medicart/deployments.log` |
-| Frontend | `infra/scripts/deploy-frontend.sh` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Deploy the API first; repeat after catalogue changes, because it builds the product pages |
+| Frontend | `infra/scripts/deploy-frontend.sh` with `SITE_INDEXING=index` (publishes with your Cloudflare sign-in, `npx wrangler@4 login`; a `CLOUDFLARE_API_TOKEN` is used instead when set). Deploy the API first; repeat after catalogue changes, because it builds the product pages |
 
 Migrations run automatically when the API starts. Take a backup first (`sudo systemctl start medicart-backup.service`) before any deploy that adds a migration.
 

@@ -184,8 +184,8 @@ When you sign in at `https://onetruedose.com/admin`, you'll be asked to enrol an
 ### Step 7: Frontend on Cloudflare Pages
 
 ```bash
-export CLOUDFLARE_API_TOKEN=...  CLOUDFLARE_ACCOUNT_ID=...
-infra/scripts/deploy-frontend.sh
+npx wrangler@4 login          # once; or export CLOUDFLARE_API_TOKEN for CI
+SITE_INDEXING=index infra/scripts/deploy-frontend.sh
 ```
 
 Then go to **Workers & Pages › onetruedose › Custom domains** and add `onetruedose.com` and `www.onetruedose.com`. Cloudflare creates the DNS records.

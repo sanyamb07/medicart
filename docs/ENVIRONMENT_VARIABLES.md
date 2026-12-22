@@ -55,4 +55,5 @@ The script sets these at build time; Vite inlines them into the bundle.
 | `VITE_GA4_ID` | Optional: GA4 measurement ID (`docs/SEO.md`) |
 | `PRERENDER_API_URL`, `PRERENDER_WORKERS` | Optional: read the catalogue from another address of the same API; number of parallel workers |
 | `SITE_INDEXING` (script) | `noindex` until counsel clears public indexing |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Pages:Edit token, in your shell only |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account for Pages (deploy.env) |
+| `CLOUDFLARE_API_TOKEN` | Optional Pages:Edit token, e.g. for CI; without it the deploy uses your `wrangler login` sign-in |

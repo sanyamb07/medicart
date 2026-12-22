@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Builds the storefront for onetruedose.com and deploys it to Cloudflare Pages.
 #
-#   CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... infra/scripts/deploy-frontend.sh [--build-only]
+#   infra/scripts/deploy-frontend.sh [--build-only]
 #
-# Token permissions needed: Account › Cloudflare Pages › Edit.
+# Publishes with your Cloudflare sign-in (once: npx wrangler@4 login). Set
+# CLOUDFLARE_API_TOKEN (Account › Cloudflare Pages › Edit) to publish with a
+# token instead, e.g. from CI. CLOUDFLARE_ACCOUNT_ID comes from the
+# environment or ~/.config/onetruedose/deploy.env.
 # Pages project: "onetruedose" (created on first deploy), custom domains
 # onetruedose.com + www.onetruedose.com attached in the dashboard.
 #
@@ -113,10 +116,12 @@ fi
 . "$ROOT/infra/scripts/lib/env-file.sh"
 load_env_file "$HOME/.config/onetruedose/deploy.env" --strict
 export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-# USE_WRANGLER_LOGIN=1 publishes with the browser sign-in instead of the token:
-#   npx wrangler@4 login --scopes account:read user:read pages:write
-if [ "${USE_WRANGLER_LOGIN:-0}" = 1 ]; then unset CLOUDFLARE_API_TOKEN
-else : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN (Pages:Edit)}"; fi
+# No token: publish with the browser sign-in (npx wrangler@4 login). A token
+# that is set is used, unless USE_WRANGLER_LOGIN=1.
+if [ "${USE_WRANGLER_LOGIN:-0}" = 1 ] || [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  unset CLOUDFLARE_API_TOKEN
+  npx --yes wrangler@4 whoami 2>/dev/null | grep -q "associated with" || { echo "✗ not signed in to Cloudflare: run npx wrangler@4 login, or set CLOUDFLARE_API_TOKEN"; exit 1; }
+fi
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
 npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main >/dev/null 2>&1 || true
 # Two steps. While a release rolls out, a visitor can get a new page and ask
