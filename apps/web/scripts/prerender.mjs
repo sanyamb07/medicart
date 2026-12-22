@@ -135,6 +135,7 @@ async function main() {
   const paths = [
     "/",
     "/categories",
+    "/about",
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),

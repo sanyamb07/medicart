@@ -81,6 +81,7 @@ export default function Footer() {
               <FooterLink to="/help/generics">Health guides</FooterLink>
             </>
           )}
+          <FooterLink to="/about">About {BRAND_NAME}</FooterLink>
           <FooterLink to="/privacy">{t("footer.privacy")}</FooterLink>
           {!CATALOGUE_ONLY && <FooterLink to="/businesses">{t("footer.storefronts")}</FooterLink>}
           <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>
