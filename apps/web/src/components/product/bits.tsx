@@ -171,7 +171,7 @@ export function ProductImage({
       )}
       <img
         src={src}
-        srcSet={small ? `${small} 400w, ${src} 1200w` : undefined}
+        srcSet={small ? `${small} 400w, ${src.replace(/\.webp$/, "-800.webp")} 800w, ${src} 1200w` : undefined}
         sizes={small ? sizes : undefined}
         alt={alt}
         width={240}
@@ -195,7 +195,8 @@ export function ProductImage({
 }
 
 // Product photos stored by the catalogue pipeline have a 400 px card-size
-// variant next to them ("<name>.webp" + "<name>-400.webp").
+// copy next to them ("<name>.webp" + "<name>-400.webp"); the API makes the
+// 800 px one ("<name>-800.webp") when it is first asked for.
 function smallVariant(src: string): string | null {
   return /\/products\/IMP-\d{4}\/[a-z0-9-]+\.webp$/.test(src) ? src.replace(/\.webp$/, "-400.webp") : null;
 }

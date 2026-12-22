@@ -36,6 +36,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/orders"
 	"github.com/sanyam/medicart/services/api/internal/payments"
+	"github.com/sanyam/medicart/services/api/internal/photo"
 	"github.com/sanyam/medicart/services/api/internal/platform/logger"
 	"github.com/sanyam/medicart/services/api/internal/prescriptions"
 	"github.com/sanyam/medicart/services/api/internal/privacy"
@@ -409,6 +410,7 @@ func registerFileServing(router *gin.Engine, store storage.Store) {
 	if !ok {
 		return
 	}
+	mid := photo.NewMidVariants(local)
 	serve := func(c *gin.Context) {
 		key := strings.TrimPrefix(c.Param("filepath"), "/")
 		if storage.IsPrivateKey(key) {
@@ -418,6 +420,16 @@ func registerFileServing(router *gin.Engine, store storage.Store) {
 			}
 		}
 		rc, obj, err := local.Get(c.Request.Context(), key)
+		if errors.Is(err, storage.ErrNotFound) && photo.Source(key) != "" {
+			// The 800 px copy of a product photo is made on first request. If
+			// that fails, the full photo is served: larger, never less sharp.
+			if mid.Ensure(c.Request.Context(), key) == nil {
+				rc, obj, err = local.Get(c.Request.Context(), key)
+			}
+			if err != nil {
+				rc, obj, err = local.Get(c.Request.Context(), photo.Source(key))
+			}
+		}
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
