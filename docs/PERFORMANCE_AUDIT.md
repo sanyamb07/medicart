@@ -64,6 +64,8 @@ Live site, mobile Lighthouse, median of 3 (before: 3–4 runs):
 | Category | 84 → 90 | 3.4 → 2.9 s | 3.4 → **2.9 s** | 62 → 20 ms |
 | Product | 83 → 89 | 2.5 → 2.0 s | 3.6 → **3.7 s** | 32 → 22 ms |
 
+After the 800 px photos (1c20228), median of 3: Category 99, LCP **1.7 s**; Product 90, LCP **3.4 s** (photo 34 KB instead of 63 KB). Lighthouse shows the product photo starting 1.4–1.7 s into the load: it waits for the page and then for a connection to api.onetruedose.com, a separate address. Chrome with real throttling shows the same page's main photo at 0.9 s, so the simulation is pessimistic here, but serving photos from the site's own address would remove that wait.
+
 Accessibility, best practices and SEO are 100 on all four. CLS is at most 0.002. Bold: still over the 2.5 s target.
 
 Live site, Chrome with a slow phone's network and processor (150 ms, 1.6 Mbit/s, 4x slower CPU), median of 5, minutes before and after the release:
