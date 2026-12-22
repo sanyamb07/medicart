@@ -27,6 +27,7 @@ const ProductListing = page(() => import("./pages/ProductListing"));
 const ProductDetail = page(() => import("./pages/ProductDetail"));
 const Compare = page(() => import("./pages/Compare"));
 const Privacy = page(() => import("./pages/Privacy"));
+const About = page(() => import("./pages/About"));
 const Cart = page(() => import("./pages/Cart"));
 const Quote = page(() => import("./pages/Quote"));
 const Enquiry = page(() => import("./pages/Enquiry"));
@@ -150,6 +151,7 @@ export default function App() {
             (path) => <Route key={path} path={path} element={<ProductListing />} />,
           )}
           <Route path="/manufacturers" element={<Manufacturers />} />
+          <Route path="/about" element={<About />} />
           <Route path="/enquiry" element={<Enquiry />} />
           <Route path="/quote" element={<Quote />} />
           {CATALOGUE_ONLY ? (

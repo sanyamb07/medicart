@@ -62,7 +62,16 @@ export default function Home() {
       : "Search medicines by brand or salt, compare brands with the same composition, and see prices against MRP. Prescriptions are checked by a pharmacist.",
     path: "/",
     jsonLd: [
-      { "@context": "https://schema.org", "@type": "Organization", name: BRAND_NAME, url: absoluteUrl("/") },
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": absoluteUrl("/#organization"),
+        name: BRAND_NAME,
+        // Spellings people search for; only names this site actually goes by.
+        alternateName: BRAND_NAME === "OneTrueDose" ? ["One True Dose", "OneTrueDose.com"] : undefined,
+        url: absoluteUrl("/"),
+        logo: absoluteUrl("/favicon.svg"),
+      },
       {
         "@context": "https://schema.org",
         "@type": "WebSite",

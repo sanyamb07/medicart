@@ -214,7 +214,7 @@ func (u *URLs) Sitemap(name string) ([]byte, error) {
 	switch {
 	case name == "pages.xml":
 		// No lastmod: nothing records when these pages last changed.
-		pages := []string{"/", "/products", "/categories"}
+		pages := []string{"/", "/products", "/categories", "/about"}
 		if len(u.Manufacturers) > 0 {
 			pages = append(pages, "/manufacturers")
 		}
