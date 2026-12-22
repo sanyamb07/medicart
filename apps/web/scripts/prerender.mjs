@@ -136,6 +136,7 @@ async function main() {
     "/",
     "/categories",
     "/about",
+    "/enquiry", // the contact page
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),
@@ -212,7 +213,7 @@ async function main() {
   const withdrawn = (await readFile(join(WEB, "scripts/withdrawn-products.txt"), "utf8"))
     .split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !live.has(l));
   const shellRoutes = [
-    "/cart", "/checkout", "/track", "/login", "/account", "/wishlist", "/businesses", "/upload-prescription", "/enquiry", "/quote", "/compare", "/privacy",
+    "/cart", "/checkout", "/track", "/login", "/account", "/wishlist", "/businesses", "/upload-prescription", "/quote", "/compare", "/privacy",
     "/admin", "/platform", "/affiliate", "/admin/*", "/platform/*", "/affiliate/*", "/orders/*", "/pay/*", "/help/*",
   ];
   await writeFile(

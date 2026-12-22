@@ -49,6 +49,22 @@ export function productAlt(p: Product): string {
   return `${name}${generic} pack`;
 }
 
+/** schema.org DrugStrength from a single catalogue strength such as
+ *  "500mg", "10000IU" or "0.1%"; combinations and ranges are left out. */
+function drugStrength(strength: string | null | undefined, ingredient: string | null) {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|gm|ml|iu|%|mg\/ml|mg\/5ml|w\/w|w\/v)\s*$/i.exec(strength ?? "");
+  if (!m) return null;
+  const unit = m[2].toLowerCase() === "iu" ? "IU" : m[2].toLowerCase();
+  return {
+    availableStrength: {
+      "@type": "DrugStrength",
+      strengthValue: Number(m[1]),
+      strengthUnit: unit,
+      ...(ingredient ? { activeIngredient: ingredient } : {}),
+    },
+  };
+}
+
 /** Selling details may be stated only for products sold here without a prescription. */
 const mayOffer = (p: Product) => canOrder(p) && !p.requiresPrescription && p.pricePaise > 0;
 
@@ -102,6 +118,7 @@ export function productSeo(p: Product, info: MedicineInfo | undefined, currency:
           nonProprietaryName: generic,
           activeIngredient: p.ingredients?.length ? p.ingredients.map((i) => tidy(i.name)).join(", ") : generic,
           ...(form ? { dosageForm: form } : {}),
+          ...(drugStrength(p.strength, generic) ?? {}),
           ...(p.requiresPrescription ? { prescriptionStatus: "https://schema.org/PrescriptionOnly" } : {}),
         }
       : {}),
@@ -146,6 +163,17 @@ export function breadcrumbs(trail: { name: string; path?: string }[]) {
   };
 }
 
+/** A listing page: a collection of products on this site. */
+export function collectionPage(name: string, path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name,
+    url: absoluteUrl(path),
+    isPartOf: { "@type": "WebSite", name: BRAND_NAME, url: absoluteUrl("/") },
+  };
+}
+
 // ---------------------------------------------------------------- category and manufacturer pages
 
 export type GroupKind = "category" | "maker";
@@ -169,10 +197,13 @@ export function groupSeo(kind: GroupKind, g: GroupSummary, page: number) {
       top.length > 0 && `Includes ${listOf(top)}.`,
     ]),
     path: page > 1 ? `${base}/page/${page}` : base,
-    jsonLd: breadcrumbs([
-      kind === "category" ? { name: "Categories", path: "/categories" } : { name: "Manufacturers", path: "/manufacturers" },
-      { name: g.name },
-    ]),
+    jsonLd: [
+      collectionPage(kind === "category" ? `${g.name} – ${count}` : `${g.name} medicines – ${count}`, page > 1 ? `${base}/page/${page}` : base),
+      breadcrumbs([
+        kind === "category" ? { name: "Categories", path: "/categories" } : { name: "Manufacturers", path: "/manufacturers" },
+        { name: g.name },
+      ]),
+    ],
   };
 }
 

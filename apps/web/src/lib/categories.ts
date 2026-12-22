@@ -63,8 +63,10 @@ export function titleCase(s: string) {
     .toLowerCase()
     .replace(/\b([a-z])/g, (m) => m.toUpperCase())
     .replace(/(\d)(Mg|Ml|Gm|Mcg|Iu|Kg)\b/g, (_, d, u) => d + u.toLowerCase())
+    // International units are written in capitals: "5000IU", not "5000iu".
+    .replace(/(\d)( ?)iu\b/gi, "$1$2IU")
     // Pharmacy abbreviations stay in capitals ("ORS", "Paracip SR", "Dolo DT").
     .replace(ACRONYM_RE, (m) => m.toUpperCase());
 }
 
-const ACRONYM_RE = /\b(?:Ors|Sr|Er|Xr|Cr|Mr|Dt|Od|Ds|Hcl|Iv|Spf|Ez|Ct|Am|Lc|Xl|Pr)\b/g;
+const ACRONYM_RE = /\b(?:Ors|Sr|Er|Xr|Cr|Mr|Dt|Od|Ds|Hcl|Iv|Spf|Ez|Ct|Am|Lc|Xl|Pr|Hp)\b/g;

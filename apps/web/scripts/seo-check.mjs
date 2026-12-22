@@ -134,7 +134,7 @@ check("Pages state the catalogue's facts", () => {
     const d = drugOf(p);
     // The visible label may be hidden (SHOW_RX_LABEL off on the quotes-only
     // site); the structured data must still say prescription-only.
-    if (p.rx && !/prescription-only/i.test(pg.text) && d?.prescriptionStatus !== "https://schema.org/PrescriptionOnly")
+    if (p.rx && !/prescription-only|Rx required/i.test(pg.text) && d?.prescriptionStatus !== "https://schema.org/PrescriptionOnly")
       fail(N, `${p.slug}: does not say prescription-only`);
     if (!d || squash(d.name) !== squash(p.name) || d.sku !== p.sku) fail(N, `${p.slug}: structured data name or SKU`);
     else {

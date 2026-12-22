@@ -74,6 +74,14 @@ export default function Home() {
       },
       {
         "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: `${BRAND_NAME} home`,
+        url: absoluteUrl("/"),
+        about: { "@id": absoluteUrl("/#organization") },
+        isPartOf: { "@type": "WebSite", name: BRAND_NAME, url: absoluteUrl("/") },
+      },
+      {
+        "@context": "https://schema.org",
         "@type": "WebSite",
         name: BRAND_NAME,
         url: absoluteUrl("/"),

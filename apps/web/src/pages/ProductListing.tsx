@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { listingPath, type ListingState } from "../lib/paths";
-import { groupIntro, groupSeo } from "../lib/seoText";
+import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoText";
 import type { Category, GroupSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
@@ -121,6 +121,10 @@ export default function ProductListing() {
         ? undefined
         : `Browse ${total ? `${total.toLocaleString("en-IN")} ` : ""}medicines and health products by brand, composition, strength and form.${page > 1 ? ` Page ${page}.` : ""}`,
     path: listingPath({ category, maker, page: filtered ? 1 : page }),
+    jsonLd:
+      filtered || group
+        ? undefined
+        : [collectionPage("All products", listingPath({ category, maker, page })), breadcrumbs([{ name: "All products" }])],
   };
   useSeo({
     ...(summary && group && !filtered ? groupSeo(group, summary, page) : plain),
@@ -482,9 +486,12 @@ function Radio({ name, checked, onChange, label }: { name: string; checked: bool
 // Real links, so crawlers can follow them. Long listings also link every
 // 25th page: any page is then a few clicks away instead of a hundred.
 function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: number; hrefFor: (p: number) => string }) {
-  const pages = new Set([1, totalPages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= totalPages));
-  for (let p = 25; p < totalPages; p += 25) pages.add(p);
+  const pages = new Set([1, totalPages, page - 2, page - 1, page, page + 1, page + 2].filter((p) => p >= 1 && p <= totalPages));
   const sorted = [...pages].sort((a, b) => a - b);
+  // Every 5th page, so any page (and the products on it) is a few clicks
+  // from the first one, for people and for search engines.
+  const jumps: number[] = [];
+  if (totalPages > 10) for (let p = 5; p < totalPages; p += 5) if (!pages.has(p)) jumps.push(p);
   // A filtered listing pages by query string, which does not scroll by itself.
   const toTop = () => window.scrollTo({ top: 0 });
   const step = (to: number, label: string, children: React.ReactNode) =>
@@ -515,6 +522,19 @@ function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: n
         </span>
       ))}
       {step(page + 1, "Next page", <><span className="hidden sm:inline">Next</span> <ChevronRight size={16} /></>)}
+      {jumps.length > 0 && (
+        <p className="mt-2 w-full text-center text-xs text-ink-500">
+          Jump to page{" "}
+          {jumps.map((p, i) => (
+            <span key={p}>
+              {i > 0 && " · "}
+              <Link to={hrefFor(p)} onClick={toTop} className="font-medium text-ink-600 underline-offset-2 hover:underline">
+                {p}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
     </nav>
   );
 }

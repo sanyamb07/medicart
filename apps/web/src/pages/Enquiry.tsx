@@ -5,7 +5,9 @@ import { CheckCircle2, MessageSquareText } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import type { Product } from "../types";
 import { titleCase } from "../lib/categories";
-import { useSeo } from "../lib/seo";
+import { absoluteUrl, useSeo } from "../lib/seo";
+import { breadcrumbs } from "../lib/seoText";
+import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { CATALOGUE_NOTICE_LONG } from "../lib/features";
 
 // Public enquiry form. In catalogue-only mode this is the one action a
@@ -22,7 +24,32 @@ const COUNTRIES = [
 export default function Enquiry() {
   const [params] = useSearchParams();
   const productSlug = params.get("product") ?? "";
-  useSeo({ title: "Make an enquiry", description: "Ask us about a product listed in our catalogue.", path: "/enquiry", noindex: true });
+  // The plain page is the site's contact page; a form pre-filled for one
+  // product (?product=…) is the same page for search engines.
+  const description = `Contact ${BRAND_NAME} about a medicine, a quote or this website: send an enquiry${CONTACT_EMAIL ? ` or email ${CONTACT_EMAIL}` : ""}.`;
+  useSeo({
+    title: `Contact ${BRAND_NAME} – Make an enquiry`,
+    description,
+    path: "/enquiry",
+    noindex: !!productSlug,
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "ContactPage",
+        name: `Contact ${BRAND_NAME}`,
+        url: absoluteUrl("/enquiry"),
+        description,
+        about: {
+          "@type": "Organization",
+          "@id": absoluteUrl("/#organization"),
+          name: BRAND_NAME,
+          url: absoluteUrl("/"),
+          ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
+        },
+      },
+      breadcrumbs([{ name: "Contact" }]),
+    ],
+  });
 
   const { data: productRes } = useQuery({
     queryKey: ["product", productSlug],
@@ -57,7 +84,19 @@ export default function Enquiry() {
   return (
     <div className="page max-w-2xl py-10">
       <p className="eyebrow">Contact</p>
-      <h1 className="mt-2 text-3xl font-bold text-ink-900">Make an enquiry</h1>
+      <h1 className="mt-2 text-3xl font-bold text-ink-900">Contact {BRAND_NAME}</h1>
+      <p className="mt-3 text-ink-700">
+        Make an enquiry with the form below
+        {CONTACT_EMAIL && (
+          <>
+            {" "}or email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-700 underline underline-offset-2">
+              {CONTACT_EMAIL}
+            </a>
+          </>
+        )}
+        .
+      </p>
       <p className="mt-3 text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
 
       <form
