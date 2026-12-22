@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CATALOGUE_NOTICE_SHORT, CATALOGUE_ONLY } from "../lib/features";
+import { CATALOGUE_NOTICE_SHORT, CATALOGUE_ONLY, ENQUIRY_PITCH, QUOTES_ONLY } from "../lib/features";
 
 // Persistent, honest reminder that the catalogue is demonstration data and
 // payments/WhatsApp run in sandbox mode — never let a demo look like a real
@@ -15,7 +15,7 @@ export default function DemoBanner() {
           <p>
             <strong className="font-semibold text-white">{CATALOGUE_NOTICE_SHORT}</strong>{" "}
             <Link to="/enquiry" className="underline underline-offset-2 hover:text-white">
-              Questions? Send an enquiry.
+              {QUOTES_ONLY ? ENQUIRY_PITCH : "Questions? Send an enquiry."}
             </Link>
           </p>
         </div>

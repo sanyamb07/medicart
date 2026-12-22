@@ -18,6 +18,9 @@ type Handlers struct {
 	siteURL  string
 	waNumber string
 	brand    string
+	// Other ways to send a quote list (see WithQuoteContacts).
+	quoteEmail string
+	smsNumber  string
 }
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }

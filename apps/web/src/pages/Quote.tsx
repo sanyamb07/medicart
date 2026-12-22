@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, MessageCircle, Trash2 } from "lucide-react";
+import { CheckCircle2, ClipboardList, Mail, MessageCircle, MessageSquareText, Trash2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
@@ -15,6 +15,12 @@ import { internationalNumber, useDetectedCountry } from "../lib/phone";
 // charged here: the supplier replies with price and stock. The form asks only
 // what is needed to reach the buyer; the supplier asks for a prescription or
 // drug licence on WhatsApp where a medicine needs one.
+// Ways to send the list. WhatsApp opens wa.me; email opens the buyer's mail
+// app; "text message" opens Messages (iMessage on an iPhone, SMS elsewhere).
+type Channel = "whatsapp" | "email" | "sms";
+type Links = { reference: string; whatsappLink: string; emailLink?: string; smsLink?: string };
+const linkFor = (d: Links, c: Channel) => (c === "email" ? d.emailLink : c === "sms" ? d.smsLink : d.whatsappLink) || "";
+
 export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
@@ -28,24 +34,27 @@ export default function Quote() {
   const hasControlled = lines.some((l) => l.controlled);
   const blocked = hasControlled && !india;
 
+  const [channel, setChannel] = useState<Channel>("whatsapp");
   const send = useMutation({
-    mutationFn: () =>
-      api.post<Envelope<{ reference: string; whatsappLink: string }>>("/api/v1/enquiries/quote", {
+    mutationFn: (via: Channel) =>
+      api.post<Envelope<Links>>("/api/v1/enquiries/quote", {
         ...form,
+        channel: via,
         countryCode: country,
         mobile: internationalNumber(country, form.mobile),
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
       }),
-    onSuccess: (res) => {
+    onSuccess: (res, via) => {
       quoteList.clear();
       window.scrollTo({ top: 0 });
-      // Straight to WhatsApp; the confirmation below stays as a fallback.
-      if (res.data.whatsappLink) window.location.assign(res.data.whatsappLink);
+      // Straight to the chosen app; the confirmation below stays as a fallback.
+      const link = linkFor(res.data, via);
+      if (link) window.location.assign(link);
     },
   });
   const fieldErr = (k: string) => (send.error instanceof ApiError ? send.error.fields?.[k] : undefined);
 
-  if (send.isSuccess) return <Sent reference={send.data.data.reference} link={send.data.data.whatsappLink} />;
+  if (send.isSuccess) return <Sent data={send.data.data} channel={channel} />;
 
   if (lines.length === 0) {
     return (
@@ -65,15 +74,18 @@ export default function Quote() {
       <h1 className="text-3xl font-bold text-ink-900">Request a quote</h1>
       <p className="mt-2 max-w-2xl text-ink-600">
         {QUOTES_ONLY
-          ? "Set how much you need and tell us who you are. A licensed supplier replies on WhatsApp with price, stock and delivery time. OneTrueDose does not sell or charge anything."
-          : "Set how much you need and tell us who you are. We reply on WhatsApp with price, stock and delivery time. Nothing is charged here."}
+          ? "Set how much you need and tell us who you are. Send it on WhatsApp, by email or by text message, and a licensed supplier replies with price, stock and delivery time. OneTrueDose does not sell or charge anything."
+          : "Set how much you need and tell us who you are. Send it on WhatsApp, by email or by text message, and we reply with price, stock and delivery time. Nothing is charged here."}
       </p>
 
       <form
         className="mt-6 grid gap-6 lg:grid-cols-[1fr_26rem] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!blocked) send.mutate();
+          // The button pressed picks the channel (Enter in a field = WhatsApp).
+          const via = ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") as Channel | null) ?? "whatsapp";
+          setChannel(via);
+          if (!blocked) send.mutate(via);
         }}
       >
         <section className="card p-5 sm:p-6" aria-labelledby="quote-items">
@@ -147,9 +159,19 @@ export default function Quote() {
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
             </p>
           )}
-          <button type="submit" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
-            <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Send on WhatsApp"}
-          </button>
+          <div className="space-y-2">
+            <button type="submit" value="whatsapp" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
+              <MessageCircle size={18} aria-hidden /> {send.isPending && channel === "whatsapp" ? "Opening WhatsApp…" : "Send on WhatsApp"}
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="submit" value="email" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
+                <Mail size={17} aria-hidden /> {send.isPending && channel === "email" ? "Opening…" : "Send by email"}
+              </button>
+              <button type="submit" value="sms" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
+                <MessageSquareText size={17} aria-hidden /> {send.isPending && channel === "sms" ? "Opening…" : "Text / iMessage"}
+              </button>
+            </div>
+          </div>
           <p className="text-xs leading-relaxed text-ink-500">
             We use these details only to answer this request. See our{" "}
             <Link to="/privacy" className="underline underline-offset-2">
@@ -184,26 +206,49 @@ function QtyInput({ value, onChange }: { value: number; onChange: (q: number) =>
   );
 }
 
-function Sent({ reference, link }: { reference: string; link: string }) {
+const CHANNELS: { id: Channel; label: string; Icon: typeof Mail }[] = [
+  { id: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
+  { id: "email", label: "email", Icon: Mail },
+  { id: "sms", label: "text message / iMessage", Icon: MessageSquareText },
+];
+
+function Sent({ data, channel }: { data: Links; channel: Channel }) {
+  const chosen = CHANNELS.find((c) => c.id === channel) ?? CHANNELS[0];
+  const link = linkFor(data, channel);
+  const others = CHANNELS.filter((c) => c.id !== channel && linkFor(data, c.id));
   return (
     <div className="page max-w-xl py-16 text-center">
       <CheckCircle2 size={48} className="mx-auto text-save-600" aria-hidden />
       <h1 className="mt-4 text-3xl font-bold text-ink-900">Quote request received</h1>
       <p className="mt-2 text-ink-600">
-        Reference <span className="font-mono font-semibold text-ink-900">{reference}</span>
+        Reference <span className="font-mono font-semibold text-ink-900">{data.reference}</span>
       </p>
-      {link && (
+      {link ? (
         <>
           <p className="mt-4 text-ink-600" aria-live="polite">
-            Opening WhatsApp with your list. If it did not open, tap the button below.
+            Opening {chosen.label} with your list. If it did not open, tap the button below.
           </p>
           <a href={link} className="btn btn-lg mt-5 bg-[#15803d] text-white hover:bg-[#166534]">
-            <MessageCircle size={19} aria-hidden /> Open WhatsApp
+            <chosen.Icon size={19} aria-hidden /> Open {chosen.label}
           </a>
         </>
+      ) : (
+        <p className="mt-4 text-ink-600" aria-live="polite">
+          Your list is saved. A supplier will reply using the contact details you gave.
+        </p>
+      )}
+      {others.length > 0 && (
+        <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-600">
+          Or send it by
+          {others.map((c) => (
+            <a key={c.id} href={linkFor(data, c.id)} className="btn btn-sm btn-secondary">
+              <c.Icon size={15} aria-hidden /> {c.label}
+            </a>
+          ))}
+        </p>
       )}
       <p className="mt-6">
-        <Link to="/products" className="font-semibold text-brand-700 underline underline-offset-4">
+        <Link to="/products" className="font-semibold text-brand-700 underline underline-offset-2">
           Continue browsing
         </Link>
       </p>

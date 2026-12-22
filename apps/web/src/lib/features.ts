@@ -34,15 +34,17 @@ export const CAN_ORDER = !CATALOGUE_ONLY || LIMITED_ORDERING;
 export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMITED_ORDERING && p.orderable === true);
 
 /** What OneTrueDose deals in (owner's wording, 2026-12-22). Shown in the
- *  site banner, the footer and on every help page of the quotes-only site. */
+ *  site banner, the footer and the enquiry page of the quotes-only site. */
 export const DEALS_STATEMENT = "OneTrueDose deals only in prescription (Rx) medicines. We do not deal in NRx or narcotic products.";
+/** Banner link text on the quotes-only site (owner's wording). */
+export const ENQUIRY_PITCH = "Send an enquiry to the seller 1-on-1 · 100% contact privacy";
 
 // One wording for the catalogue-only notice, used by the site banner, the
 // footer and the enquiry page. Changing it here changes it everywhere.
 export const CATALOGUE_NOTICE_SHORT = RX_ORDERING
   ? "Prescription medicines need a valid prescription, checked by our pharmacist before you pay."
   : QUOTES_ONLY
-  ? DEALS_STATEMENT + " Get quotes from licensed suppliers on WhatsApp; the supplier may ask for a prescription or drug licence."
+  ? DEALS_STATEMENT
   : MARKETPLACE
   ? "Build a list and get quotes from licensed suppliers on WhatsApp. Prescription medicines are quoted to licensed businesses only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";

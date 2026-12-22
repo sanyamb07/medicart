@@ -20,7 +20,7 @@ import (
 func TestDirectWhatsAppEnquiry(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	h := enquiries.NewHandlers(enquiryRepo).WithWhatsApp("919800000001", "OneTrueDose")
+	h := enquiries.NewHandlers(enquiryRepo).WithWhatsApp("919800000001", "OneTrueDose").WithQuoteContacts("quotes@example.com", "")
 	h.RegisterPublic(r.Group("/api/v1", tenancy.ResolveStorefrontBusiness(bizRepo)))
 
 	sfx := randomSuffix()
@@ -120,6 +120,28 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	cu, _ := url.Parse(body["data"].(map[string]any)["whatsappLink"].(string))
 	if ct := cu.Query().Get("text"); !strings.Contains(ct, "WA Ctrl "+sfx) {
 		t.Errorf("controlled quote message: %q", ct)
+	}
+	// The same list can go by email or text message (iMessage); the text
+	// number falls back to the WhatsApp number.
+	links := body["data"].(map[string]any)
+	if em, _ := links["emailLink"].(string); !strings.HasPrefix(em, "mailto:quotes@example.com?subject=Quote%20request%20") ||
+		!strings.Contains(em, "WA%20Ctrl%20") {
+		t.Errorf("email link: %q", em)
+	}
+	if sm, _ := links["smsLink"].(string); !strings.HasPrefix(sm, "sms:+919800000001?&body=") || !strings.Contains(sm, "WA%20Ctrl%20") {
+		t.Errorf("text message link: %q", sm)
+	}
+	code, body = call(t, r, http.MethodPost, "/api/v1/enquiries/quote", map[string]any{
+		"name": "Ctrl Test " + sfx, "email": "ctrl@example.com", "mobile": "9876543210", "countryCode": "IN", "channel": "fax",
+		"items": []map[string]any{{"slug": "wa-ctrl-" + sfx, "qty": 1}}})
+	if code != http.StatusUnprocessableEntity && code != http.StatusBadRequest {
+		t.Errorf("unknown channel: %d %v, want 4xx", code, body)
+	}
+	var viaWA int
+	_ = pool.QueryRow(context.Background(), `SELECT count(*) FROM enquiries WHERE contact_name = $1 AND message LIKE '%Sent by: WhatsApp%'`,
+		"Ctrl Test "+sfx).Scan(&viaWA)
+	if viaWA != 1 {
+		t.Errorf("channel not recorded on the request: %d", viaWA)
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM enquiries WHERE contact_name = $1`, "Ctrl Test "+sfx)

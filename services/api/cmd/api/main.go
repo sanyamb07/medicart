@@ -138,7 +138,8 @@ func run() error {
 		Password: cfg.Email.SMTPPassword, From: cfg.Email.From, TLS: cfg.Email.SMTPTLS,
 	}, log)
 	enquiryHandlers := enquiries.NewHandlers(enquiryRepo).WithEmailAlerts(mailer, cfg.Email.EnquiryTo, cfg.PublicSiteURL).
-		WithWhatsApp(cfg.WhatsApp.BusinessNumber, cfg.BrandName)
+		WithWhatsApp(cfg.WhatsApp.BusinessNumber, cfg.BrandName).
+		WithQuoteContacts(cfg.WhatsApp.QuoteEmail, cfg.WhatsApp.QuoteSMSNumber)
 
 	cartSvc := cart.NewService(pool)
 	cartSvc.SetOrderPolicy(orderPolicy)

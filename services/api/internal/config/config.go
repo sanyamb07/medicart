@@ -96,6 +96,9 @@ type WhatsAppConfig struct {
 	AccessToken        string
 	WebhookVerifyToken string
 	AppSecret          string
+	// Quote lists can also go by email or text message (iMessage on iPhone).
+	QuoteEmail     string // public address for mailto links; empty = no email link
+	QuoteSMSNumber string // digits with country code; empty = BusinessNumber
 }
 
 type PaymentsConfig struct {
@@ -182,6 +185,8 @@ func Load() (*Config, error) {
 			AccessToken:        str("WHATSAPP_ACCESS_TOKEN", ""),
 			WebhookVerifyToken: str("WHATSAPP_WEBHOOK_VERIFY_TOKEN", ""),
 			AppSecret:          str("WHATSAPP_APP_SECRET", ""),
+			QuoteEmail:         str("QUOTE_EMAIL", ""),
+			QuoteSMSNumber:     digitsOnly(str("QUOTE_SMS_NUMBER", "")),
 		},
 		Payments: PaymentsConfig{
 			Driver:            str("PAYMENT_DRIVER", "mock"),

@@ -1,6 +1,9 @@
 package enquiries
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCheckQuote(t *testing.T) {
 	otc, rx, ctl := quoteLine{Name: "A"}, quoteLine{Name: "B", Rx: true}, quoteLine{Name: "C", Rx: true, Controlled: true}
@@ -36,5 +39,21 @@ func TestQuotePhone(t *testing.T) {
 		if ok != c.ok || (ok && (store != c.store || show != c.show)) {
 			t.Errorf("%s %q: got %q %q %v", c.country, c.raw, store, show, ok)
 		}
+	}
+}
+
+func TestQuoteContactLinks(t *testing.T) {
+	body := "Hi, quote Q-1:\n- Paracetamol 500 mg x 2 & more"
+	m := mailtoLink("quotes@example.com", "Quote request Q-1", body)
+	if !strings.HasPrefix(m, "mailto:quotes@example.com?subject=Quote%20request%20Q-1&body=") || strings.Contains(m, "+") ||
+		!strings.Contains(m, "%0A") || !strings.Contains(m, "%26") {
+		t.Fatalf("mailto: %s", m)
+	}
+	s := smsLink("919800000001", body)
+	if !strings.HasPrefix(s, "sms:+919800000001?&body=Hi%2C%20quote") || strings.Contains(strings.TrimPrefix(s, "sms:+"), "+") {
+		t.Fatalf("sms: %s", s)
+	}
+	if mailtoLink("", "a", "b") != "" || smsLink("", "b") != "" {
+		t.Fatal("empty contact must give no link")
 	}
 }

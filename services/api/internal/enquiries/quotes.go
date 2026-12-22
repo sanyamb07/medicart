@@ -3,6 +3,7 @@ package enquiries
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -37,6 +38,9 @@ type quoteReq struct {
 	Address     string      `json:"address" binding:"max=300"`
 	Items       []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
 	Website     string      `json:"website"` // honeypot, as in publicReq
+	// How the buyer chose to send the list: whatsapp (default), email or sms
+	// (iMessage on an iPhone). Recorded with the request.
+	Channel string `json:"channel" binding:"omitempty,oneof=whatsapp email sms"`
 }
 
 // quotePhone returns the number to store (digits) and to show (+ and
@@ -133,6 +137,34 @@ func (h *Handlers) WithWhatsApp(number, brand string) *Handlers {
 	return h
 }
 
+// WithQuoteContacts sets where a buyer may send the list instead of WhatsApp:
+// a public email address (mailto) and a number for text messages / iMessage
+// (sms:). An empty email gives no email link; an empty sms number falls back
+// to the WhatsApp number.
+func (h *Handlers) WithQuoteContacts(email, smsNumber string) *Handlers {
+	h.quoteEmail, h.smsNumber = strings.TrimSpace(email), smsNumber
+	return h
+}
+
+// escapeURI encodes for mailto: and sms: bodies, where "+" is not a space.
+func escapeURI(s string) string { return strings.ReplaceAll(url.QueryEscape(s), "+", "%20") }
+
+func mailtoLink(to, subject, body string) string {
+	if to == "" {
+		return ""
+	}
+	return "mailto:" + to + "?subject=" + escapeURI(subject) + "&body=" + escapeURI(body)
+}
+
+// smsLink works on iPhone (opens iMessage) and Android: "?&body=" is the
+// form both accept.
+func smsLink(number, body string) string {
+	if number == "" {
+		return ""
+	}
+	return "sms:+" + number + "?&body=" + escapeURI(body)
+}
+
 func (h *Handlers) createQuote(c *gin.Context) {
 	businessID, ok := httpx.MustBusinessID(c)
 	if !ok {
@@ -144,8 +176,11 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		return
 	}
 	if req.Website != "" {
-		httpx.Created(c, gin.H{"reference": "", "whatsappLink": ""})
+		httpx.Created(c, gin.H{"reference": "", "whatsappLink": "", "emailLink": "", "smsLink": ""})
 		return
+	}
+	if req.Channel == "" {
+		req.Channel = "whatsapp"
 	}
 	for _, f := range []*string{&req.Name, &req.Address} {
 		*f = singleLine(*f)
@@ -188,7 +223,8 @@ func (h *Handlers) createQuote(c *gin.Context) {
 			fmt.Fprintf(&who, "%s: %s\n", f[0], f[1])
 		}
 	}
-	message := "Quote request " + ref + "\n" + who.String()
+	message := "Quote request " + ref + "\n" + who.String() + "Sent by: " + map[string]string{
+		"whatsapp": "WhatsApp", "email": "Email", "sms": "Text message"}[req.Channel] + "\n"
 	if controlled {
 		message += "Controlled medicine: check the buyer's drug licence before you quote.\n"
 	}
@@ -204,10 +240,16 @@ func (h *Handlers) createQuote(c *gin.Context) {
 			Subject: "New quote request " + ref,
 			Body:    message + "\n\n" + list.String() + "\n" + h.siteURL + "/admin/enquiries\n"})
 	}
+	text := fmt.Sprintf("Hi %s, please send me a quote for request %s:\n%s\n%s\nPlease share price, stock and delivery time.",
+		h.brand, ref, list.String(), who.String())
 	link := ""
 	if h.waNumber != "" {
-		link = whatsapp.Link(h.waNumber, fmt.Sprintf("Hi %s, please send me a quote for request %s:\n%s\n%s\nPlease share price, stock and delivery time.",
-			h.brand, ref, list.String(), who.String()))
+		link = whatsapp.Link(h.waNumber, text)
 	}
-	httpx.Created(c, gin.H{"reference": ref, "whatsappLink": link})
+	sms := h.smsNumber
+	if sms == "" {
+		sms = h.waNumber
+	}
+	httpx.Created(c, gin.H{"reference": ref, "whatsappLink": link,
+		"emailLink": mailtoLink(h.quoteEmail, "Quote request "+ref, text), "smsLink": smsLink(sms, text)})
 }
