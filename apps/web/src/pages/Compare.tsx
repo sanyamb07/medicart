@@ -11,7 +11,7 @@ import { titleCase } from "../lib/categories";
 import { compositionKey, marketerShort } from "../lib/catalog";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { packStep } from "../lib/bulk";
-import { CATALOGUE_ONLY, LIMITED_ORDERING, canOrder } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, canOrder, SHOW_RX_LABEL } from "../lib/features";
 import { ProductImage, QtyStepper } from "../components/product/bits";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 
@@ -245,7 +245,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink-900 hover:text-brand-700">
                       {titleCase(p.name)}
-                      {p.requiresPrescription && (
+                      {SHOW_RX_LABEL && p.requiresPrescription && (
                         <span className="badge badge-rx" title="Prescription required">
                           <FileText size={11} aria-hidden /> Rx
                         </span>

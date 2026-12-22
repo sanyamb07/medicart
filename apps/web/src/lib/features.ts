@@ -59,3 +59,10 @@ export const CATALOGUE_NOTICE_LONG =
   "listed are not represented as approved or available in your " +
   "country (including the United States, United Kingdom and Australia). Nothing on this site is medical advice: " +
   "always consult a licensed healthcare professional and use a pharmacy licensed where you live.";
+
+/** Product-level prescription labels ("Rx", "Prescription required", the
+ *  Rx filter). Hidden on the quotes-only site by the owner's decision
+ *  (2026-12-22): the flag stays in the data, the API still applies the
+ *  controlled-medicine rule, and suppliers see it in admin and ask for a
+ *  prescription when they quote. Shops that take orders keep the labels. */
+export const SHOW_RX_LABEL = !QUOTES_ONLY;

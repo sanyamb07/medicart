@@ -8,7 +8,7 @@ import type { GroupSummary, MedicineInfo, Product } from "../types";
 import { BRAND_NAME } from "./brand";
 import { marketerShort } from "./catalog";
 import { titleCase } from "./categories";
-import { canOrder, QUOTES_ONLY } from "./features";
+import { canOrder, QUOTES_ONLY, SHOW_RX_LABEL } from "./features";
 import { categoryPath, makerPath, productPath } from "./paths";
 import { absoluteUrl } from "./seo";
 import { usdUnit } from "./usdPrice";
@@ -76,7 +76,7 @@ export function productSeo(p: Product, info: MedicineInfo | undefined, currency:
     fitDescription([
       generic ? `${name} contains ${generic}${strength}.` : `${name}: product information.`,
       details,
-      p.requiresPrescription && "Prescription-only medicine.",
+      SHOW_RX_LABEL && p.requiresPrescription && "Prescription-only medicine.",
       offer && `Price ${usdUnit(p.pricePaise)}.`,
       covered.length > 1 && `See ${listOf(covered)}.`,
       !p.requiresPrescription && QUOTES_ONLY && "Request a quote from licensed suppliers.",
@@ -182,7 +182,7 @@ export function groupIntro(kind: GroupKind, g: GroupSummary): string {
   const out: string[] = [];
   if (g.description) out.push(g.description);
   const rx =
-    g.prescription === 0 ? "" : g.prescription === g.products ? ", all prescription-only" : `, ${n(g.prescription)} of them prescription-only`;
+    !SHOW_RX_LABEL || g.prescription === 0 ? "" : g.prescription === g.products ? ", all prescription-only" : `, ${n(g.prescription)} of them prescription-only`;
   out.push(
     kind === "category"
       ? `${g.name} lists ${n(g.products)} products${rx}.`

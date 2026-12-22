@@ -7,7 +7,7 @@ import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Search, Trending
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
-import { canOrder } from "../lib/features";
+import { canOrder, SHOW_RX_LABEL } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -390,7 +390,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
           </span>
           <span className="shrink-0 text-right">
             {canOrder(p) && <span className="block text-sm font-semibold text-ink-900 tabular">{usdUnit(p.pricePaise)}</span>}
-            {p.requiresPrescription ? (
+            {SHOW_RX_LABEL && p.requiresPrescription ? (
               <span className="block text-xs font-medium text-rx-700">Rx required</span>
             ) : usdDiscountPercent(p.pricePaise, p.mrpPaise) > 0 ? (
               <span className="block text-xs font-medium text-save-700">{usdDiscountPercent(p.pricePaise, p.mrpPaise)}% off</span>

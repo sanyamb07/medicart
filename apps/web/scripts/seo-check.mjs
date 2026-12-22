@@ -131,8 +131,11 @@ check("Pages state the catalogue's facts", () => {
     if (squash(pg.h1[0]) !== squash(p.name)) fail(N, `${p.slug}: H1 "${pg.h1[0]}"`);
     if (!squash(pg.titles[0]).startsWith(squash(p.name))) fail(N, `${p.slug}: title "${pg.titles[0]}"`);
     if (p.generic && !squash(pg.text).includes(squash(p.generic))) fail(N, `${p.slug}: composition missing from the HTML`);
-    if (p.rx && !/prescription-only/i.test(pg.text)) fail(N, `${p.slug}: does not say prescription-only`);
     const d = drugOf(p);
+    // The visible label may be hidden (SHOW_RX_LABEL off on the quotes-only
+    // site); the structured data must still say prescription-only.
+    if (p.rx && !/prescription-only/i.test(pg.text) && d?.prescriptionStatus !== "https://schema.org/PrescriptionOnly")
+      fail(N, `${p.slug}: does not say prescription-only`);
     if (!d || squash(d.name) !== squash(p.name) || d.sku !== p.sku) fail(N, `${p.slug}: structured data name or SKU`);
     else {
       if (d["@type"] === "Drug" && squash(d.nonProprietaryName) !== squash(p.generic)) fail(N, `${p.slug}: nonProprietaryName`);

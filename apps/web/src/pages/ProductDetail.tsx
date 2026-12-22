@@ -25,7 +25,7 @@ import {
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
 import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder, SHOW_RX_LABEL } from "../lib/features";
 import type { MedicineInfo, Product, ProductPhoto } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
@@ -123,7 +123,7 @@ export default function ProductDetail() {
   const onPhoto = (
     <>
       <WishlistButton slug={product.slug} name={name} className="absolute right-4 top-4 h-11 w-11" />
-      {product.requiresPrescription && (
+      {SHOW_RX_LABEL && product.requiresPrescription && (
         <span className="badge badge-rx absolute left-4 top-4 px-2 py-1 text-sm">
           <FileText size={14} /> Prescription required
         </span>
@@ -243,7 +243,7 @@ export default function ProductDetail() {
                 {LIMITED_ORDERING ? "We confirm the final price with you before you pay" : "Inclusive of all taxes"}
               </p>
 
-              {product.requiresPrescription && (
+              {SHOW_RX_LABEL && product.requiresPrescription && (
                 <div className="mt-5 flex gap-3 rounded-xl bg-rx-50 p-4 ring-1 ring-inset ring-rx-200">
                   <FileText size={20} className="mt-0.5 shrink-0 text-rx-600" />
                   <div className="text-sm text-rx-800">
@@ -487,7 +487,7 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
 function EnquiryBox({ product }: { product: Product }) {
   return (
     <div className="mt-6 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
-      {product.requiresPrescription && (
+      {SHOW_RX_LABEL && product.requiresPrescription && (
         <div className="mb-4 flex gap-3 rounded-xl bg-rx-50 p-4 ring-1 ring-inset ring-rx-200">
           <FileText size={20} className="mt-0.5 shrink-0 text-rx-600" aria-hidden />
           <p className="text-sm font-semibold text-rx-800">Prescription-only medicine</p>
@@ -710,7 +710,7 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
       </nav>
       <div>
         <div className="divide-y divide-ink-200 overflow-hidden rounded-2xl border border-ink-200/80 bg-white">
-          {product.requiresPrescription && (
+          {SHOW_RX_LABEL && product.requiresPrescription && (
             <div className="flex gap-3 bg-rx-50/60 p-5 sm:p-6">
               <FileText size={20} className="shrink-0 text-rx-600" />
               <div>

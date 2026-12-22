@@ -7,7 +7,7 @@ import { ChevronRight, FileUp, Leaf, Pill } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { categoryLook } from "../lib/categories";
-import { CATALOGUE_ONLY } from "../lib/features";
+import { CATALOGUE_ONLY, SHOW_RX_LABEL } from "../lib/features";
 
 // Full category directory. On phones this is the "Categories" tab of the
 // bottom navigation, so it is laid out as a tappable list.
@@ -31,7 +31,7 @@ export default function Categories() {
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <QuickLink to="/products?rx=otc" icon={Leaf} title="Everyday essentials" body="No prescription needed" />
-        <QuickLink to="/products?rx=rx" icon={Pill} title="Prescription medicines" body="Pharmacist-verified before dispatch" />
+        {SHOW_RX_LABEL && <QuickLink to="/products?rx=rx" icon={Pill} title="Prescription medicines" body="Pharmacist-verified before dispatch" />}
       </div>
 
       <ul className="mt-6 divide-y divide-ink-200 overflow-hidden rounded-2xl border border-ink-200/80 bg-white">

@@ -7,7 +7,7 @@ import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
 import { MAX_QUOTE_QTY, quoteList, useQuoteList } from "../lib/quote";
 import { useSeo } from "../lib/seo";
-import { QUOTES_ONLY } from "../lib/features";
+import { QUOTES_ONLY, SHOW_RX_LABEL } from "../lib/features";
 import PhoneFields from "../components/PhoneFields";
 import { internationalNumber, useDetectedCountry } from "../lib/phone";
 
@@ -92,7 +92,7 @@ export default function Quote() {
                     {l.controlled ? (
                       <p className="text-xs font-medium text-rx-700">Controlled medicine · licensed buyers in India only</p>
                     ) : (
-                      l.rx && <p className="text-xs font-medium text-rx-700">Prescription medicine</p>
+                      SHOW_RX_LABEL && l.rx && <p className="text-xs font-medium text-rx-700">Prescription medicine</p>
                     )}
                   </div>
                   <label className="flex items-center gap-2 text-sm text-ink-600">

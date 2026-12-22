@@ -11,7 +11,7 @@ import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 
-import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, SHOW_RX_LABEL } from "../lib/features";
 
 const PAGE_SIZE = 24;
 
@@ -432,11 +432,13 @@ function Filters({
         })}
       </FilterGroup>
 
-      <FilterGroup title="Prescription">
-        <Radio name="rx" checked={!rx} onChange={() => update({ rx: "" })} label="Show all" />
-        <Radio name="rx" checked={rx === "otc"} onChange={() => update({ rx: "otc" })} label="No prescription needed" />
-        <Radio name="rx" checked={rx === "rx"} onChange={() => update({ rx: "rx" })} label="Prescription only (Rx)" />
-      </FilterGroup>
+      {SHOW_RX_LABEL && (
+        <FilterGroup title="Prescription">
+          <Radio name="rx" checked={!rx} onChange={() => update({ rx: "" })} label="Show all" />
+          <Radio name="rx" checked={rx === "otc"} onChange={() => update({ rx: "otc" })} label="No prescription needed" />
+          <Radio name="rx" checked={rx === "rx"} onChange={() => update({ rx: "rx" })} label="Prescription only (Rx)" />
+        </FilterGroup>
+      )}
 
       {!CATALOGUE_ONLY && (
       <FilterGroup title="Price">
