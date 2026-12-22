@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { boot } from "./lib/hydration";
+import { boot, reloadForNewDeploy } from "./lib/hydration";
 import { CATALOGUE_ONLY, LIMITED_ORDERING } from "./lib/features";
 import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
@@ -15,44 +15,51 @@ import MobileNav from "./components/MobileNav";
 // Every page is its own chunk: a visit downloads only the page it opens.
 // Prerendered pages preload theirs (scripts/prerender.mjs) and main.tsx
 // fetches the other browse pages once the first one is done.
-const Home = lazy(() => import("./pages/Home"));
-const ProductListing = lazy(() => import("./pages/ProductListing"));
-const ProductDetail = lazy(() => import("./pages/ProductDetail"));
-const Compare = lazy(() => import("./pages/Compare"));
-const Privacy = lazy(() => import("./pages/Privacy"));
-const Cart = lazy(() => import("./pages/Cart"));
-const Quote = lazy(() => import("./pages/Quote"));
-const Enquiry = lazy(() => import("./pages/Enquiry"));
-const Checkout = lazy(() => import("./pages/Checkout"));
-const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
-const OrderTracking = lazy(() => import("./pages/OrderTracking"));
-const Login = lazy(() => import("./pages/Login"));
-const MockCheckout = lazy(() => import("./pages/MockCheckout"));
-const Account = lazy(() => import("./pages/Account"));
-const Businesses = lazy(() => import("./pages/Businesses"));
-const Manufacturers = lazy(() => import("./pages/Manufacturers"));
-const Wishlist = lazy(() => import("./pages/Wishlist"));
-const Categories = lazy(() => import("./pages/Categories"));
-const UploadPrescription = lazy(() => import("./pages/UploadPrescription"));
-const Help = lazy(() => import("./pages/Help"));
-const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
-const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
-const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
-const AdminPrescriptions = lazy(() => import("./pages/admin/AdminPrescriptions"));
-const AdminCatalog = lazy(() => import("./pages/admin/AdminCatalog"));
-const AdminCatalogBatches = lazy(() => import("./pages/admin/AdminCatalogBatches"));
-const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
-const AdminEnquiries = lazy(() => import("./pages/admin/AdminEnquiries"));
-const PlatformLogin = lazy(() => import("./pages/platform/PlatformLogin"));
-const PlatformBusinesses = lazy(() => import("./pages/platform/PlatformBusinesses"));
-const PlatformProducts = lazy(() => import("./pages/platform/PlatformProducts"));
-const PlatformProductForm = lazy(() => import("./pages/platform/PlatformProductForm"));
-const PlatformAffiliates = lazy(() => import("./pages/platform/PlatformAffiliates"));
-const PlatformPhotos = lazy(() => import("./pages/platform/PlatformPhotos"));
-const PlatformMedicines = lazy(() => import("./pages/platform/PlatformMedicines"));
-const AffiliateLogin = lazy(() => import("./pages/AffiliateLogin"));
-const AffiliateApply = lazy(() => import("./pages/AffiliateApply"));
-const AffiliateDashboard = lazy(() => import("./pages/AffiliateDashboard"));
+// A page the visitor opens whose file is gone after a deploy: reload once for
+// the new site (only here, where someone is waiting for the page; files
+// fetched ahead in the background may fail quietly).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same bound React.lazy uses
+function page<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy<T>(() => load().catch((e: unknown) => (reloadForNewDeploy() ? new Promise<never>(() => {}) : Promise.reject(e))));
+}
+const Home = page(() => import("./pages/Home"));
+const ProductListing = page(() => import("./pages/ProductListing"));
+const ProductDetail = page(() => import("./pages/ProductDetail"));
+const Compare = page(() => import("./pages/Compare"));
+const Privacy = page(() => import("./pages/Privacy"));
+const Cart = page(() => import("./pages/Cart"));
+const Quote = page(() => import("./pages/Quote"));
+const Enquiry = page(() => import("./pages/Enquiry"));
+const Checkout = page(() => import("./pages/Checkout"));
+const OrderConfirmation = page(() => import("./pages/OrderConfirmation"));
+const OrderTracking = page(() => import("./pages/OrderTracking"));
+const Login = page(() => import("./pages/Login"));
+const MockCheckout = page(() => import("./pages/MockCheckout"));
+const Account = page(() => import("./pages/Account"));
+const Businesses = page(() => import("./pages/Businesses"));
+const Manufacturers = page(() => import("./pages/Manufacturers"));
+const Wishlist = page(() => import("./pages/Wishlist"));
+const Categories = page(() => import("./pages/Categories"));
+const UploadPrescription = page(() => import("./pages/UploadPrescription"));
+const Help = page(() => import("./pages/Help"));
+const AdminLogin = page(() => import("./pages/admin/AdminLogin"));
+const AdminOrders = page(() => import("./pages/admin/AdminOrders"));
+const AdminOrderDetail = page(() => import("./pages/admin/AdminOrderDetail"));
+const AdminPrescriptions = page(() => import("./pages/admin/AdminPrescriptions"));
+const AdminCatalog = page(() => import("./pages/admin/AdminCatalog"));
+const AdminCatalogBatches = page(() => import("./pages/admin/AdminCatalogBatches"));
+const AdminCustomers = page(() => import("./pages/admin/AdminCustomers"));
+const AdminEnquiries = page(() => import("./pages/admin/AdminEnquiries"));
+const PlatformLogin = page(() => import("./pages/platform/PlatformLogin"));
+const PlatformBusinesses = page(() => import("./pages/platform/PlatformBusinesses"));
+const PlatformProducts = page(() => import("./pages/platform/PlatformProducts"));
+const PlatformProductForm = page(() => import("./pages/platform/PlatformProductForm"));
+const PlatformAffiliates = page(() => import("./pages/platform/PlatformAffiliates"));
+const PlatformPhotos = page(() => import("./pages/platform/PlatformPhotos"));
+const PlatformMedicines = page(() => import("./pages/platform/PlatformMedicines"));
+const AffiliateLogin = page(() => import("./pages/AffiliateLogin"));
+const AffiliateApply = page(() => import("./pages/AffiliateApply"));
+const AffiliateDashboard = page(() => import("./pages/AffiliateDashboard"));
 
 // Sits inside the page's Suspense boundary: React attaches a boundary's
 // content in one go, so this effect runs only once the page is attached,

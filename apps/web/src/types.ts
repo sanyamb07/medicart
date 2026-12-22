@@ -13,6 +13,8 @@ export interface Product {
   id: string;
   sku: string;
   slug: string;
+  /** ?slugs= lookups only: the slug asked for, when the product was renamed since. */
+  renamedFrom?: string;
   name: string;
   brandName: string | null;
   brandSlug: string | null;

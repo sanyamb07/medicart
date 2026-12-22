@@ -155,6 +155,27 @@ func (r *Repo) CurrentSlug(ctx context.Context, old string) (string, error) {
 	return slug, err
 }
 
+// CurrentSlugs resolves several old slugs at once: old slug → current slug.
+// Slugs that were never renamed are left out.
+func (r *Repo) CurrentSlugs(ctx context.Context, old []string) (map[string]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT h.old_slug, p.slug FROM product_slug_history h JOIN products p ON p.id = h.product_id
+		 WHERE h.old_slug = ANY($1::text[])`, old)
+	if err != nil {
+		return nil, fmt.Errorf("current slugs: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var o, cur string
+		if err := rows.Scan(&o, &cur); err != nil {
+			return nil, fmt.Errorf("current slugs: %w", err)
+		}
+		out[o] = cur
+	}
+	return out, rows.Err()
+}
+
 // ---------------------------------------------------------------- category and maker pages
 
 // Count is a label with the number of products behind it.

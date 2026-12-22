@@ -11,3 +11,20 @@ export function whenIdle(run: () => void) {
   if (document.readyState === "complete") idle();
   else window.addEventListener("load", idle, { once: true });
 }
+
+/**
+ * A tab opened before a deploy can ask for a page file that no longer exists.
+ * Reloads once to get the new site and returns true; a second failure within
+ * 30 seconds is a real error, so it returns false and the caller shows it.
+ */
+export function reloadForNewDeploy(): boolean {
+  const KEY = "otd_chunk_reload";
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(KEY) ?? 0) < 30_000) return false;
+    sessionStorage.setItem(KEY, String(Date.now()));
+  } catch {
+    return false; // cannot remember the reload, so do not risk a loop
+  }
+  window.location.reload();
+  return true;
+}

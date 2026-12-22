@@ -86,6 +86,16 @@ function removeFrom(key: Key, value: string) {
   );
 }
 
+/** A remembered product was renamed: keep it under its new slug, in place. */
+export function renameSaved(from: string, to: string) {
+  for (const key of ["wishlist", "recent", "saved"] as const) {
+    const list = read<string[]>(key, EMPTY);
+    if (!list.includes(from)) continue;
+    const seen = new Set<string>();
+    write(key, list.map((v) => (v === from ? to : v)).filter((v) => !seen.has(v) && !!seen.add(v)));
+  }
+}
+
 // ---------------------------------------------------------------- wishlist
 
 export function useWishlist() {

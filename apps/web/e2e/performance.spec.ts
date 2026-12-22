@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { API, noHorizontalScroll, watchErrors } from "./helpers";
 
 // What keeps the site quick, as behaviour: how much is asked for, not how
@@ -59,6 +59,32 @@ test("a tab left open over a deploy reloads instead of breaking", async ({ page 
   await page.locator('h3 a[href^="/products/"]').first().click();
   await expect(page.locator("h1")).toBeVisible();
   await expect(page).toHaveURL(/\/products\/[^/]+$/);
+});
+
+test("a page whose file is gone when it is opened reloads once, even while files are fetched ahead", async ({ page }) => {
+  // After a deploy the old file is gone. The background prefetch asks for it
+  // first and is kept waiting; the visitor taps a product meanwhile; then the
+  // file fails for both. The reload that follows gets the new site.
+  let held: Route | undefined;
+  let reloaded = false;
+  page.on("request", (r) => {
+    if (held && r.isNavigationRequest()) reloaded = true;
+  });
+  await page.route(/\/assets\/.*ProductDetail-.*\.js/, (r) => {
+    if (reloaded) return r.continue();
+    if (!held) {
+      held = r;
+      return;
+    }
+    return r.fulfill({ status: 404, contentType: "text/html", body: "gone" });
+  });
+  await page.goto("/products");
+  await expect.poll(() => !!held, { timeout: 15_000 }).toBe(true);
+  await page.locator('h3 a[href^="/products/"]').first().click();
+  await held!.fulfill({ status: 404, contentType: "text/html", body: "gone" });
+  await expect(page.locator("h1")).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/products\/[^/]+$/);
+  expect(reloaded).toBe(true);
 });
 
 test("no sideways scrolling or errors from small phone to desktop", async ({ page, isMobile }) => {

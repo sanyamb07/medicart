@@ -97,8 +97,58 @@ func (h *Handlers) listProducts(c *gin.Context) {
 		if err != nil {
 			return nil, nil, err
 		}
+		if len(f.Slugs) > 0 {
+			if products, total, err = h.withRenamed(ctx, businessID, f, products, total); err != nil {
+				return nil, nil, err
+			}
+		}
 		return cards(products), httpx.NewMeta(f.Page, f.PageSize, total), nil
 	})
+}
+
+// withRenamed finds remembered slugs (wishlist, recently viewed) whose
+// product has since been renamed, the way a product page does. It costs a
+// query only when something asked for was not found.
+func (h *Handlers) withRenamed(ctx context.Context, businessID string, f ListFilter, found []*Product, total int) ([]*Product, int, error) {
+	have := make(map[string]bool, len(found))
+	for _, p := range found {
+		have[p.Slug] = true
+	}
+	var missing []string
+	for _, s := range f.Slugs {
+		if !have[s] {
+			missing = append(missing, s)
+		}
+	}
+	if len(missing) == 0 {
+		return found, total, nil
+	}
+	renamed, err := h.repo.CurrentSlugs(ctx, missing)
+	if err != nil || len(renamed) == 0 {
+		return found, total, err
+	}
+	asked := map[string]string{} // current slug → the slug that was asked for
+	slugs := make([]string, len(f.Slugs))
+	for i, s := range f.Slugs {
+		slugs[i] = s
+		if cur, ok := renamed[s]; ok && !have[s] {
+			slugs[i] = cur
+			if _, dup := asked[cur]; !dup {
+				asked[cur] = s
+			}
+		}
+	}
+	f.Slugs = slugs
+	products, total, err := h.repo.ListForBusiness(ctx, businessID, f)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, p := range products {
+		if old, ok := asked[p.Slug]; ok {
+			p.RenamedFrom = &old
+		}
+	}
+	return products, total, nil
 }
 
 // cards leaves out the long texts only the product page shows: they were

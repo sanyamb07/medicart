@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
+import { renameSaved } from "../lib/prefs";
 import type { Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "./ProductCard";
 
@@ -104,7 +105,7 @@ export default function ProductRail({ id, title, subtitle, seeAllTo, products, l
  * Products that are no longer listed are left out.
  */
 export function useProductsBySlug(slugs: string[]) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isPlaceholderData } = useQuery({
     queryKey: ["products-by-slug", slugs],
     queryFn: ({ signal }) => api.get<Envelope<Product[]>>(`/api/v1/products?slugs=${slugs.map(encodeURIComponent).join(",")}`, signal),
     enabled: slugs.length > 0,
@@ -112,5 +113,12 @@ export function useProductsBySlug(slugs: string[]) {
     // Adding or removing one product must not blank the others.
     placeholderData: keepPreviousData,
   });
-  return { products: slugs.length ? (data?.data ?? []).filter((p) => slugs.includes(p.slug)) : [], loading: isLoading };
+  // A renamed product comes back under its new slug: remember that one.
+  useEffect(() => {
+    for (const p of data?.data ?? []) if (p.renamedFrom && !isPlaceholderData) renameSaved(p.renamedFrom, p.slug);
+  }, [data, isPlaceholderData]);
+  if (!slugs.length) return { products: [], loading: false };
+  const products = data?.data ?? [];
+  // Previous answer shown while the new list loads: drop what was removed.
+  return { products: isPlaceholderData ? products.filter((p) => slugs.includes(p.slug) || (!!p.renamedFrom && slugs.includes(p.renamedFrom))) : products, loading: isLoading };
 }

@@ -2,9 +2,13 @@ package integration_test
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/sanyam/medicart/services/api/internal/catalog"
+	"github.com/sanyam/medicart/services/api/internal/httpx"
 	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
 )
@@ -86,5 +90,39 @@ func TestListBySlugsAndTotals(t *testing.T) {
 	list, total, err = repo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{Query: "batch alpha", Page: 50})
 	if err != nil || len(list) != 0 || total < 1 {
 		t.Fatalf("past the last page: %d rows, total %d, %v", len(list), total, err)
+	}
+}
+
+// A wishlist remembers slugs; a product renamed since must still come back,
+// in its place, saying which slug was asked for so the browser can update it.
+func TestListBySlugsFollowsRenames(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	g := r.Group("/", func(c *gin.Context) { httpx.SetBusinessID(c, tenancy.DefaultBusinessID) })
+	catalog.NewHandlers(catalogRepo).Register(g)
+	x := randomSuffix()
+	insertProduct(t, "Slug Kept "+x, "T-SK-"+x, "kept-"+x, 1000, 1200, false)
+	moved := insertProduct(t, "Slug Moved "+x, "T-SM-"+x, "was-"+x, 1000, 1200, false)
+	exec(t, `UPDATE products SET slug = $2 WHERE id = $1`, moved, "now-"+x)
+
+	code, body := call(t, r, http.MethodGet, "/products?slugs=was-"+x+",nothing-"+x+",kept-"+x, nil)
+	if code != 200 {
+		t.Fatalf("status %d: %v", code, body)
+	}
+	list := body["data"].([]any)
+	if len(list) != 2 {
+		t.Fatalf("want the renamed and the kept product, got %v", list)
+	}
+	first, second := list[0].(map[string]any), list[1].(map[string]any)
+	if first["slug"] != "now-"+x || first["renamedFrom"] != "was-"+x {
+		t.Errorf("renamed product: slug %v, renamedFrom %v", first["slug"], first["renamedFrom"])
+	}
+	if second["slug"] != "kept-"+x || second["renamedFrom"] != nil {
+		t.Errorf("kept product: slug %v, renamedFrom %v", second["slug"], second["renamedFrom"])
+	}
+	// Asking with the current slug needs no lookup and carries no renamedFrom.
+	_, body = call(t, r, http.MethodGet, "/products?slugs=now-"+x, nil)
+	if l := body["data"].([]any); len(l) != 1 || l[0].(map[string]any)["renamedFrom"] != nil {
+		t.Errorf("current slug: %v", l)
 	}
 }

@@ -62,6 +62,9 @@ type Product struct {
 	// Detail responses only.
 	SEO   *SEO      `json:"seo,omitempty"`
 	Maker *MakerRef `json:"maker,omitempty"`
+	// ?slugs= lookups only: the slug that was asked for, when the product has
+	// since been renamed, so the client can update what it remembered.
+	RenamedFrom *string `json:"renamedFrom,omitempty"`
 }
 
 type Ingredient struct {
