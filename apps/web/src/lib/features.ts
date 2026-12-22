@@ -70,3 +70,6 @@ export const CATALOGUE_NOTICE_LONG =
  *  controlled-medicine rule, and suppliers see it in admin and ask for a
  *  prescription when they quote. Shops that take orders keep the labels. */
 export const SHOW_RX_LABEL = !QUOTES_ONLY;
+/** The short tag every prescription medicine keeps, in every mode (owner's
+ *  choice, 2026-12-22): product pages, cards, search, compare, quote list. */
+export const RX_TAG = "Rx required";

@@ -25,7 +25,7 @@ import {
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
 import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder, SHOW_RX_LABEL } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import type { MedicineInfo, Product, ProductPhoto } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
@@ -123,9 +123,9 @@ export default function ProductDetail() {
   const onPhoto = (
     <>
       <WishlistButton slug={product.slug} name={name} className="absolute right-4 top-4 h-11 w-11" />
-      {SHOW_RX_LABEL && product.requiresPrescription && (
+      {product.requiresPrescription && (
         <span className="badge badge-rx absolute left-4 top-4 px-2 py-1 text-sm">
-          <FileText size={14} /> Prescription required
+          <FileText size={14} /> {SHOW_RX_LABEL ? "Prescription required" : RX_TAG}
         </span>
       )}
     </>

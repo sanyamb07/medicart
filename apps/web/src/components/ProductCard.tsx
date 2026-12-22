@@ -1,7 +1,7 @@
 import { productImage } from "../lib/illustration";
 import { Link } from "react-router-dom";
 import { FileText, ShoppingCart, Truck } from "lucide-react";
-import { LIMITED_ORDERING, canOrder, SHOW_RX_LABEL } from "../lib/features";
+import { LIMITED_ORDERING, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import type { Product } from "../types";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
@@ -55,9 +55,9 @@ export default function ProductCard({ product, eager = false, priority = false }
             className="transition-transform duration-300 group-hover:scale-[1.04]"
           />
         </Link>
-        {SHOW_RX_LABEL && product.requiresPrescription && (
+        {product.requiresPrescription && (
           <span className="badge badge-rx absolute left-2 top-2" title="Prescription required">
-            <FileText size={12} aria-hidden /> Rx
+            <FileText size={12} aria-hidden /> {SHOW_RX_LABEL ? "Rx" : RX_TAG}
           </span>
         )}
         {isIllustration && (
