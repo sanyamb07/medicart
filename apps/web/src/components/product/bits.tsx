@@ -175,6 +175,8 @@ export function ProductImage({
         <div className="absolute inset-0 animate-pulse rounded-[inherit] bg-ink-100/70" aria-hidden />
       )}
       <img
+        // A new element for the retry: the failed one still reports its error.
+        key={viaSite ? "site" : "api"}
         src={shown}
         srcSet={small ? `${small} 400w, ${shown.replace(/\.webp$/, "-800.webp")} 800w, ${shown} 1200w` : undefined}
         sizes={small ? sizes : undefined}
