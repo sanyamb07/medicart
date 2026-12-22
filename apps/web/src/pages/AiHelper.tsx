@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Loader2, Mic, Plus, SearchX, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Plus, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { AI_NAME, useAiStatus } from "../lib/ai";
 import { packStep } from "../lib/bulk";
@@ -9,7 +9,7 @@ import { titleCase } from "../lib/categories";
 import { productPath } from "../lib/paths";
 import { quoteList, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
 import { useSeo } from "../lib/seo";
-import { defaultSpeechLang, hasDevanagari, SPEECH_LANGS, useSpeech } from "../lib/speech";
+import { defaultSpeechLang, hasDevanagari, micHelp, SPEECH_LANGS, useSpeech } from "../lib/speech";
 import { RX_TAG } from "../lib/features";
 import type { Product } from "../types";
 
@@ -140,16 +140,36 @@ export default function AiHelper() {
     [ask],
   );
 
+  // Speaking again adds to the list already there; it never wipes it.
+  const hasList = useRef(false);
   const speech = useSpeech(
     useCallback(
       (t: string) => {
-        setText(t);
         setSource("ai_voice");
-        run(t, null);
+        if (hasList.current) {
+          setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
+          run(t, null, true);
+        } else {
+          setText(t);
+          run(t, null);
+        }
       },
       [run],
     ),
   );
+  useEffect(() => {
+    hasList.current = drafts.length > 0;
+  }, [drafts]);
+  // The transcript has been read: the microphone is ready again.
+  const { state: micState, reset: micReset } = speech;
+  useEffect(() => {
+    if (micState === "processing" && !ask.isPending) micReset();
+  }, [micState, ask.isPending, micReset]);
+  const textArea = useRef<HTMLTextAreaElement>(null);
+  const typeInstead = () => {
+    speech.reset();
+    textArea.current?.focus();
+  };
 
   // From the search box microphone: /ai?q=...&via=voice runs straight away.
   const started = useRef(false);
@@ -186,144 +206,229 @@ export default function AiHelper() {
 
   const error = ask.error instanceof ApiError ? ask.error.message : ask.error ? "Something went wrong. Please try again." : "";
 
+  const busy = ask.isPending;
+  const micBusy = speech.state === "asking" || speech.state === "listening";
   return (
-    <div className="page max-w-3xl py-6 sm:py-8">
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">
-        <Sparkles size={13} aria-hidden /> {AI_NAME}
-      </p>
-      <h1 className="mt-2 text-2xl font-bold text-ink-900 sm:text-3xl">Find my medicines</h1>
-      <p className="mt-1.5 text-ink-600">
-        Say or type the medicines you need{photos ? ", or upload a prescription" : ""}. Check the list, then send it for a quote. Prices come from
-        the supplier, and we don't give medical advice.
-      </p>
+    <div className="page max-w-3xl py-6 sm:py-10">
+      <header className="text-center sm:text-left">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+          <Sparkles size={13} aria-hidden /> {AI_NAME}
+        </p>
+        <h1 className="mt-3 text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-4xl">Find your medicines, effortlessly.</h1>
+        <p className="mx-auto mt-2 max-w-xl text-base leading-relaxed text-ink-600 sm:mx-0">
+          Tell us what you need in your own words. {AI_NAME} organises it into a list you can check, then you request a quote.
+        </p>
+        <ol className="mt-4 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-600 sm:flex" aria-label="How it works">
+          {["Speak or type", "Check the list", "Request a quote"].map((step, i) => (
+            <li key={step} className="flex items-center gap-1.5">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{i + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </header>
 
       <form
-        className="card mt-5 space-y-4 p-4 sm:p-6"
+        className="mt-6 overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm focus-within:border-brand-300 focus-within:shadow-md transition-shadow"
         onSubmit={(e) => {
           e.preventDefault();
           run(text, file);
         }}
+        aria-label="Your medicines"
       >
-        {speech.supported && (
-          <div className="flex flex-col items-center gap-2 rounded-2xl bg-brand-50/60 px-4 py-5 text-center">
+        {micBusy ? (
+          <div className="flex min-h-44 flex-col items-center justify-center gap-3 bg-gradient-to-b from-red-50/60 to-white px-5 py-6 text-center" role="status" aria-live="polite">
+            {speech.state === "asking" ? (
+              <>
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                  <Mic size={24} aria-hidden />
+                </span>
+                <p className="text-base font-semibold text-ink-900">Allow microphone access</p>
+                <p className="max-w-sm text-sm text-ink-600">
+                  Your browser will ask to use the microphone. Choose <strong>Allow</strong>: it's used only while you speak.
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="flex items-end gap-1 text-red-600" aria-hidden>
+                  {[0, 0.15, 0.3, 0.45, 0.6].map((d) => (
+                    <span key={d} className="mic-bar" style={{ animationDelay: `${d}s` }} />
+                  ))}
+                </span>
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-red-700">
+                  <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden /> Listening
+                </p>
+                <p className={`max-w-lg text-lg leading-snug ${speech.interim ? "text-ink-900" : "text-ink-400"}`}>
+                  {speech.interim || "Say your medicines, e.g. “Dolo 650 two strips, Pan 40 five strips”"}
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <label className="block">
+            <span className="sr-only">Type or say your medicines</span>
+            <textarea
+              ref={textArea}
+              className="block min-h-36 w-full resize-y border-0 bg-transparent px-5 pt-5 text-base leading-relaxed text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-0 sm:text-lg"
+              maxLength={2000}
+              placeholder={"Type or say your medicines…\ne.g. Dolo 650 two strips, Pan 40 five strips"}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (!e.target.value) setSource("ai_text");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  run(text, file);
+                }
+              }}
+            />
+          </label>
+        )}
+
+        {(speech.state === "blocked" || speech.state === "error") && (
+          <div role="alert" className="mx-4 mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <p className="flex items-start gap-2 font-semibold">
+              <MicOff size={17} className="mt-0.5 shrink-0" aria-hidden /> {speech.error}
+            </p>
+            {speech.state === "blocked" && (
+              <>
+                <p className="mt-1 text-amber-900">To speak your medicines, let this site use the microphone:</p>
+                <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 text-amber-900">
+                  {micHelp().map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ol>
+              </>
+            )}
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {speech.supported && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void speech.start(lang)}>
+                  <Mic size={15} aria-hidden /> Try again
+                </button>
+              )}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={typeInstead}>
+                <Keyboard size={15} aria-hidden /> Type instead
+              </button>
+            </div>
+          </div>
+        )}
+
+        {hasDevanagari(text) && !micBusy && (
+          <p className="px-5 pb-2 text-xs text-ink-600">Tip: brand names are found more reliably in English. Try English (India) if a medicine isn't found.</p>
+        )}
+
+        {file && (
+          <div className="mx-4 mb-3 flex items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-sm">
+            {file.type === "application/pdf" ? <FileText size={18} aria-hidden /> : <ImageUp size={18} aria-hidden />}
+            <span className="flex-1 truncate">{file.name}</span>
             <button
               type="button"
-              onClick={() => (speech.listening ? speech.stop() : speech.start(lang))}
-              className={`flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md transition ${
-                speech.listening ? "animate-pulse bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"
-              }`}
-              aria-label={speech.listening ? "Stop listening" : "Speak your medicines"}
-              aria-pressed={speech.listening}
+              className="icon-btn h-8 w-8"
+              aria-label="Remove file"
+              onClick={() => {
+                setFile(null);
+                if (fileInput.current) fileInput.current.value = "";
+              }}
             >
-              {speech.listening ? <Square size={24} aria-hidden /> : <Mic size={28} aria-hidden />}
+              <X size={16} aria-hidden />
             </button>
-            <p className="text-sm font-medium text-ink-800" aria-live="polite">
-              {speech.listening ? speech.interim || "Listening… say your medicines, then tap to stop" : "Tap and say your medicines"}
-            </p>
-            <p className="text-xs text-ink-500">e.g. “Dolo 650 two strips, Pan 40 five strips and Azithral 500”</p>
-            <label className="mt-1 flex items-center gap-1.5 text-xs text-ink-600">
-              Language
-              <select className="rounded-md border border-ink-200 bg-white px-1.5 py-1 text-xs" value={lang} onChange={(e) => setLang(e.target.value)} disabled={speech.listening}>
-                {SPEECH_LANGS.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {speech.error && (
-              <p role="alert" className="text-sm text-red-700">
-                {speech.error}
-              </p>
-            )}
-            <p className="max-w-md text-[11px] leading-snug text-ink-500">
-              Your browser turns speech into text (Chrome and Edge use their own speech service to do it). We don't record or keep any audio.
-            </p>
           </div>
         )}
 
-        <label className="block">
-          <span className="label">{speech.supported ? "Or type them (you can correct what was heard)" : "What do you need?"}</span>
-          <textarea
-            className="input min-h-24"
-            maxLength={2000}
-            placeholder={"e.g. Dolo 650 x 2\nPan 40, 5 strips\nCrocin"}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (!e.target.value) setSource("ai_text");
-            }}
-          />
-        </label>
-        {hasDevanagari(text) && (
-          <p className="text-xs text-ink-600">Tip: brand names are found more reliably in English. Try the English (India) language if a medicine isn't found.</p>
-        )}
-        {!text && (
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((ex) => (
+        <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 bg-ink-50/50 px-3 py-3 sm:px-4">
+          {speech.supported && (
+            <>
               <button
-                key={ex}
                 type="button"
-                className="rounded-full border border-ink-200 px-3 py-1 text-sm text-ink-700 hover:bg-ink-50"
-                onClick={() => {
-                  setText(ex);
-                  setSource("ai_text");
-                }}
+                onClick={() => (micBusy ? speech.stop() : void speech.start(lang))}
+                disabled={busy}
+                className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
+                  micBusy ? "mic-ring bg-red-600 hover:bg-red-700 focus-visible:outline-red-600" : "bg-brand-600 hover:bg-brand-700 focus-visible:outline-brand-600"
+                }`}
+                aria-label={micBusy ? "Stop listening" : "Speak your medicines"}
+                aria-pressed={micBusy}
               >
-                {ex}
+                {micBusy ? <Square size={18} aria-hidden /> : <Mic size={20} aria-hidden />}
+                {micBusy ? "Stop" : "Speak"}
               </button>
-            ))}
-          </div>
-        )}
-
-        {photos && (
-          <div>
-            <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" id="ai-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            {file ? (
-              <div className="flex items-center gap-2 rounded-xl border border-ink-200 px-3 py-2 text-sm">
-                {file.type === "application/pdf" ? <FileText size={18} aria-hidden /> : <ImageUp size={18} aria-hidden />}
-                <span className="flex-1 truncate">{file.name}</span>
-                <button
-                  type="button"
-                  className="icon-btn h-8 w-8"
-                  aria-label="Remove file"
-                  onClick={() => {
-                    setFile(null);
-                    if (fileInput.current) fileInput.current.value = "";
-                  }}
+              <label className="inline-flex items-center">
+                <span className="sr-only">Speech language</span>
+                <select
+                  className="h-10 rounded-full border border-ink-200 bg-white px-3 text-sm text-ink-700"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value)}
+                  disabled={micBusy}
                 >
-                  <X size={16} aria-hidden />
-                </button>
-              </div>
-            ) : (
-              <label htmlFor="ai-file" className="btn btn-secondary w-full cursor-pointer sm:w-auto">
-                <ImageUp size={17} aria-hidden /> Upload prescription or pack photo
+                  {SPEECH_LANGS.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
               </label>
-            )}
-            <p className="mt-1.5 text-xs text-ink-500">JPG, PNG, WebP or PDF, up to 8 MB. Read once and not stored.</p>
-          </div>
-        )}
-
-        <button type="submit" className="btn btn-primary btn-lg w-full" disabled={ask.isPending || speech.listening || (!text.trim() && !file)}>
-          {ask.isPending ? (
-            <>
-              <Loader2 size={18} className="animate-spin" aria-hidden /> Finding…
-            </>
-          ) : (
-            <>
-              <Sparkles size={18} aria-hidden /> Find my medicines
             </>
           )}
-        </button>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        {!photos && (
-          <p className="text-xs text-ink-500">Have a prescription photo? Send it to the supplier with your quote on WhatsApp.</p>
-        )}
+          {photos && (
+            <>
+              <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" id="ai-file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <label htmlFor="ai-file" className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 text-sm text-ink-700 hover:bg-ink-50" title="JPG, PNG, WebP or PDF, up to 8 MB. Read once and not stored.">
+                <ImageUp size={16} aria-hidden /> Prescription
+              </label>
+            </>
+          )}
+          <button type="submit" className="btn btn-primary ml-auto h-12 w-full rounded-full px-6 sm:w-auto" disabled={busy || micBusy || (!text.trim() && !file)}>
+            {busy ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden /> {speech.state === "processing" ? "Reading what you said…" : "Reading your list…"}
+              </>
+            ) : (
+              <>
+                <Sparkles size={18} aria-hidden /> Find my medicines
+              </>
+            )}
+          </button>
+        </div>
       </form>
+
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error} Your text is kept, so you can try again.
+        </p>
+      )}
+
+      {!text && !micBusy && !asked && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+          <span className="text-xs font-medium text-ink-500">Try:</span>
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              className="rounded-full border border-ink-200 bg-white px-3 py-1.5 text-sm text-ink-700 hover:border-brand-300 hover:bg-brand-50"
+              onClick={() => {
+                setText(ex);
+                setSource("ai_text");
+              }}
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ul className="mt-5 grid gap-2 text-xs text-ink-600 sm:grid-cols-3">
+        <li className="flex items-start gap-1.5">
+          <ShieldCheck size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> You check every medicine before anything is sent.
+        </li>
+        <li className="flex items-start gap-1.5">
+          <Mic size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> Your browser turns speech into text (Chrome, Edge and Safari use their own speech service). We don't record or keep audio.
+        </li>
+        <li className="flex items-start gap-1.5">
+          <Stethoscope size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> Prices come from the supplier. We don't give medical advice.
+        </li>
+      </ul>
+      {!photos && <p className="mt-3 text-xs text-ink-500">Have a prescription? Send it to the supplier with your quote on WhatsApp.</p>}
 
       {asked && (
         <section className="mt-6 space-y-3" aria-live="polite" aria-label="Your medicine list">

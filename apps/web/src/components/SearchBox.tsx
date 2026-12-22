@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
-import { defaultSpeechLang, useSpeech } from "../lib/speech";
+import { defaultSpeechLang, micHelp, useSpeech } from "../lib/speech";
 import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
@@ -253,7 +253,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           {mic && (
             <button
               type="button"
-              onClick={() => (speech.listening ? speech.stop() : speech.start(defaultSpeechLang()))}
+              onClick={() => (speech.listening ? speech.stop() : void speech.start(defaultSpeechLang()))}
               aria-label={speech.listening ? "Stop listening" : "Search by voice: say your medicines"}
               aria-pressed={speech.listening}
               title={speech.listening ? speech.interim || "Listening…" : "Say your medicines"}
@@ -279,13 +279,27 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
 
       {mic && (speech.listening || speech.error) && (
         <div role="status" className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop">
-          {speech.listening ? (
+          {speech.state === "asking" ? (
+            <p className="font-medium text-ink-900">Allow the microphone when your browser asks.</p>
+          ) : speech.listening ? (
             <>
               <p className="font-medium text-ink-900">{speech.interim || "Listening… say your medicines"}</p>
               <p className="mt-0.5 text-xs text-ink-500">Tap the square to stop. You'll check the list before anything is added.</p>
             </>
           ) : (
-            <p className="text-red-700">{speech.error}</p>
+            <>
+              <p className="font-medium text-red-700">{speech.error}</p>
+              {speech.state === "blocked" && (
+                <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-xs text-ink-600">
+                  {micHelp().map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ol>
+              )}
+              <button type="button" className="mt-2 text-xs font-medium text-brand-700 hover:underline" onClick={speech.reset}>
+                Type instead
+              </button>
+            </>
           )}
         </div>
       )}

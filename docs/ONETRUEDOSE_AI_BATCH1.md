@@ -85,3 +85,14 @@ For staff (ADMIN / ORDER_MANAGER / CUSTOMER_SUPPORT); linked from Enquiries and 
 API: `GET /api/v1/admin/enquiries-insights?from=YYYY-MM-DD&to=YYYY-MM-DD` (default last 30 days). Tested in `TestEnquiryOutcomes` (counts, unmet demand, funnel, no contact details, bad period) and in the browser on desktop and phone.
 
 Times before batch 1 went live were not recorded, so response times and the funnel fill in as staff set statuses.
+
+---
+
+# Microphone permission fix and new "Find your medicines" panel
+
+- **Why buyers saw "Microphone access is blocked":** the site's `Permissions-Policy` header said `microphone=()`, which makes every browser refuse the microphone without asking. Now `microphone=(self), camera=(self)` (in `infra/scripts/deploy-frontend.sh`), so the browser shows its "Allow microphone?" prompt on onetruedose.com pages only.
+- **Permission flow** (`lib/speech.ts`): tapping Speak first explains "Allow microphone access", then asks the browser (getUserMedia, released at once; no audio kept). Blocked: steps for the buyer's browser (iPhone/iPad Safari, Android, Mac Safari, desktop Chrome/Edge), Try again, Type instead (focuses the text box). Other failures (no speech, no microphone, network, language, https) have their own messages; typed text and the list are never cleared.
+- **Panel** (`pages/AiHelper.tsx`): "Find your medicines, effortlessly."; one composer card (large text box, Speak/Stop, language, prescription when photo reading is on, Find my medicines); listening state with live words and sound bars (still for reduced motion); "Reading what you said…" while matching; example chips; three short trust lines (you check everything; how speech-to-text works; prices from the supplier, no medical advice).
+- **Speaking again adds to the list** instead of replacing it.
+- Search-box microphone: same permission and blocked help.
+- Tested (Playwright, fake speech recognition): desktop, Pixel 7, iPhone SE, microphone allowed and blocked, no page errors or sideways scroll.
