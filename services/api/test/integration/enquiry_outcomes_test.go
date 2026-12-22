@@ -2,7 +2,9 @@ package integration_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -120,6 +122,32 @@ func TestEnquiryOutcomes(t *testing.T) {
 	if code, _ := call(t, r, http.MethodPut, "/api/v1/admin/enquiries/00000000-0000-0000-0000-000000000000", map[string]any{"status": "WON"}); code != http.StatusNotFound {
 		t.Errorf("unknown enquiry: %d, want 404", code)
 	}
+	// Insights count the enquiry without exposing who sent it.
+	code, b = call(t, r, http.MethodGet, "/api/v1/admin/enquiries-insights", nil)
+	in, _ := b["data"].(map[string]any)
+	if code != http.StatusOK || in["total"].(float64) < 1 {
+		t.Fatalf("insights: %d %v", code, b)
+	}
+	foundUnmet := false
+	for _, u := range in["unmet"].([]any) {
+		d := u.(map[string]any)
+		if d["name"] == "CROCIN "+strings.ToUpper(sfx) && d["qty"] == 2.0 && d["enquiries"] == 1.0 {
+			foundUnmet = true
+		}
+	}
+	if !foundUnmet {
+		t.Errorf("unmet demand lacks Crocin x2: %v", in["unmet"])
+	}
+	if f := in["funnel"].(map[string]any); f["won"].(float64) < 1 || f["quoteSent"].(float64) < 1 {
+		t.Errorf("funnel: %v", f)
+	}
+	if strings.Contains(fmt.Sprint(in), "out"+sfx+"@example.com") || strings.Contains(fmt.Sprint(in), "Out Buyer") {
+		t.Error("insights expose contact details")
+	}
+	if code, _ := call(t, r, http.MethodGet, "/api/v1/admin/enquiries-insights?from=2026-12-31&to=2026-01-01", nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("reversed period: %d, want 422", code)
+	}
+
 	var events int
 	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM enquiry_status_events WHERE enquiry_id = $1`, id).Scan(&events); err != nil || events != 5 {
 		t.Errorf("events stored = %d (%v), want 5", events, err)

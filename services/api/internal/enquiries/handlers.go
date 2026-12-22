@@ -39,6 +39,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/enquiries", h.list)
 	r.PUT("/enquiries/:id", h.update)
 	r.GET("/enquiries/:id/events", h.events)
+	r.GET("/enquiries-insights", h.insights)
 }
 
 // RegisterPublic mounts the website enquiry form endpoint. The caller wraps

@@ -66,3 +66,22 @@ Not testable here: a real microphone (needs a person and a browser), Hindi recog
 ## Remaining (later batches)
 
 Batch 2 dashboard (demand, unmet demand, country/channel, funnel, response times), Batch 3 prescription attachments and status lookup for buyers, Batch 4 My Enquiries / repeat, Batch 5 AI features that need credits.
+
+---
+
+# Batch 2: Insights dashboard (`/admin/insights`)
+
+For staff (ADMIN / ORDER_MANAGER / CUSTOMER_SUPPORT); linked from Enquiries and Orders. Built only from recorded enquiries: counts and totals, no contact details. No migration.
+
+- Period: 7 / 30 / 90 days / 12 months or custom dates (up to three years).
+- Tiles: enquiries (and buyers who asked more than once), quotes sent, won (share of closed), median time to first review and to quote.
+- Alert when enquiries have waited over 24 hours without review.
+- Value: won and quoted totals per currency (not converted; only amounts staff entered).
+- Funnel: received → reviewed → quote sent → won; open / lost / no response / cancelled.
+- Enquiries over time (per day, per week beyond three months; table view).
+- **Asked for, not in the catalogue**: unmatched names with enquiry count and quantity, the list of medicines to source or list.
+- Most requested catalogue products; country; how buyers sent it (search, AI typed/microphone/photo, WhatsApp button, form); lost reasons.
+
+API: `GET /api/v1/admin/enquiries-insights?from=YYYY-MM-DD&to=YYYY-MM-DD` (default last 30 days). Tested in `TestEnquiryOutcomes` (counts, unmet demand, funnel, no contact details, bad period) and in the browser on desktop and phone.
+
+Times before batch 1 went live were not recorded, so response times and the funnel fill in as staff set statuses.

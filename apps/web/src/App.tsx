@@ -52,6 +52,7 @@ const AdminCatalog = page(() => import("./pages/admin/AdminCatalog"));
 const AdminCatalogBatches = page(() => import("./pages/admin/AdminCatalogBatches"));
 const AdminCustomers = page(() => import("./pages/admin/AdminCustomers"));
 const AdminEnquiries = page(() => import("./pages/admin/AdminEnquiries"));
+const AdminInsights = page(() => import("./pages/admin/AdminInsights"));
 const PlatformLogin = page(() => import("./pages/platform/PlatformLogin"));
 const PlatformBusinesses = page(() => import("./pages/platform/PlatformBusinesses"));
 const PlatformProducts = page(() => import("./pages/platform/PlatformProducts"));
@@ -204,6 +205,7 @@ export default function App() {
           <Route path="/admin/catalog/:productId/batches" element={<AdminCatalogBatches />} />
           <Route path="/admin/customers" element={<AdminCustomers />} />
           <Route path="/admin/enquiries" element={<AdminEnquiries />} />
+          <Route path="/admin/insights" element={<AdminInsights />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

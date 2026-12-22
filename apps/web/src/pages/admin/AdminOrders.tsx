@@ -38,6 +38,9 @@ export default function AdminOrders() {
           <Link to="/admin/enquiries" className="text-sm font-medium text-brand-600 hover:underline">
             Enquiries
           </Link>
+          <Link to="/admin/insights" className="text-sm font-medium text-brand-600 hover:underline">
+            Insights
+          </Link>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="input w-auto text-sm">
             <option value="">All statuses</option>
             {Object.keys(STATUS_LABELS).map((s) => (
