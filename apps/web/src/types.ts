@@ -337,6 +337,8 @@ export interface Enquiry {
   quotedAt: string | null;
   wonAt: string | null;
   closedAt: string | null;
+  originalInput: string | null;
+  attachmentCount: number;
 }
 
 /** An enquiry's step from request to sale (API: enquiries.Statuses). */

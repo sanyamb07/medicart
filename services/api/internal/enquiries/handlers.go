@@ -8,7 +8,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/notifications"
+	"github.com/sanyam/medicart/services/api/internal/storage"
 )
 
 type Handlers struct {
@@ -21,6 +23,11 @@ type Handlers struct {
 	// Other ways to send a quote list (see WithQuoteContacts).
 	quoteEmail string
 	smsNumber  string
+	// Prescription attachments (see WithAttachments).
+	store     storage.Store
+	scanner   malware.Scanner
+	maxUpload int64
+	urlTTL    time.Duration
 }
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
@@ -40,6 +47,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.PUT("/enquiries/:id", h.update)
 	r.GET("/enquiries/:id/events", h.events)
 	r.GET("/enquiries-insights", h.insights)
+	r.GET("/enquiries/:id/attachments", h.listAttachments)
 }
 
 // RegisterPublic mounts the website enquiry form endpoint. The caller wraps
@@ -48,6 +56,8 @@ func (h *Handlers) RegisterPublic(r gin.IRouter) {
 	r.POST("/enquiries", h.createPublic)
 	r.POST("/enquiries/quote", h.createQuote)
 	r.POST("/enquiries/whatsapp", h.createWhatsApp)
+	r.POST("/enquiries/attachments", h.uploadAttachment)
+	r.DELETE("/enquiries/attachments/:token", h.deleteAttachment)
 }
 
 type publicReq struct {

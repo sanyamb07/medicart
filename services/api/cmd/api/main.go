@@ -182,6 +182,13 @@ func run() error {
 		scanner = &malware.Clamd{Addr: cfg.ClamdAddress, Timeout: 30 * time.Second}
 	}
 	prescriptionSvc.SetScanner(scanner)
+	enquiryHandlers.WithAttachments(store, scanner, cfg.Storage.MaxUploadBytes, cfg.Storage.PrescriptionURLTTL)
+	go func() { // uploads never sent with an enquiry are deleted after a day
+		for {
+			enquiryHandlers.PurgeUnlinkedAttachments(context.Background())
+			time.Sleep(time.Hour)
+		}
+	}()
 	log.Info("upload malware scanner", "driver", scanner.Name())
 	prescriptionHandlers := prescriptions.NewHandlers(prescriptionSvc)
 	if cfg.RxSales {

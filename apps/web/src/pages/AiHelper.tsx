@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Plus, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pencil, Plus, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { AI_NAME, useAiStatus } from "../lib/ai";
 import { packStep } from "../lib/bulk";
 import { titleCase } from "../lib/categories";
 import { productPath } from "../lib/paths";
-import { quoteList, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
+import { quoteList, quoteOriginal, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
 import { useSeo } from "../lib/seo";
 import { defaultSpeechLang, hasDevanagari, micHelp, SPEECH_LANGS, useSpeech } from "../lib/speech";
+import { parseCommand, unitLabel } from "../lib/listCommands";
 import { RX_TAG } from "../lib/features";
 import type { Product } from "../types";
 
@@ -118,7 +119,7 @@ export default function AiHelper() {
   const [asked, setAsked] = useState(false);
 
   const ask = useMutation({
-    mutationFn: (v: { text: string; file: File | null; append: boolean }) => {
+    mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string }) => {
       const form = new FormData();
       form.append("message", v.text.trim());
       if (v.file) form.append("file", v.file);
@@ -127,7 +128,14 @@ export default function AiHelper() {
     onSuccess: (res, v) => {
       const a = res.data;
       const next = a.items.map(toDraft);
-      setDrafts((d) => (v.append ? [...d, ...next] : next));
+      setDrafts((d) => (v.replace ? d.flatMap((x) => (x.key === v.replace ? next : [x])) : v.append ? [...d, ...next] : next));
+      if (v.append || v.replace) {
+        setReply(
+          next.length
+            ? { text: `${v.replace ? "Changed to" : "Added"} ${next.map((n) => n.read).join(", ")}. Please check ${next.length === 1 ? "it" : "them"} in the list.` }
+            : { text: "I couldn't find a medicine name in that. Try just the name, for example “Azithral 500”." },
+        );
+      } else setReply(null);
       setNotes((n) => (v.append ? mergeNotes(n, a.notes) : a.notes));
       setUnreadable(a.unreadable ?? "");
       setAsked(true);
@@ -147,6 +155,10 @@ export default function AiHelper() {
       (t: string) => {
         setSource("ai_voice");
         if (hasList.current) {
+          if (instructRef.current(t)) {
+            micResetRef.current();
+            return;
+          }
           setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
           run(t, null, true);
         } else {
@@ -160,11 +172,18 @@ export default function AiHelper() {
   useEffect(() => {
     hasList.current = drafts.length > 0;
   }, [drafts]);
+  // The voice callback is created once; these refs give it the latest list.
+  const instructRef = useRef<(t: string) => boolean>(() => false);
+  const micResetRef = useRef<() => void>(() => undefined);
   // The transcript has been read: the microphone is ready again.
   const { state: micState, reset: micReset } = speech;
   useEffect(() => {
     if (micState === "processing" && !ask.isPending) micReset();
   }, [micState, ask.isPending, micReset]);
+  useEffect(() => {
+    instructRef.current = instruct;
+    micResetRef.current = speech.reset;
+  });
   const textArea = useRef<HTMLTextAreaElement>(null);
   const typeInstead = () => {
     speech.reset();
@@ -185,6 +204,37 @@ export default function AiHelper() {
   const update = (key: string, patch: Partial<Draft>) => setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   const remove = (key: string) => setDrafts((ds) => ds.filter((d) => d.key !== key));
 
+  // Follow-up instructions ("make Dolo three strips", "remove Pan 40"): read
+  // by rules, change only the item named, always say what changed (with
+  // undo), and ask when the name fits more than one item.
+  const [reply, setReply] = useState<{ text: string; undo?: Draft[]; ask?: { cmd: string; options: { key: string; label: string }[] } } | null>(null);
+  const labelOf = (d: Draft) => {
+    const p = d.options.find((o) => o.slug === d.choice);
+    return p ? titleCase(p.name) : d.read;
+  };
+  const instruct = (text: string, only?: string): boolean => {
+    const items = drafts.filter((d) => !only || d.key === only).map((d) => ({ key: d.key, label: labelOf(d), qty: d.qty, unit: d.unit }));
+    const cmd = parseCommand(text, items);
+    if (cmd.kind === "none") return false;
+    if (cmd.kind === "ask") {
+      setReply({ text: cmd.question, ask: cmd.options.length ? { cmd: text, options: items.filter((i) => cmd.options.includes(i.label)) } : undefined });
+      return true;
+    }
+    const d = drafts.find((x) => x.key === cmd.key);
+    if (!d) return false;
+    const before = drafts;
+    if (cmd.kind === "remove") {
+      remove(d.key);
+      setReply({ text: `Removed ${labelOf(d)}.`, undo: before });
+    } else {
+      const unit = cmd.unit ?? d.unit;
+      const qty = Math.min(999, cmd.kind === "more" ? (unit === d.unit ? d.qty : 0) + cmd.qty : cmd.qty);
+      update(d.key, { qty, unit });
+      setReply({ text: `Updated ${labelOf(d)} to ${qty} ${unitLabel(unit, qty)}.`, undo: before });
+    }
+    return true;
+  };
+
   const undecided = drafts.filter((d) => d.choice === "").length;
   const [full, setFull] = useState(false);
   const confirm = () => {
@@ -200,6 +250,7 @@ export default function AiHelper() {
       }
     }
     quoteSource.set(file ? "ai_photo" : source);
+    quoteOriginal.add(text);
     if (!ok) setFull(true);
     else navigate("/quote");
   };
@@ -448,12 +499,62 @@ export default function AiHelper() {
             <>
               <h2 className="pt-2 text-lg font-semibold text-ink-900">Check your list</h2>
               {drafts.map((d) => (
-                <DraftCard key={d.key} d={d} onChange={(p) => update(d.key, p)} onRemove={() => remove(d.key)} />
+                <DraftCard
+                  key={d.key}
+                  d={d}
+                  busy={ask.isPending}
+                  onChange={(p) => update(d.key, p)}
+                  onRemove={() => remove(d.key)}
+                  onEdit={(t) => {
+                    setReply({ text: `Looking up “${t}” in place of “${d.read}”.` });
+                    ask.mutate({ text: t, file: null, append: true, replace: d.key });
+                  }}
+                />
               ))}
             </>
           )}
 
-          <AddAnother busy={ask.isPending} onAdd={(t) => run(t, null, true)} />
+          {reply && (
+            <div className="flex items-start gap-2 rounded-2xl border border-brand-100 bg-brand-50/70 px-4 py-3 text-sm text-ink-800" role="status" aria-live="polite">
+              <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-700" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p>{reply.text}</p>
+                {reply.ask && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {reply.ask.options.map((o) => (
+                      <button key={o.key} type="button" className="btn btn-sm btn-secondary" onClick={() => instruct(reply.ask!.cmd, o.key)}>
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {reply.undo && (
+                <button
+                  type="button"
+                  className="shrink-0 text-sm font-medium text-brand-700 hover:underline"
+                  onClick={() => {
+                    setDrafts(reply.undo!);
+                    setReply({ text: "Undone." });
+                  }}
+                >
+                  Undo
+                </button>
+              )}
+              <button type="button" className="icon-btn -my-1 h-8 w-8 shrink-0 text-ink-500" aria-label="Dismiss" onClick={() => setReply(null)}>
+                <X size={15} aria-hidden />
+              </button>
+            </div>
+          )}
+          <AddAnother
+            busy={ask.isPending}
+            onAdd={(t) => {
+              if (instruct(t)) return;
+              setReply({ text: `Looking up “${t.trim()}”. Check it in the list when it appears.` });
+              run(t, null, true);
+            }}
+          />
+          <p className="-mt-1 text-xs text-ink-500">You can also type or say changes, like “make Dolo three strips” or “remove Pan 40”.</p>
 
           {drafts.length > 0 && (
             <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-pop ring-1 ring-ink-200 backdrop-blur">
@@ -480,8 +581,19 @@ function mergeNotes(a: Note[], b: Note[]): Note[] {
   return out;
 }
 
-function DraftCard({ d, onChange, onRemove }: { d: Draft; onChange: (p: Partial<Draft>) => void; onRemove: () => void }) {
+// Status colours: green = a catalogue product is chosen; amber = the buyer
+// must choose; grey = not in the catalogue, sent as written for the supplier.
+const STATUS = {
+  confirmed: { label: "Confirmed match", dot: "bg-save-600", text: "text-save-700", edge: "border-l-save-600" },
+  choose: { label: "Needs your choice", dot: "bg-amber-500", text: "text-amber-800", edge: "border-l-amber-400" },
+  manual: { label: "Not in catalogue · sent as written", dot: "bg-ink-400", text: "text-ink-600", edge: "border-l-ink-300" },
+} as const;
+
+function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: boolean; onChange: (p: Partial<Draft>) => void; onRemove: () => void; onEdit: (text: string) => void }) {
   const chosen = d.options.find((o) => o.slug === d.choice);
+  const status = chosen ? STATUS.confirmed : d.choice === "" && d.options.length > 0 ? STATUS.choose : STATUS.manual;
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(d.read);
   const pill = chosen ? isPill(chosen) : d.options.length ? isPill(d.options[0]) : true;
   const pick = useMutation({
     mutationFn: (slug: string) => api.get<Envelope<Product[]>>(`/api/v1/products?slugs=${encodeURIComponent(slug)}`),
@@ -492,12 +604,44 @@ function DraftCard({ d, onChange, onRemove }: { d: Draft; onChange: (p: Partial<
   });
   const name = `med-${d.key}`;
   return (
-    <div className={`card p-4 sm:p-5 ${d.choice === "" ? "ring-2 ring-amber-300" : ""}`}>
+    <div className={`card border-l-4 p-4 sm:p-5 ${status.edge}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink-900">{d.read}</p>
+          <p className={`mb-1 flex items-center gap-1.5 text-xs font-semibold ${status.text}`}>
+            <span className={`h-2 w-2 rounded-full ${status.dot}`} aria-hidden /> {status.label}
+          </p>
+          {editing ? (
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const t = draftName.trim();
+                if (!t) return;
+                setEditing(false);
+                if (t !== d.read) onEdit(t);
+              }}
+            >
+              <label className="min-w-0 flex-1 basis-48">
+                <span className="sr-only">Medicine name and strength</span>
+                <input autoFocus className="input h-10" maxLength={120} value={draftName} onChange={(e) => setDraftName(e.target.value)} />
+              </label>
+              <button type="submit" className="btn btn-primary btn-sm h-10" disabled={busy || !draftName.trim()}>
+                Look up
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm h-10" onClick={() => { setEditing(false); setDraftName(d.read); }}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <p className="text-base font-semibold text-ink-900">{d.read}</p>
+          )}
           {d.asWritten && d.asWritten.toLowerCase() !== d.read.toLowerCase() && <p className="text-xs text-ink-500">Heard / written as “{d.asWritten}”</p>}
         </div>
+        {!editing && (
+          <button type="button" onClick={() => setEditing(true)} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-ink-800" aria-label={`Edit name or strength of ${d.read}`}>
+            <Pencil size={16} aria-hidden />
+          </button>
+        )}
         <button type="button" onClick={onRemove} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-red-700" aria-label={`Remove ${d.read}`}>
           <Trash2 size={17} aria-hidden />
         </button>
@@ -614,7 +758,7 @@ function AddAnother({ busy, onAdd }: { busy: boolean; onAdd: (t: string) => void
         setT("");
       }}
     >
-      <input className="input h-11 flex-1" maxLength={300} placeholder="Add another medicine, e.g. Azithral 500" value={t} onChange={(e) => setT(e.target.value)} aria-label="Add another medicine" />
+      <input className="input h-11 flex-1" maxLength={300} placeholder="Add a medicine or a change, e.g. Azithral 500 · make Pan 40 five strips" value={t} onChange={(e) => setT(e.target.value)} aria-label="Add a medicine or change the list" />
       <button type="submit" className="btn btn-secondary h-11" disabled={busy || !t.trim()}>
         <Plus size={16} aria-hidden /> Add
       </button>

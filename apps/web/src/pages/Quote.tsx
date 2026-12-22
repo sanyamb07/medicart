@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, Mail, MessageCircle, MessageSquareText, Plus, SearchX, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, Plus, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
-import { MAX_QUOTE_QTY, MAX_REQUEST_LINES, MAX_REQUEST_TEXT, quoteList, quoteRequests, quoteSource, useQuoteList, useQuoteRequests, type QuoteLine, type RequestLine } from "../lib/quote";
+import { MAX_QUOTE_QTY, MAX_REQUEST_LINES, MAX_REQUEST_TEXT, quoteAttachments, quoteList, quoteOriginal, quoteRequests, quoteSource, useQuoteList, useQuoteRequests, type QuoteAttachment, type QuoteLine, type RequestLine } from "../lib/quote";
+import PrescriptionAttach from "../components/PrescriptionAttach";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { useSeo } from "../lib/seo";
 import { QUOTES_ONLY, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
@@ -28,7 +29,17 @@ export default function Quote() {
   const requests = useQuoteRequests();
   const aiEnabled = useAiEnabled();
   // What was sent, for the confirmation screen (the lists are cleared on send).
-  const [sentList, setSentList] = useState<{ lines: QuoteLine[]; requests: RequestLine[] }>({ lines: [], requests: [] });
+  const [sentList, setSentList] = useState<SentInfo>({ lines: [], requests: [], files: 0, at: new Date() });
+  const [attachments, setAttachmentsState] = useState<QuoteAttachment[]>(() => quoteAttachments.get());
+  const setAttachments = (list: QuoteAttachment[]) => {
+    setAttachmentsState(list);
+    quoteAttachments.set(list);
+  };
+  const [notes, setNotes] = useState("");
+  // Pressing a send button first shows what will be sent.
+  const [review, setReview] = useState<Channel | null>(null);
+  // One key per list: a double tap or a retry can't create a second enquiry.
+  const idemKey = useRef(newKey());
   const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "", address: "", website: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -50,12 +61,19 @@ export default function Quote() {
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
         requests: requests.map((r) => ({ text: r.text, qty: r.qty })),
         source: quoteSource.get(),
+        notes: notes.trim(),
+        attachments: attachments.map((a) => a.token),
+        originalInput: quoteOriginal.get(),
+        idempotencyKey: idemKey.current,
       }),
     onSuccess: (res, via) => {
-      setSentList({ lines, requests });
+      setSentList({ lines, requests, files: attachments.length, at: new Date() });
       quoteList.clear();
       quoteRequests.clear();
       quoteSource.clear();
+      quoteOriginal.clear();
+      quoteAttachments.clear();
+      idemKey.current = newKey();
       window.scrollTo({ top: 0 });
       // Straight to the chosen app; the confirmation below stays as a fallback.
       const link = linkFor(res.data, via);
@@ -105,7 +123,7 @@ export default function Quote() {
           // The button pressed picks the channel (Enter in a field = WhatsApp).
           const via = ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") as Channel | null) ?? "whatsapp";
           setChannel(via);
-          if (!blocked) send.mutate(via);
+          if (!blocked) setReview(via);
         }}
       >
         <section className="card p-5 sm:p-6" aria-labelledby="quote-items">
@@ -175,6 +193,19 @@ export default function Quote() {
           <div className="mt-4">
             <AddByName />
           </div>
+          <label className="mt-5 block">
+            <span className="label">Notes for the supplier (optional)</span>
+            <textarea
+              className="input min-h-20"
+              maxLength={1000}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. brand only, no substitutes · needed by Friday"
+            />
+          </label>
+          <div className="mt-4">
+            <PrescriptionAttach value={attachments} onChange={setAttachments} />
+          </div>
         </section>
 
         <section className="card space-y-4 p-5 sm:p-6" aria-labelledby="quote-buyer">
@@ -212,19 +243,57 @@ export default function Quote() {
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
             </p>
           )}
+          {review ? (
+            <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4" role="region" aria-label="Check and send">
+              <h3 className="text-base font-semibold text-ink-900">Ready to send?</h3>
+              <dl className="mt-2 space-y-1 text-sm">
+                {[
+                  ["Medicines", String(lines.length + requests.length)],
+                  ["From the catalogue", String(lines.length)],
+                  ["Checked by hand (not in the catalogue)", String(requests.length)],
+                  ["Prescription", attachments.length ? `${attachments.length} attached` : "None"],
+                  ["Notes", notes.trim() ? "Included" : "None"],
+                  ["Send by", CHANNELS.find((c) => c.id === review)?.label ?? review],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3">
+                    <dt className="text-ink-600">{k}</dt>
+                    <dd className="text-right font-medium text-ink-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-xs leading-relaxed text-ink-600">
+                Your request will be reviewed by our supplier. Prices and availability will be confirmed in your quotation.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <button type="button" className="btn btn-ghost w-full" onClick={() => setReview(null)} disabled={send.isPending}>
+                  <ArrowLeft size={17} aria-hidden /> Continue editing
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  className="btn btn-primary w-full"
+                  disabled={send.isPending}
+                  onClick={() => send.mutate(review)}
+                >
+                  <Send size={17} aria-hidden /> {send.isPending ? "Sending…" : "Send enquiry"}
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="space-y-2">
             <button type="submit" value="whatsapp" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
-              <MessageCircle size={18} aria-hidden /> {send.isPending && channel === "whatsapp" ? "Opening WhatsApp…" : "Send on WhatsApp"}
+              <MessageCircle size={18} aria-hidden /> Send on WhatsApp
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button type="submit" value="email" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
-                <Mail size={17} aria-hidden /> {send.isPending && channel === "email" ? "Opening…" : "Send by email"}
+                <Mail size={17} aria-hidden /> Send by email
               </button>
               <button type="submit" value="sms" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
-                <MessageSquareText size={17} aria-hidden /> {send.isPending && channel === "sms" ? "Opening…" : "Text / iMessage"}
+                <MessageSquareText size={17} aria-hidden /> Text / iMessage
               </button>
             </div>
           </div>
+          )}
           <p className="text-xs leading-relaxed text-ink-500">
             We use these details only to answer this request. See our{" "}
             <Link to="/privacy" className="underline underline-offset-2">
@@ -304,59 +373,127 @@ const CHANNELS: { id: Channel; label: string; Icon: typeof Mail }[] = [
   { id: "sms", label: "text message / iMessage", Icon: MessageSquareText },
 ];
 
-function Sent({ data, channel, sent }: { data: Links; channel: Channel; sent: { lines: QuoteLine[]; requests: RequestLine[] } }) {
+type SentInfo = { lines: QuoteLine[]; requests: RequestLine[]; files: number; at: Date };
+
+function newKey(): string {
+  const c = typeof crypto !== "undefined" ? crypto : undefined;
+  if (c?.randomUUID) return c.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function Sent({ data, channel, sent }: { data: Links; channel: Channel; sent: SentInfo }) {
   const chosen = CHANNELS.find((c) => c.id === channel) ?? CHANNELS[0];
   const link = linkFor(data, channel);
   const others = CHANNELS.filter((c) => c.id !== channel && linkFor(data, c.id));
+  const count = sent.lines.length + sent.requests.length;
+  const [copied, setCopied] = useState(false);
   return (
-    <div className="page max-w-xl py-16 text-center">
-      <CheckCircle2 size={48} className="mx-auto text-save-600" aria-hidden />
-      <h1 className="mt-4 text-3xl font-bold text-ink-900">Quote request received</h1>
-      <p className="mt-2 text-ink-600">
-        Reference <span className="font-mono font-semibold text-ink-900">{data.reference}</span>
-      </p>
-      {link ? (
-        <>
-          <p className="mt-4 text-ink-600" aria-live="polite">
-            Opening {chosen.label} with your list. If it did not open, tap the button below.
-          </p>
-          <a href={link} className="btn btn-lg mt-5 bg-[#15803d] text-white hover:bg-[#166534]">
-            <chosen.Icon size={19} aria-hidden /> Open {chosen.label}
-          </a>
-        </>
-      ) : (
-        <p className="mt-4 text-ink-600" aria-live="polite">
-          Your list is saved. A supplier will reply using the contact details you gave.
+    <div className="page max-w-xl py-12 sm:py-16">
+      <div className="text-center">
+        <span className="mx-auto flex h-16 w-16 animate-pop-in items-center justify-center rounded-full bg-save-50 text-save-600 ring-8 ring-save-50/60">
+          <Check size={34} strokeWidth={2.5} aria-hidden />
+        </span>
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">Your medicine enquiry has been received.</h1>
+        <p className="mx-auto mt-2 max-w-md text-ink-600">
+          It's saved and ready for supplier review. You'll get a quotation once the supplier confirms pricing and availability.
         </p>
-      )}
-      {sent.lines.length + sent.requests.length > 0 && (
-        <div className="card mx-auto mt-6 max-w-md p-4 text-left text-sm">
-          <p className="font-semibold text-ink-900">Your list</p>
-          <ul className="mt-1.5 space-y-1 text-ink-700">
+      </div>
+
+      <div className="card mt-6 p-5">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-xl bg-ink-50 px-3 py-2">
+            <div>
+              <dt className="text-xs text-ink-500">Enquiry reference</dt>
+              <dd className="font-mono text-lg font-semibold text-ink-900">{data.reference}</dd>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={() => {
+                void navigator.clipboard?.writeText(data.reference).then(() => setCopied(true));
+              }}
+            >
+              {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />} {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <div>
+            <dt className="text-xs text-ink-500">Sent</dt>
+            <dd className="font-medium text-ink-900">{sent.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-ink-500">Medicines</dt>
+            <dd className="font-medium text-ink-900">
+              {count}
+              {sent.files > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-ink-600">
+                  <Paperclip size={12} aria-hidden /> prescription attached
+                </span>
+              )}
+            </dd>
+          </div>
+        </dl>
+        {count > 0 && (
+          <ul className="mt-4 divide-y divide-ink-100 border-t border-ink-100 text-sm">
             {sent.lines.map((l) => (
-              <li key={l.slug}>
-                {titleCase(l.name)} · {l.qty} {unitWord(l.dosageForm, l.qty)}
+              <li key={l.slug} className="flex justify-between gap-3 py-2">
+                <span className="text-ink-800">{titleCase(l.name)}</span>
+                <span className="shrink-0 text-ink-600">
+                  {l.qty} {unitWord(l.dosageForm, l.qty)}
+                </span>
               </li>
             ))}
             {sent.requests.map((r) => (
-              <li key={r.id}>
-                {r.text} · {r.qty} {r.qty === 1 ? "pack" : "packs"} <span className="text-amber-800">(checked by hand)</span>
+              <li key={r.id} className="flex justify-between gap-3 py-2">
+                <span className="text-ink-800">
+                  {r.text} <span className="text-xs text-amber-800">· checked by hand</span>
+                </span>
+                <span className="shrink-0 text-ink-600">
+                  {r.qty} {r.qty === 1 ? "pack" : "packs"}
+                </span>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-      {others.length > 0 && (
-        <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-600">
-          Or send it by
-          {others.map((c) => (
-            <a key={c.id} href={linkFor(data, c.id)} className="btn btn-sm btn-secondary">
-              <c.Icon size={15} aria-hidden /> {c.label}
-            </a>
-          ))}
-        </p>
-      )}
-      <p className="mt-6">
+        )}
+      </div>
+
+      <div className="card mt-4 p-5">
+        <h2 className="text-sm font-semibold text-ink-900">What happens next</h2>
+        <ol className="mt-2 space-y-2 text-sm text-ink-700">
+          {link && (
+            <li className="flex gap-2">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">1</span>
+              <span>
+                Send the message we prepared in {chosen.label}. If it didn't open, use the button below. Your enquiry is already saved either way.
+              </span>
+            </li>
+          )}
+          <li className="flex gap-2">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{link ? 2 : 1}</span>
+            <span>The supplier checks your list{sent.files ? " and prescription" : ""} and replies with price, availability and delivery.</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{link ? 3 : 2}</span>
+            <span>Quote the reference {data.reference} in any message about this request.</span>
+          </li>
+        </ol>
+        {link && (
+          <a href={link} className="btn btn-lg mt-4 w-full bg-[#15803d] text-white hover:bg-[#166534]">
+            <chosen.Icon size={19} aria-hidden /> Open {chosen.label}
+          </a>
+        )}
+        {others.length > 0 && (
+          <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-600">
+            Or send it by
+            {others.map((c) => (
+              <a key={c.id} href={linkFor(data, c.id)} className="btn btn-sm btn-secondary">
+                <c.Icon size={15} aria-hidden /> {c.label}
+              </a>
+            ))}
+          </p>
+        )}
+      </div>
+
+      <p className="mt-6 text-center">
         <Link to="/products" className="font-semibold text-brand-700 underline underline-offset-2">
           Continue browsing
         </Link>

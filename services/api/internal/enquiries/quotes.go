@@ -2,14 +2,18 @@ package enquiries
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/sanyam/medicart/services/api/internal/auth"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+
+	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/notifications"
 	"github.com/sanyam/medicart/services/api/internal/platform/idgen"
 	"github.com/sanyam/medicart/services/api/internal/whatsapp"
@@ -53,6 +57,14 @@ type quoteReq struct {
 	// How the buyer chose to send the list: whatsapp (default), email or sms
 	// (iMessage on an iPhone). Recorded with the request.
 	Channel string `json:"channel" binding:"omitempty,oneof=whatsapp email sms"`
+	// Anything else the buyer wants the supplier to know.
+	Notes string `json:"notes" binding:"max=1000"`
+	// What the buyer typed or said before it became a list (AI helper).
+	OriginalInput string `json:"originalInput" binding:"max=2000"`
+	// Tokens of prescription files uploaded with POST /enquiries/attachments.
+	Attachments []string `json:"attachments" binding:"max=3,dive,max=128"`
+	// A retry with the same key returns the first enquiry instead of a duplicate.
+	IdempotencyKey string `json:"idempotencyKey" binding:"omitempty,min=16,max=64"`
 }
 
 // quotePhone returns the number to store (digits) and to show (+ and
@@ -257,15 +269,46 @@ func (h *Handlers) createQuote(c *gin.Context) {
 	if controlled {
 		message += "Controlled medicine: check the buyer's drug licence before you quote.\n"
 	}
-	if _, err := h.repo.pool.Exec(c.Request.Context(), `
-		INSERT INTO enquiries (business_id, channel, products_discussed, requested_items, intent, contact_name, contact_email,
-		                       contact_mobile, message, country_code, quote_reference, input_source)
-		VALUES ($1, 'WEB_FORM', $2, $3, 'quote request', $4, NULLIF($5, ''), $6, $7, $8, $9, $10)`,
-		businessID, products, requested, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode, ref, req.Source); err != nil {
+	if notes := singleLine(req.Notes); notes != "" {
+		fmt.Fprintf(&list, "\nNotes: %s\n", notes)
+		message += "Notes: " + notes + "\n"
+	}
+	if n := len(req.Attachments); n > 0 {
+		line := fmt.Sprintf("Prescription: %d %s attached to this request.\n", n, map[bool]string{true: "file", false: "files"}[n == 1])
+		list.WriteString("\n" + line)
+		message += line
+	}
+	// Stored (with its attachments) before any link is handed out, so the
+	// request survives even if WhatsApp never opens. A retry with the same
+	// idempotency key gets the first enquiry's reference back.
+	ctx := c.Request.Context()
+	duplicate := false
+	err = h.repo.pool.InTx(ctx, func(q db.Querier) error {
+		var id string
+		err := q.QueryRow(ctx, `
+			INSERT INTO enquiries (business_id, channel, products_discussed, requested_items, intent, contact_name, contact_email,
+			                       contact_mobile, message, country_code, quote_reference, input_source, idempotency_key, original_input)
+			VALUES ($1, 'WEB_FORM', $2, $3, 'quote request', $4, NULLIF($5, ''), $6, $7, $8, $9, $10, NULLIF($11, ''), NULLIF($12, ''))
+			ON CONFLICT (business_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+			RETURNING id::text`,
+			businessID, products, requested, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode, ref, req.Source,
+			req.IdempotencyKey, strings.TrimSpace(req.OriginalInput)).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			duplicate = true
+			return q.QueryRow(ctx, `SELECT quote_reference FROM enquiries WHERE business_id = $1 AND idempotency_key = $2`,
+				businessID, req.IdempotencyKey).Scan(&ref)
+		}
+		if err != nil {
+			return err
+		}
+		_, err = linkAttachments(ctx, q, businessID, id, req.Attachments)
+		return err
+	})
+	if err != nil {
 		httpx.Fail(c, fmt.Errorf("store quote request: %w", err))
 		return
 	}
-	if h.mailer.Enabled() && len(h.notifyTo) > 0 {
+	if !duplicate && h.mailer.Enabled() && len(h.notifyTo) > 0 {
 		h.mailer.SendAsync(notifications.Message{To: h.notifyTo, ReplyTo: strings.TrimSpace(req.Email),
 			Subject: "New quote request " + ref,
 			Body:    message + "\n\n" + list.String() + "\n" + h.siteURL + "/admin/enquiries\n"})

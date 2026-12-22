@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Download, Search, SearchX } from "lucide-react";
+import { AlertTriangle, Download, Paperclip, Search, SearchX } from "lucide-react";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { ENQUIRY_STATUS_LABELS, type Enquiry, type EnquiryStatus } from "../../types";
 
@@ -196,6 +196,13 @@ export default function AdminEnquiries() {
                           <span className="block whitespace-pre-line text-slate-700">{row.message}</span>
                         </details>
                       )}
+                      {row.originalInput && (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-slate-400">Buyer's own words</summary>
+                          <span className="block whitespace-pre-line text-slate-700">“{row.originalInput}”</span>
+                        </details>
+                      )}
+                      {row.attachmentCount > 0 && <Attachments id={row.id} count={row.attachmentCount} />}
                       {row.notes && <span className="mt-1 block italic text-slate-500">Note: {row.notes}</span>}
                     </td>
                     <td className="px-4 py-3">
@@ -379,6 +386,50 @@ function EditForm({ row, onSave, saving, error }: { row: Enquiry; onSave: (body:
 
 // The rows on screen (with the filters applied) as a spreadsheet. It holds
 // buyers' contact details: keep the file private.
+// Prescriptions attached by the buyer. Each link is signed and expires in a
+// few minutes; it is fetched only when staff ask for it.
+function Attachments({ id, count }: { id: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["enquiry-attachments", id],
+    queryFn: () => api.get<Envelope<{ id: string; name: string | null; contentType: string; size: number; url: string }[]>>(`/api/v1/admin/enquiries/${id}/attachments`),
+    enabled: open,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return (
+    <span className="mt-1 block">
+      {!open ? (
+        <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" onClick={() => setOpen(true)}>
+          <Paperclip size={12} aria-hidden /> {count === 1 ? "Prescription attached" : `${count} prescriptions attached`} · view
+        </button>
+      ) : isLoading ? (
+        <span className="text-xs text-slate-500">Getting a secure link…</span>
+      ) : isError ? (
+        <button type="button" className="text-xs text-red-700 underline" onClick={() => void refetch()}>
+          Couldn't get the files. Try again
+        </button>
+      ) : (
+        <span className="flex flex-wrap gap-2">
+          {(data?.data ?? []).map((a, i) => (
+            <a
+              key={a.id}
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+              onClick={() => setTimeout(() => void refetch(), 1000)}
+            >
+              <Paperclip size={12} aria-hidden /> {a.name || `Prescription ${i + 1}`} ({a.contentType === "application/pdf" ? "PDF" : "image"})
+            </a>
+          ))}
+          <span className="text-[11px] text-slate-400">Links expire in a few minutes.</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 function downloadCsv(rows: Enquiry[]) {
   const head = ["Reference", "Received", "Status", "Name", "Phone", "Email", "Country", "Source", "Products", "Not in catalogue",
     "Quote amount", "Currency", "Quote sent", "Won", "Closed", "Lost reason", "Notes"];

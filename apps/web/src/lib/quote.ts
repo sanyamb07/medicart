@@ -190,3 +190,65 @@ export const quoteSource = {
     }
   },
 };
+
+// What the buyer typed or said in the AI helper, sent with the enquiry so the
+// supplier can see the original words next to the list. At most 2,000 chars.
+const OKEY = "otd_quote_original";
+export const quoteOriginal = {
+  get(): string {
+    try {
+      return localStorage.getItem(OKEY) ?? "";
+    } catch {
+      return "";
+    }
+  },
+  add(text: string) {
+    const t = text.trim();
+    if (!t) return;
+    try {
+      const prev = localStorage.getItem(OKEY) ?? "";
+      if (prev.includes(t)) return;
+      localStorage.setItem(OKEY, (prev ? `${prev}\n${t}` : t).slice(-2000));
+    } catch {
+      /* private mode */
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(OKEY);
+    } catch {
+      /* private mode */
+    }
+  },
+};
+
+// Prescription files uploaded for the next enquiry. The token is a one-time
+// key the API gave for the upload; uploads expire after a day if not sent.
+export type QuoteAttachment = { token: string; name: string; contentType: string; size: number; uploadedAt: number };
+const AKEY = "otd_quote_attachments";
+export const MAX_ATTACHMENTS = 3;
+const ATTACHMENT_TTL = 23 * 3600 * 1000;
+export const quoteAttachments = {
+  get(): QuoteAttachment[] {
+    try {
+      const list = JSON.parse(localStorage.getItem(AKEY) ?? "[]") as QuoteAttachment[];
+      return Array.isArray(list) ? list.filter((a) => a && a.token && Date.now() - a.uploadedAt < ATTACHMENT_TTL) : [];
+    } catch {
+      return [];
+    }
+  },
+  set(list: QuoteAttachment[]) {
+    try {
+      localStorage.setItem(AKEY, JSON.stringify(list.slice(0, MAX_ATTACHMENTS)));
+    } catch {
+      /* private mode */
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(AKEY);
+    } catch {
+      /* private mode */
+    }
+  },
+};

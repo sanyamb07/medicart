@@ -96,3 +96,38 @@ Times before batch 1 went live were not recorded, so response times and the funn
 - **Speaking again adds to the list** instead of replacing it.
 - Search-box microphone: same permission and blocked help.
 - Tested (Playwright, fake speech recognition): desktop, Pixel 7, iPhone SE, microphone allowed and blocked, no page errors or sideways scroll.
+
+## Batch 3 — list editing, prescriptions, review and confirmation (2026-12-23)
+
+**Buyer side**
+- *Changes by typing or voice* on `/ai` (`apps/web/src/lib/listCommands.ts`, rule-based, no AI cost):
+  "make Dolo three strips", "add two more strips of Dolo", "remove Pan 40", "change the quantity to five",
+  Hinglish ("Pan 40 hatao", "Dolo teen strip kar do"). Only the named item changes; every change is
+  announced with **Undo**; a name that fits two items (Glycomet 500 / 1000) or no name with several
+  items asks "Which one?". Anything that isn't a change is looked up as a new medicine.
+  Unit test: `npm run test:unit` (18 phrasings).
+- *Status colours* on each card: green "Confirmed match", amber "Needs your choice", grey
+  "Not in catalogue · sent as written". A product is never chosen silently.
+- *Edit name or strength* (pencil): re-looks up that one item in place.
+- *Prescription upload* on `/quote` (`components/PrescriptionAttach.tsx`): consent tick first;
+  camera (phones), gallery or file; JPG/PNG/WebP/PDF up to 10 MB, 3 files; progress, preview,
+  replace, remove. Unticking consent deletes the uploads.
+- *Notes for the supplier*; *"Ready to send?"* review (counts, prescription, notes, method) with
+  Continue editing / Send enquiry; *confirmation screen* with reference + Copy, time, items,
+  what happens next. No response time is promised; no prices are shown.
+- *Duplicate sends*: each list carries an idempotency key; a retry or double tap returns the same
+  reference and stores one enquiry (unique partial index + `ON CONFLICT DO NOTHING`).
+
+**Server** (migration 26, additive: `enquiry_attachments`, `enquiries.idempotency_key`, `enquiries.original_input`)
+- `POST /api/v1/enquiries/attachments` — real type sniffed (must match the name), size limit,
+  ClamAV scan (production `MALWARE_SCANNER=clamd`), stored under `private/…`; the buyer gets a
+  one-time token (only its hash is kept). `DELETE …/attachments/:token` while unsent.
+- Tokens link to the enquiry inside the send transaction; expired (24h), reused or foreign tokens → 422.
+- Unsent uploads are purged hourly after 24h. Linked files live as long as the enquiry.
+- Staff: `GET /api/v1/admin/enquiries/:id/attachments` → short-lived signed links. Unsigned or
+  altered links → 403; responses are `private, no-store`. No public URL exists.
+- Admin enquiries list shows **Buyer's own words** (what they typed or said) and
+  **Prescription attached · view**.
+
+**Not done (needs credentials):** AI reading of prescription images stays off (`photos:false`);
+real-microphone testing needs a person with a microphone.

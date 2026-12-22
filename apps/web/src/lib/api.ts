@@ -89,3 +89,28 @@ export interface Envelope<T> {
   data: T;
   meta?: { page: number; pageSize: number; totalItems: number; totalPages: number };
 }
+
+/** Multipart upload with progress (fetch can't report upload progress). */
+export function uploadWithProgress<T>(path: string, form: FormData, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${BASE_URL}${path}`);
+    xhr.withCredentials = true;
+    if (currentBusinessSlug) xhr.setRequestHeader("X-Business-Slug", currentBusinessSlug);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => {
+      let body: { code?: string; message?: string; fields?: Record<string, string> } = {};
+      try {
+        body = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
+      else reject(new ApiError(xhr.status, body.code ?? "unknown_error", body.message ?? "The upload failed. Please try again.", body.fields));
+    };
+    xhr.onerror = () => reject(new ApiError(0, "network", "The upload failed: check your connection and try again."));
+    xhr.onabort = () => reject(new ApiError(0, "aborted", ""));
+    signal?.addEventListener("abort", () => xhr.abort());
+    xhr.send(form);
+  });
+}
