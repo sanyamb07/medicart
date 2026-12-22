@@ -73,6 +73,14 @@ npm run build
 # more workers than cores is fine, and the API easily serves 12 at once.
 PRERENDER_WORKERS="${PRERENDER_WORKERS:-12}" npm run prerender
 
+# Which commit this site was built from. The nightly GitHub rebuild
+# (.github/workflows/site-rebuild.yml) reads it and refuses to publish over a
+# site whose code isn't in master yet. "-dirty": built with uncommitted
+# changes to the site or this script, which the nightly job also won't replace.
+BUILD_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+[ -n "$(git -C "$ROOT" status --porcelain -- apps/web infra/scripts 2>/dev/null)" ] && BUILD_COMMIT="$BUILD_COMMIT-dirty"
+echo "$BUILD_COMMIT" > dist/build-commit.txt
+
 # A production bundle must not point at a developer server. (A bare
 # "http://localhost" with no port is React Router's dummy base for URL
 # parsing, not a destination, so the check looks for host:port.)

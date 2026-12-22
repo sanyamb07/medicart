@@ -8,6 +8,8 @@ name: Nightly site rebuild
 # rebuild → Run workflow; tick "force" to publish even when nothing changed).
 # It publishes only when the catalogue's sitemaps or the code changed since
 # the last successful run.
+# It never publishes over a live site whose code isn't in master (see "Live
+# site's code is in master"): merge first, and it resumes on its own.
 #
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN   Cloudflare token with Account › Cloudflare Pages › Edit
@@ -48,6 +50,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: master
+          fetch-depth: 0 # full history, for the check below
+
+      # Never publish over newer work: a site deployed from a laptop or a
+      # branch that isn't merged into master yet would be rolled back. Each
+      # deploy writes the commit it was built from to /build-commit.txt.
+      - name: Live site's code is in master
+        run: |
+          set -euo pipefail
+          live=$(curl -fsS "https://onetruedose.com/build-commit.txt?cb=$GITHUB_RUN_ID" | tr -d '[:space:]' || true)
+          echo "Live site built from: ${live:-unknown}"
+          if [[ ! "$live" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The live site doesn't say which commit it was built from (no /build-commit.txt, or built with uncommitted changes: '${live}'). It may hold work that isn't in master. Merge that work into master, then deploy it once with infra/scripts/deploy-frontend.sh (or run this workflow after checking), and the nightly rebuild resumes."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$live" HEAD 2>/dev/null; then
+            echo "::error::The live site was built from $live, which isn't in master. Publishing master would remove that work. Merge it into master first; the next run then goes ahead."
+            exit 1
+          fi
 
       # What the site is built from: the catalogue (the API's sitemaps carry
       # every listed product, its last change and its photo) and the code.
