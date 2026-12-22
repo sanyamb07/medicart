@@ -33,12 +33,16 @@ export const CAN_ORDER = !CATALOGUE_ONLY || LIMITED_ORDERING;
 /** This product can be bought here (the API enforces the same list). */
 export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMITED_ORDERING && p.orderable === true);
 
+/** What OneTrueDose deals in (owner's wording, 2026-12-22). Shown in the
+ *  site banner, the footer and on every help page of the quotes-only site. */
+export const DEALS_STATEMENT = "OneTrueDose deals only in prescription (Rx) medicines. We do not deal in NRx or narcotic products.";
+
 // One wording for the catalogue-only notice, used by the site banner, the
 // footer and the enquiry page. Changing it here changes it everywhere.
 export const CATALOGUE_NOTICE_SHORT = RX_ORDERING
   ? "Prescription medicines need a valid prescription, checked by our pharmacist before you pay."
   : QUOTES_ONLY
-  ? "Get quotes from licensed suppliers on WhatsApp. For prescription medicines the supplier may ask for a prescription or drug licence."
+  ? DEALS_STATEMENT + " Get quotes from licensed suppliers on WhatsApp; the supplier may ask for a prescription or drug licence."
   : MARKETPLACE
   ? "Build a list and get quotes from licensed suppliers on WhatsApp. Prescription medicines are quoted to licensed businesses only."
   : "Information only. OneTrueDose does not currently sell, dispense or ship medicines.";
@@ -47,7 +51,7 @@ export const CATALOGUE_NOTICE_LONG =
     ? "Products with an Add to cart button can be ordered here for delivery in India. Prescription medicines are supplied only " +
       "after our pharmacist approves a valid prescription. Products "
     : QUOTES_ONLY
-    ? "OneTrueDose connects buyers with licensed suppliers. We do not sell, stock, dispense or deliver medicines and take no " +
+    ? DEALS_STATEMENT + " OneTrueDose connects buyers with licensed suppliers. We do not sell, stock, dispense or deliver medicines and take no " +
       "payments: you request a quote here, and the supplier sets the price, invoices and delivers. For prescription medicines the " +
       "supplier may ask for a valid prescription or drug licence before quoting. Medicines "
     : LIMITED_ORDERING
