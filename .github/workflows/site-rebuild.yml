@@ -1,0 +1,119 @@
+name: Nightly site rebuild
+
+# Rebuilds onetruedose.com from the live catalogue and publishes it to
+# Cloudflare Pages, so new and changed products get their pages, titles,
+# structured data and sitemap entries without a manual deploy.
+#
+# Runs every night at 03:00 India time, and on demand (Actions → Nightly site
+# rebuild → Run workflow; tick "force" to publish even when nothing changed).
+# It publishes only when the catalogue's sitemaps or the code changed since
+# the last successful run.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   Cloudflare token with Account › Cloudflare Pages › Edit
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
+# Without them the run stops at the first step and nothing is published.
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 21:30 UTC = 03:00 IST
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the catalogue has not changed
+        type: boolean
+        default: false
+
+# One site deploy at a time; a manual run waits for the nightly one.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Secrets present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] ||
+            { echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository secrets"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      # What the site is built from: the catalogue (the API's sitemaps carry
+      # every listed product, its last change and its photo) and the code.
+      - name: Fingerprint catalogue and code
+        id: fp
+        run: |
+          set -euo pipefail
+          api=https://api.onetruedose.com
+          { git rev-parse HEAD
+            curl -fsS "$api/sitemap.xml"
+            for f in $(curl -fsS "$api/sitemap.xml" | grep -oE 'sitemaps/[a-z0-9-]+\.xml' | sort -u); do curl -fsS "$api/$f"; done
+          } | sha256sum | cut -c1-32 > fp.txt
+          echo "key=site-fp-$(cat fp.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Already published?
+        id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: fp.txt
+          key: ${{ steps.fp.outputs.key }}
+          lookup-only: true
+
+      - name: Nothing changed
+        if: steps.seen.outputs.cache-hit == 'true' && !inputs.force
+        run: echo "Catalogue and code unchanged since the last published build; nothing to do."
+
+      - uses: actions/setup-node@v4
+        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # The deploy script publishes in two steps (new files next to the live
+      # pages first) using a copy of the last published site.
+      - name: Restore last published site
+        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/onetruedose/last-dist
+          key: last-dist-${{ github.run_id }}
+          restore-keys: last-dist-
+
+      - name: Build and publish (indexing on)
+        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Never omit: the script's default is noindex, which would take
+          # the whole site out of search.
+          SITE_INDEXING: index
+          PRERENDER_WORKERS: "6"
+        run: |
+          # The build refuses a catalogue that changes while it runs; try once more.
+          infra/scripts/deploy-frontend.sh || { echo "Retrying in 5 minutes"; sleep 300; infra/scripts/deploy-frontend.sh; }
+
+      - name: Remember the published site
+        if: success() && (steps.seen.outputs.cache-hit != 'true' || inputs.force)
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/onetruedose/last-dist
+          key: last-dist-${{ github.run_id }}
+
+      - name: Remember the fingerprint
+        if: success() && steps.seen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: fp.txt
+          key: ${{ steps.fp.outputs.key }}

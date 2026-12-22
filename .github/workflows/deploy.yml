@@ -14,8 +14,7 @@ name: Deploy
 #   VPS_SSH_USER       — the deploy user on the VPS (not root)
 #   VPS_SSH_KEY        — private key matching a public key already in that
 #                        user's ~/.ssh/authorized_keys on the VPS
-#   CLOUDFLARE_API_TOKEN     — Cloudflare API token scoped to Pages:Edit only
-#   CLOUDFLARE_ACCOUNT_ID    — Cloudflare account ID
+# (The Cloudflare secrets are used by site-rebuild.yml, not here.)
 # No secret is needed to push to GHCR — GITHUB_TOKEN already has that scope
 # via the permissions block below.
 
@@ -65,27 +64,9 @@ jobs:
             ${{ steps.meta.outputs.image }}
             ghcr.io/${{ github.repository_owner }}/medicart-api:latest
 
-  deploy-frontend:
-    name: Build & deploy frontend to Cloudflare Pages
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-
-      # Same script as a manual deploy: catalogue-only build, localhost guard,
-      # security headers (_headers), then `wrangler pages deploy`.
-      - name: Build and deploy to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: infra/scripts/deploy-frontend.sh
+  # The site is NOT deployed from here: a push-triggered deploy without
+  # SITE_INDEXING=index would take onetruedose.com out of search, and would
+  # race manual deploys. It is rebuilt nightly by site-rebuild.yml instead.
 
   deploy-api:
     name: Deploy API to VPS

@@ -67,3 +67,24 @@ Do not submit the catalogue. Prescription medicines need Google's certification 
 - **Per-market addresses** (`/in/…`, `/uk/…`): one live market, so none are needed yet.
 - **Rules per country** for showing prescription medicines must be reviewed before a second market opens.
 - **Pages per composition** (all brands of one generic). Probably the most useful next step, after spelling variants are cleaned up.
+
+## Nightly rebuild (new products reach search automatically)
+
+`.github/workflows/site-rebuild.yml` rebuilds and publishes the site every
+night at 03:00 IST, with indexing on, but only when the catalogue (the API's
+sitemaps: products, last changes, photos, categories, manufacturers) or the
+code on `master` changed since the last published build. It can also be run by
+hand from GitHub: Actions → Nightly site rebuild → Run workflow.
+
+One-time setup, in GitHub → the repository → Settings → Secrets and variables
+→ Actions → New repository secret:
+
+1. `CLOUDFLARE_API_TOKEN`: in Cloudflare, My Profile → API Tokens → Create
+   Token → Custom token, permission **Account › Cloudflare Pages › Edit**,
+   account resources: the OneTrueDose account. Copy the token once.
+2. `CLOUDFLARE_ACCOUNT_ID`: Cloudflare dashboard → Workers & Pages → the
+   Account ID on the right.
+
+Until both exist the workflow stops at its first step and publishes nothing.
+The push-triggered `deploy.yml` no longer deploys the site: its default would
+have published with `noindex`.
