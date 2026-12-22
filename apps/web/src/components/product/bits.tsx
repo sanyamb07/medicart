@@ -149,7 +149,7 @@ export function ProductImage({
 }) {
   // State is keyed to the URL so a gallery switching images re-runs the
   // loading shimmer and clears an earlier failure.
-  const [state, setState] = useState<{ src: string | null; status: "loading" | "loaded" | "failed" }>({
+  const [state, setState] = useState<{ src: string | null; status: "loading" | "loaded" | "failed"; direct?: boolean }>({
     src,
     // Prerendered pictures must show before (or without) JavaScript.
     status: import.meta.env.SSR || boot.hydrating ? "loaded" : "loading",
@@ -163,15 +163,20 @@ export function ProductImage({
       </div>
     );
   }
-  const small = smallVariant(src);
+  // The page's main photo comes from the site's own address when it can; if
+  // that fails, once more straight from the API before giving up.
+  const viaSite = priority && !(state.src === src && state.direct) ? onSite(src) : null;
+  const shown = viaSite ?? src;
+  const fail = () => setState(viaSite ? { src, status: "loading", direct: true } : { src, status: "failed", direct: state.direct });
+  const small = smallVariant(shown);
   return (
     <div className="relative h-full w-full">
       {status === "loading" && (
         <div className="absolute inset-0 animate-pulse rounded-[inherit] bg-ink-100/70" aria-hidden />
       )}
       <img
-        src={src}
-        srcSet={small ? `${small} 400w, ${src.replace(/\.webp$/, "-800.webp")} 800w, ${src} 1200w` : undefined}
+        src={shown}
+        srcSet={small ? `${small} 400w, ${shown.replace(/\.webp$/, "-800.webp")} 800w, ${shown} 1200w` : undefined}
         sizes={small ? sizes : undefined}
         alt={alt}
         width={240}
@@ -183,15 +188,23 @@ export function ProductImage({
         ref={(el) => {
           if (!el?.complete || !el.currentSrc) return;
           // Prerendered pictures can finish (or fail) before React listens.
-          if (el.naturalWidth > 0 && status === "loading") setState({ src, status: "loaded" });
-          else if (el.naturalWidth === 0 && !src.includes(".svg")) setState({ src, status: "failed" });
+          if (el.naturalWidth > 0 && status === "loading") setState({ src, status: "loaded", direct: state.direct });
+          else if (el.naturalWidth === 0 && !src.includes(".svg")) fail();
         }}
-        onLoad={() => setState({ src, status: "loaded" })}
-        onError={() => setState({ src, status: "failed" })}
+        onLoad={() => setState({ src, status: "loaded", direct: state.direct })}
+        onError={fail}
         className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" || eager || priority ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
       />
     </div>
   );
+}
+
+// Product photos as the site serves them itself (functions/files/products),
+// when the build turns that on.
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+function onSite(src: string): string | null {
+  if (import.meta.env.VITE_PHOTO_PROXY !== "true" || !API_ORIGIN || !src.startsWith(`${API_ORIGIN}/files/products/`)) return null;
+  return smallVariant(src) ? src.slice(API_ORIGIN.length) : null;
 }
 
 // Product photos stored by the catalogue pipeline have a 400 px card-size

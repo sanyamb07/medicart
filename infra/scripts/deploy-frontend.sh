@@ -58,6 +58,9 @@ cd "$WEB"
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
 export VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
   VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true VITE_BUILD_REV="$REV"
+# The main photo of each page comes from the site's own address
+# (apps/web/functions/files/products): one connection fewer before it starts.
+export VITE_PHOTO_PROXY="${VITE_PHOTO_PROXY:-true}"
 # Optional, from the environment (docs/SEO.md): VITE_GSC_VERIFICATION, VITE_GA4_ID.
 export VITE_GSC_VERIFICATION="${VITE_GSC_VERIFICATION:-}" VITE_GA4_ID="${VITE_GA4_ID:-}"
 ASSETS_DIR="assets/r$(date +%Y%m%d%H%M%S)"
@@ -66,7 +69,9 @@ npm run build
 # One HTML file per public page, sitemaps, 404 page and redirects. Reads the
 # catalogue from the live API, so the API must be deployed first. Redeploy
 # after catalogue changes: new products get their page then.
-npm run prerender
+# Most of the time is spent waiting for the API across the ocean, not working:
+# more workers than cores is fine, and the API easily serves 12 at once.
+PRERENDER_WORKERS="${PRERENDER_WORKERS:-12}" npm run prerender
 
 # A production bundle must not point at a developer server. (A bare
 # "http://localhost" with no port is React Router's dummy base for URL
