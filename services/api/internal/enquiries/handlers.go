@@ -38,6 +38,7 @@ func (h *Handlers) WithEmailAlerts(m *notifications.Mailer, to []string, siteURL
 func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/enquiries", h.list)
 	r.PUT("/enquiries/:id", h.update)
+	r.GET("/enquiries/:id/events", h.events)
 }
 
 // RegisterPublic mounts the website enquiry form endpoint. The caller wraps
@@ -154,7 +155,23 @@ func (h *Handlers) list(c *gin.Context) {
 	if !ok {
 		return
 	}
-	rows, err := h.repo.List(c.Request.Context(), businessID, c.Query("status"))
+	f := Filter{Status: c.Query("status"), Country: c.Query("country"), Source: c.Query("source"), Query: c.Query("q")}
+	for _, d := range []struct {
+		key  string
+		dst  **time.Time
+		days int
+	}{{"from", &f.From, 0}, {"to", &f.To, 1}} { // "to" is inclusive of that day
+		if v := c.Query(d.key); v != "" {
+			t, err := time.Parse("2006-01-02", v)
+			if err != nil {
+				httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{d.key: "Use a date like 2026-12-31."}))
+				return
+			}
+			t = t.AddDate(0, 0, d.days)
+			*d.dst = &t
+		}
+	}
+	rows, err := h.repo.List(c.Request.Context(), businessID, f)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -162,10 +179,26 @@ func (h *Handlers) list(c *gin.Context) {
 	httpx.OK(c, rows)
 }
 
+func (h *Handlers) events(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	evs, err := h.repo.Events(c.Request.Context(), businessID, c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, evs)
+}
+
 type updateReq struct {
-	Status     string  `json:"status" binding:"required"`
-	Notes      *string `json:"notes"`
-	FollowUpAt *string `json:"followUpAt"` // RFC3339, optional
+	Status        string   `json:"status" binding:"required"`
+	Notes         *string  `json:"notes" binding:"omitempty,max=4000"`
+	FollowUpAt    *string  `json:"followUpAt"` // RFC3339, optional
+	QuoteAmount   *float64 `json:"quoteAmount"`
+	QuoteCurrency *string  `json:"quoteCurrency"`
+	LostReason    *string  `json:"lostReason"`
 }
 
 func (h *Handlers) update(c *gin.Context) {
@@ -187,12 +220,27 @@ func (h *Handlers) update(c *gin.Context) {
 		}
 		followUp = &t
 	}
-	row, err := h.repo.Update(c.Request.Context(), businessID, c.Param("id"), UpdateInput{
-		Status: req.Status, Notes: req.Notes, FollowUpAt: followUp,
-	})
+	in := UpdateInput{Status: req.Status, Notes: blankNil(req.Notes), FollowUpAt: followUp,
+		QuoteAmount: req.QuoteAmount, QuoteCurrency: blankNil(req.QuoteCurrency), LostReason: blankNil(req.LostReason)}
+	if in.QuoteCurrency != nil {
+		up := strings.ToUpper(*in.QuoteCurrency)
+		in.QuoteCurrency = &up
+	}
+	if p := httpx.CurrentPrincipal(c); p != nil {
+		in.ChangedBy = p.UserID
+	}
+	row, err := h.repo.Update(c.Request.Context(), businessID, c.Param("id"), in)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	httpx.OK(c, row)
+}
+
+func blankNil(s *string) *string {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	return &t
 }

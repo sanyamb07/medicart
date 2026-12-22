@@ -38,6 +38,7 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/products/:slug", h.getProduct)
 	r.GET("/categories", h.listCategories)
 	r.GET("/brands", h.listBrands)
+	r.GET("/search/suggest", h.suggest)
 	r.GET("/categories/:slug", h.groupSummary("category", h.repo.CategorySummary))
 	r.GET("/manufacturers", h.listMakers)
 	r.GET("/manufacturers/:slug", h.groupSummary("maker", h.repo.MakerSummary))

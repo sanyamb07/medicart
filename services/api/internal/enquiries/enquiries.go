@@ -8,6 +8,8 @@ package enquiries
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/sanyam/medicart/services/api/internal/db"
@@ -33,6 +35,17 @@ type Row struct {
 	Notes             *string    `json:"notes"`
 	CreatedAt         time.Time  `json:"createdAt"`
 	UpdatedAt         time.Time  `json:"updatedAt"`
+	// The quote workflow (migration 25).
+	QuoteReference *string    `json:"quoteReference"`
+	RequestedItems []string   `json:"requestedItems"` // asked for by name, not in the catalogue
+	InputSource    *string    `json:"inputSource"`    // search | ai_text | ai_voice | ai_photo
+	QuoteAmount    *float64   `json:"quoteAmount"`
+	QuoteCurrency  *string    `json:"quoteCurrency"`
+	LostReason     *string    `json:"lostReason"`
+	ReviewedAt     *time.Time `json:"reviewedAt"`
+	QuotedAt       *time.Time `json:"quotedAt"`
+	WonAt          *time.Time `json:"wonAt"`
+	ClosedAt       *time.Time `json:"closedAt"`
 }
 
 type Repo struct{ pool *db.Pool }
@@ -176,26 +189,60 @@ func (r *Repo) CreatePublic(ctx context.Context, businessID string, in PublicInp
 var rowColumns = `
 	e.id::text, e.customer_id::text, u.mobile, u.full_name, e.channel, e.products_discussed, e.search_queries,
 	e.intent, e.status, e.contact_name, e.contact_mobile, e.contact_email, e.message, e.country_code, e.follow_up_at, e.notes,
-	e.created_at, e.updated_at`
+	e.created_at, e.updated_at,
+	e.quote_reference, e.requested_items, e.input_source, e.quote_amount::float8, e.quote_currency, e.lost_reason,
+	e.reviewed_at, e.quoted_at, e.won_at, e.closed_at`
 
 func scanRow(row interface{ Scan(...any) error }) (*Row, error) {
 	var r Row
 	if err := row.Scan(&r.ID, &r.CustomerID, &r.Mobile, &r.FullName, &r.Channel, &r.ProductsDiscussed, &r.SearchQueries,
 		&r.Intent, &r.Status, &r.ContactName, &r.ContactMobile, &r.ContactEmail, &r.Message, &r.CountryCode, &r.FollowUpAt, &r.Notes,
-		&r.CreatedAt, &r.UpdatedAt); err != nil {
+		&r.CreatedAt, &r.UpdatedAt,
+		&r.QuoteReference, &r.RequestedItems, &r.InputSource, &r.QuoteAmount, &r.QuoteCurrency, &r.LostReason,
+		&r.ReviewedAt, &r.QuotedAt, &r.WonAt, &r.ClosedAt); err != nil {
 		return nil, err
 	}
 	return &r, nil
 }
 
-// List returns a business's enquiries, most recently updated first,
-// optionally filtered to one status.
-func (r *Repo) List(ctx context.Context, businessID, status string) ([]*Row, error) {
-	where := "e.business_id = $1"
+// Filter narrows the admin list. Every field is optional.
+type Filter struct {
+	Status  string
+	Country string
+	Source  string // an input_source, or a channel (WEB_FORM, OTHER, AI_CHAT)
+	Query   string // name, phone, email, reference, product or requested item
+	From    *time.Time
+	To      *time.Time // exclusive
+}
+
+// List returns a business's enquiries, newest first.
+func (r *Repo) List(ctx context.Context, businessID string, f Filter) ([]*Row, error) {
+	where := []string{"e.business_id = $1"}
 	args := []any{businessID}
-	if status != "" {
-		where += " AND e.status = $2"
-		args = append(args, status)
+	add := func(cond string, v any) {
+		args = append(args, v)
+		where = append(where, strings.ReplaceAll(cond, "$?", fmt.Sprintf("$%d", len(args))))
+	}
+	if f.Status != "" {
+		add("e.status = $?", f.Status)
+	}
+	if f.Country != "" {
+		add("e.country_code = $?", strings.ToUpper(f.Country))
+	}
+	if f.Source != "" {
+		add("(e.input_source = $? OR e.channel = $?)", f.Source)
+	}
+	if f.From != nil {
+		add("e.created_at >= $?", *f.From)
+	}
+	if f.To != nil {
+		add("e.created_at < $?", *f.To)
+	}
+	if q := strings.TrimSpace(f.Query); q != "" {
+		add(`(e.contact_name ILIKE $? OR e.contact_mobile ILIKE $? OR e.contact_email::text ILIKE $?
+		      OR e.quote_reference ILIKE $? OR e.message ILIKE $?
+		      OR array_to_string(e.products_discussed, ' ') ILIKE $? OR array_to_string(e.requested_items, ' ') ILIKE $?)`,
+			"%"+escapeLike(q)+"%")
 	}
 	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
 		SELECT %s
@@ -203,7 +250,8 @@ func (r *Repo) List(ctx context.Context, businessID, status string) ([]*Row, err
 		  LEFT JOIN customer_profiles cp ON cp.id = e.customer_id
 		  LEFT JOIN users u ON u.id = cp.user_id
 		 WHERE %s
-		 ORDER BY e.updated_at DESC`, rowColumns, where), args...)
+		 ORDER BY e.created_at DESC
+		 LIMIT 2000`, rowColumns, strings.Join(where, " AND ")), args...)
 	if err != nil {
 		return nil, fmt.Errorf("list enquiries: %w", err)
 	}
@@ -219,48 +267,145 @@ func (r *Repo) List(ctx context.Context, businessID, status string) ([]*Row, err
 	return out, rows.Err()
 }
 
-// UpdateInput is a business's edit to one enquiry.
-type UpdateInput struct {
-	Status     string
-	Notes      *string
-	FollowUpAt *time.Time
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(s)
 }
+
+// Statuses, in workflow order. A sale (WON) is set only by a person.
+var Statuses = []string{"NEW", "UNDER_REVIEW", "QUOTE_PREPARED", "QUOTE_SENT", "WON", "LOST", "NO_RESPONSE", "CANCELLED"}
 
 func validStatus(s string) bool {
-	switch s {
-	case "NEW", "CONTACTED", "INTERESTED", "AWAITING_RESPONSE", "CONVERTED", "LOST":
-		return true
-	default:
-		return false
+	for _, x := range Statuses {
+		if x == s {
+			return true
+		}
 	}
+	return false
 }
 
-// Update sets status/notes/follow-up for one of a business's own enquiries.
+// UpdateInput is a business's edit to one enquiry. Nil pointers clear the
+// field; the form always sends the whole record.
+type UpdateInput struct {
+	Status        string
+	Notes         *string
+	FollowUpAt    *time.Time
+	QuoteAmount   *float64
+	QuoteCurrency *string
+	LostReason    *string
+	ChangedBy     string // user id, for the audit log
+}
+
+// Update sets one of a business's own enquiries' status and outcome, stamps
+// when each step first happened, and logs a status change.
 func (r *Repo) Update(ctx context.Context, businessID, enquiryID string, in UpdateInput) (*Row, error) {
 	if !validStatus(in.Status) {
 		return nil, httpx.ErrValidation.WithFields(map[string]string{"status": "Invalid enquiry status."})
 	}
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE enquiries SET status = $3, notes = $4, follow_up_at = $5
-		 WHERE id = $1 AND business_id = $2`,
-		enquiryID, businessID, in.Status, in.Notes, in.FollowUpAt)
+	if in.QuoteAmount != nil && (*in.QuoteAmount < 0 || *in.QuoteAmount > 1e10) {
+		return nil, httpx.ErrValidation.WithFields(map[string]string{"quoteAmount": "Enter an amount of 0 or more."})
+	}
+	if in.QuoteAmount != nil && (in.QuoteCurrency == nil || !currencyRe.MatchString(*in.QuoteCurrency)) {
+		return nil, httpx.ErrValidation.WithFields(map[string]string{"quoteCurrency": "Choose the quote's currency."})
+	}
+	if in.QuoteAmount == nil {
+		in.QuoteCurrency = nil
+	}
+	if in.Status != "LOST" {
+		in.LostReason = nil
+	}
+	if in.LostReason != nil && len(*in.LostReason) > 300 {
+		return nil, httpx.ErrValidation.WithFields(map[string]string{"lostReason": "Keep the reason under 300 characters."})
+	}
+	var changedBy *string
+	if in.ChangedBy != "" {
+		changedBy = &in.ChangedBy
+	}
+	err := r.pool.InTx(ctx, func(q db.Querier) error {
+		var from string
+		if err := q.QueryRow(ctx, `SELECT status FROM enquiries WHERE id = $1 AND business_id = $2 FOR UPDATE`,
+			enquiryID, businessID).Scan(&from); err != nil {
+			if db.IsNoRows(err) {
+				return httpx.ErrNotFound
+			}
+			return fmt.Errorf("lock enquiry: %w", err)
+		}
+		if _, err := q.Exec(ctx, `
+			UPDATE enquiries SET status = $2, notes = $3, follow_up_at = $4,
+			       quote_amount = $5, quote_currency = $6, lost_reason = $7,
+			       reviewed_at = COALESCE(reviewed_at, CASE WHEN $2 <> 'NEW' THEN now() END),
+			       quoted_at   = CASE WHEN $2 IN ('QUOTE_SENT', 'WON', 'LOST', 'NO_RESPONSE', 'CANCELLED') THEN quoted_at
+			                          ELSE NULL END,
+			       won_at      = CASE WHEN $2 = 'WON' THEN COALESCE(won_at, now()) END,
+			       closed_at   = CASE WHEN $2 IN ('WON', 'LOST', 'NO_RESPONSE', 'CANCELLED') THEN COALESCE(closed_at, now()) END
+			 WHERE id = $1`,
+			enquiryID, in.Status, in.Notes, in.FollowUpAt, in.QuoteAmount, in.QuoteCurrency, in.LostReason); err != nil {
+			return fmt.Errorf("update enquiry: %w", err)
+		}
+		// The quote counts as sent the first time the status says so (or
+		// jumps past it); going back before QUOTE_SENT clears it above.
+		if in.Status == "QUOTE_SENT" || in.Status == "WON" {
+			if _, err := q.Exec(ctx, `UPDATE enquiries SET quoted_at = COALESCE(quoted_at, now()) WHERE id = $1`, enquiryID); err != nil {
+				return fmt.Errorf("stamp quote: %w", err)
+			}
+		}
+		if from != in.Status {
+			if _, err := q.Exec(ctx, `
+				INSERT INTO enquiry_status_events (enquiry_id, from_status, to_status, changed_by) VALUES ($1, $2, $3, $4)`,
+				enquiryID, from, in.Status, changedBy); err != nil {
+				return fmt.Errorf("log status change: %w", err)
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("update enquiry: %w", err)
+		return nil, err
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, httpx.ErrNotFound
-	}
-	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
+	return r.Get(ctx, businessID, enquiryID)
+}
+
+var currencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
+
+// Get returns one of a business's enquiries.
+func (r *Repo) Get(ctx context.Context, businessID, enquiryID string) (*Row, error) {
+	row, err := scanRow(r.pool.QueryRow(ctx, fmt.Sprintf(`
 		SELECT %s FROM enquiries e
 		  LEFT JOIN customer_profiles cp ON cp.id = e.customer_id
 		  LEFT JOIN users u ON u.id = cp.user_id
-		 WHERE e.id = $1`, rowColumns), enquiryID)
-	if err != nil {
-		return nil, fmt.Errorf("reload enquiry: %w", err)
-	}
-	defer rows.Close()
-	if !rows.Next() {
+		 WHERE e.id = $1 AND e.business_id = $2`, rowColumns), enquiryID, businessID))
+	if db.IsNoRows(err) {
 		return nil, httpx.ErrNotFound
 	}
-	return scanRow(rows)
+	return row, err
+}
+
+// StatusEvent is one entry of an enquiry's status history.
+type StatusEvent struct {
+	FromStatus *string   `json:"fromStatus"`
+	ToStatus   string    `json:"toStatus"`
+	ChangedBy  *string   `json:"changedBy"` // the staff member's name or email
+	CreatedAt  time.Time `json:"createdAt"`
+}
+
+// Events returns an enquiry's status history, oldest first.
+func (r *Repo) Events(ctx context.Context, businessID, enquiryID string) ([]StatusEvent, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT ev.from_status, ev.to_status, COALESCE(u.full_name, u.email::text), ev.created_at
+		  FROM enquiry_status_events ev
+		  JOIN enquiries e ON e.id = ev.enquiry_id AND e.business_id = $2
+		  LEFT JOIN users u ON u.id = ev.changed_by
+		 WHERE ev.enquiry_id = $1
+		 ORDER BY ev.created_at`, enquiryID, businessID)
+	if err != nil {
+		return nil, fmt.Errorf("enquiry events: %w", err)
+	}
+	defer rows.Close()
+	out := []StatusEvent{}
+	for rows.Next() {
+		var e StatusEvent
+		if err := rows.Scan(&e.FromStatus, &e.ToStatus, &e.ChangedBy, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }

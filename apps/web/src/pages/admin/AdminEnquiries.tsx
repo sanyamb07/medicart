@@ -1,37 +1,70 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Download, Search, SearchX } from "lucide-react";
 import { api, ApiError, type Envelope } from "../../lib/api";
-import { LEAD_STATUS_LABELS, type Enquiry, type LeadStatus } from "../../types";
+import { ENQUIRY_STATUS_LABELS, type Enquiry, type EnquiryStatus } from "../../types";
 
-const STATUS_STYLE: Record<LeadStatus, string> = {
-  NEW: "bg-slate-100 text-slate-600",
-  CONTACTED: "bg-blue-50 text-blue-700",
-  INTERESTED: "bg-amber-50 text-amber-700",
-  AWAITING_RESPONSE: "bg-purple-50 text-purple-700",
-  CONVERTED: "bg-green-50 text-green-700",
+// Enquiries: every request from the site, from NEW to a confirmed sale. A
+// sale (WON) is only ever recorded here by a person; sending a quote is not a
+// sale. Status changes are logged with who made them.
+
+const STATUS_STYLE: Record<EnquiryStatus, string> = {
+  NEW: "bg-slate-100 text-slate-700",
+  UNDER_REVIEW: "bg-blue-50 text-blue-700",
+  QUOTE_PREPARED: "bg-indigo-50 text-indigo-700",
+  QUOTE_SENT: "bg-purple-50 text-purple-700",
+  WON: "bg-green-50 text-green-700",
   LOST: "bg-red-50 text-red-700",
+  NO_RESPONSE: "bg-amber-50 text-amber-800",
+  CANCELLED: "bg-slate-100 text-slate-500",
 };
+
+const SOURCES: { value: string; label: string }[] = [
+  { value: "search", label: "Search / quote list" },
+  { value: "ai_text", label: "AI: typed" },
+  { value: "ai_voice", label: "AI: microphone" },
+  { value: "ai_photo", label: "AI: photo" },
+  { value: "OTHER", label: "WhatsApp button" },
+  { value: "WEB_FORM", label: "Website form" },
+  { value: "AI_CHAT", label: "AI chat" },
+];
+const sourceLabel = (r: Enquiry) =>
+  SOURCES.find((s) => s.value === r.inputSource)?.label ?? SOURCES.find((s) => s.value === r.channel)?.label ?? r.channel;
+
+const COUNTRIES = ["IN", "US", "GB", "SG", "AU"];
+const CURRENCIES = ["INR", "USD", "GBP", "SGD", "AUD", "EUR"];
+const currencyFor = (country: string | null) => ({ IN: "INR", US: "USD", GB: "GBP", SG: "SGD", AU: "AUD" })[country ?? ""] ?? "USD";
+const LOST_REASONS = ["Price too high", "Not available", "Bought elsewhere", "Needs prescription / licence", "Can't ship to country", "Changed mind"];
+
+type Filters = { q: string; status: string; country: string; source: string; from: string; to: string };
+const NO_FILTERS: Filters = { q: "", status: "", country: "", source: "", from: "", to: "" };
 
 export default function AdminEnquiries() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState("");
+  const [draft, setDraft] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [editing, setEditing] = useState<string | null>(null);
 
+  const qs = useMemo(() => {
+    const p = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => v && p.set(k, v));
+    return p.toString();
+  }, [filters]);
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["enquiries", filter],
-    queryFn: () => api.get<Envelope<Enquiry[]>>(`/api/v1/admin/enquiries${filter ? `?status=${filter}` : ""}`),
+    queryKey: ["enquiries", qs],
+    queryFn: () => api.get<Envelope<Enquiry[]>>(`/api/v1/admin/enquiries${qs ? `?${qs}` : ""}`),
     retry: false,
   });
+  const rows = data?.data ?? [];
 
   const update = useMutation({
-    mutationFn: (row: { id: string; status: LeadStatus; notes: string | null }) =>
-      api.put(`/api/v1/admin/enquiries/${row.id}`, { status: row.status, notes: row.notes }),
-    onSuccess: () => {
+    mutationFn: (v: { id: string; body: Record<string, unknown> }) => api.put<Envelope<Enquiry>>(`/api/v1/admin/enquiries/${v.id}`, v.body),
+    onSuccess: (_, v) => {
       setEditing(null);
       void qc.invalidateQueries({ queryKey: ["enquiries"] });
+      void qc.invalidateQueries({ queryKey: ["enquiry-events", v.id] });
     },
   });
 
@@ -40,43 +73,101 @@ export default function AdminEnquiries() {
     return null;
   }
 
+  const counts = rows.reduce<Partial<Record<EnquiryStatus, number>>>((m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }), {});
+  const setF = (k: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const next = { ...draft, [k]: e.target.value };
+    setDraft(next);
+    if (k !== "q") setFilters(next); // selects and dates apply at once; search on Enter
+  };
+
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-5">
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
           <h1 className="text-lg font-bold text-slate-900">Enquiries</h1>
-          <p className="text-sm text-slate-500">Who asked for what. Tap a phone number to open the WhatsApp chat.</p>
+          <p className="text-sm text-slate-500">Every request, from new to a confirmed sale. Tap a phone number to open the WhatsApp chat.</p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => downloadCsv(rows)}
+            disabled={rows.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download size={15} aria-hidden /> Export CSV
+          </button>
           <Link to="/admin/catalog" className="text-sm text-slate-400 hover:text-slate-600">Catalog</Link>
           <Link to="/admin/customers" className="text-sm text-slate-400 hover:text-slate-600">Customers</Link>
         </div>
       </div>
 
-      <select value={filter} onChange={(e) => setFilter(e.target.value)} className="input w-auto text-sm mb-4">
-        <option value="">All statuses</option>
-        {Object.entries(LEAD_STATUS_LABELS).map(([code, label]) => (
-          <option key={code} value={code}>{label}</option>
-        ))}
-      </select>
+      <form
+        className="mb-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFilters(draft);
+        }}
+      >
+        <label className="relative">
+          <span className="sr-only">Search enquiries</span>
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input value={draft.q} onChange={setF("q")} className="input pl-9 text-sm" placeholder="Name, phone, email, reference, medicine… (Enter)" />
+        </label>
+        <select value={draft.status} onChange={setF("status")} className="input text-sm" aria-label="Status">
+          <option value="">All statuses</option>
+          {Object.entries(ENQUIRY_STATUS_LABELS).map(([code, label]) => (
+            <option key={code} value={code}>{label}</option>
+          ))}
+        </select>
+        <select value={draft.country} onChange={setF("country")} className="input text-sm" aria-label="Country">
+          <option value="">All countries</option>
+          {COUNTRIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+        <select value={draft.source} onChange={setF("source")} className="input text-sm" aria-label="Source">
+          <option value="">All sources</option>
+          {SOURCES.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
+        <input type="date" value={draft.from} onChange={setF("from")} className="input text-sm" aria-label="From date" />
+        <input type="date" value={draft.to} onChange={setF("to")} className="input text-sm" aria-label="To date" />
+      </form>
+
+      {rows.length > 0 && (
+        <p className="mb-3 flex flex-wrap gap-1.5 text-xs">
+          <span className="rounded-full bg-slate-800 px-2 py-0.5 font-medium text-white">{rows.length} shown</span>
+          {(Object.keys(ENQUIRY_STATUS_LABELS) as EnquiryStatus[])
+            .filter((s) => counts[s])
+            .map((s) => (
+              <span key={s} className={`rounded-full px-2 py-0.5 font-medium ${STATUS_STYLE[s]}`}>
+                {ENQUIRY_STATUS_LABELS[s]} {counts[s]}
+              </span>
+            ))}
+        </p>
+      )}
 
       {isLoading && <p className="text-slate-400">Loading…</p>}
+      {isError && !(error instanceof ApiError && error.status === 401) && (
+        <p role="alert" className="text-sm text-red-700">{error instanceof ApiError ? error.message : "Couldn't load enquiries."}</p>
+      )}
 
       {data && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th className="text-left px-4 py-2.5">Customer</th>
-                <th className="text-left px-4 py-2.5">Products discussed</th>
-                <th className="text-left px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-left">Customer</th>
+                <th className="px-4 py-2.5 text-left">Request</th>
+                <th className="px-4 py-2.5 text-left">Status</th>
                 <th className="px-4 py-2.5"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.data.map((row) => (
+              {rows.map((row) => (
                 <Fragment key={row.id}>
-                  <tr className="hover:bg-slate-50">
+                  <tr className="align-top hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <span className="block font-medium text-slate-800">{row.fullName ?? row.contactName ?? "Unnamed"}</span>
                       <span className="block text-xs text-slate-400">
@@ -84,45 +175,66 @@ export default function AdminEnquiries() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
-                      {row.productsDiscussed.length > 0 ? row.productsDiscussed.join(", ") : "—"}
-                      {row.message && <span className="mt-1 block whitespace-pre-line text-slate-700">{row.message}</span>}
+                      <span className="block text-slate-400">
+                        {row.quoteReference && <span className="font-mono font-medium text-slate-600">{row.quoteReference}</span>}
+                        {row.quoteReference && " · "}
+                        {fmtDate(row.createdAt)} · {sourceLabel(row)}
+                      </span>
+                      <span className="mt-1 block text-slate-700">{row.productsDiscussed.length > 0 ? row.productsDiscussed.join(", ") : row.requestedItems.length ? "" : "—"}</span>
+                      {row.requestedItems.length > 0 && (
+                        <span className="mt-1 flex items-start gap-1 text-amber-800">
+                          <SearchX size={12} className="mt-0.5 shrink-0" aria-hidden />
+                          <span>
+                            <span className="font-medium">Not in catalogue:</span> {row.requestedItems.join(", ")}
+                          </span>
+                        </span>
+                      )}
+                      {row.message && (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-slate-400">Message</summary>
+                          <span className="block whitespace-pre-line text-slate-700">{row.message}</span>
+                        </details>
+                      )}
+                      {row.notes && <span className="mt-1 block italic text-slate-500">Note: {row.notes}</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[row.status]}`}>
+                        {ENQUIRY_STATUS_LABELS[row.status] ?? row.status}
+                      </span>
+                      {row.quoteAmount != null && (
+                        <span className="mt-1 block text-xs font-medium text-slate-700">{fmtMoney(row.quoteAmount, row.quoteCurrency)}</span>
+                      )}
+                      {row.status === "LOST" && row.lostReason && <span className="mt-1 block text-xs text-slate-500">{row.lostReason}</span>}
                       {row.status === "NEW" && (
-                        <span className="ml-2 inline-flex items-center gap-1 text-amber-600">
-                          <AlertTriangle size={11} /> Needs follow-up
+                        <span className="mt-1 flex items-center gap-1 text-xs text-amber-600">
+                          <AlertTriangle size={11} /> Needs review
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLE[row.status]}`}>
-                        {LEAD_STATUS_LABELS[row.status]}
-                      </span>
-                    </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => setEditing(editing === row.id ? null : row.id)}
-                        className="text-xs font-medium text-brand-600 hover:underline"
-                      >
+                      <button onClick={() => setEditing(editing === row.id ? null : row.id)} className="text-xs font-medium text-brand-600 hover:underline">
                         {editing === row.id ? "Close" : "Update"}
                       </button>
                     </td>
                   </tr>
                   {editing === row.id && (
                     <tr className="bg-brand-50/40">
-                      <td colSpan={4} className="px-4 py-3">
+                      <td colSpan={4} className="px-4 py-4">
                         <EditForm
                           row={row}
                           saving={update.isPending}
-                          onSave={(status, notes) => update.mutate({ id: row.id, status, notes })}
+                          error={update.error instanceof ApiError ? update.error.message : update.error ? "Couldn't save." : ""}
+                          onSave={(body) => update.mutate({ id: row.id, body })}
                         />
                       </td>
                     </tr>
                   )}
                 </Fragment>
               ))}
-              {data.data.length === 0 && (
+              {rows.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
-                    No enquiries yet.
+                    {qs ? "No enquiries match these filters." : "No enquiries yet."}
                   </td>
                 </tr>
               )}
@@ -131,11 +243,20 @@ export default function AdminEnquiries() {
         </div>
       )}
 
-      <Link to="/" className="inline-block mt-6 text-sm text-slate-400 hover:text-slate-600">
+      <Link to="/" className="mt-6 inline-block text-sm text-slate-400 hover:text-slate-600">
         ← Back to storefront
       </Link>
     </div>
   );
+}
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function fmtMoney(n: number, cur: string | null) {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency: cur ?? "USD" }).format(n);
+  } catch {
+    return `${cur ?? ""} ${n}`;
+  }
 }
 
 // Indian numbers are stored as 10 digits, all others with their country code.
@@ -156,39 +277,126 @@ function Contact({ row }: { row: Enquiry }) {
   );
 }
 
-function EditForm({
-  row,
-  onSave,
-  saving,
-}: {
-  row: Enquiry;
-  onSave: (status: LeadStatus, notes: string | null) => void;
-  saving: boolean;
-}) {
-  const [status, setStatus] = useState<LeadStatus>(row.status);
+interface StatusEvent {
+  fromStatus: EnquiryStatus | null;
+  toStatus: EnquiryStatus;
+  changedBy: string | null;
+  createdAt: string;
+}
+
+function EditForm({ row, onSave, saving, error }: { row: Enquiry; onSave: (body: Record<string, unknown>) => void; saving: boolean; error: string }) {
+  const [status, setStatus] = useState<EnquiryStatus>(row.status);
   const [notes, setNotes] = useState(row.notes ?? "");
+  const [amount, setAmount] = useState(row.quoteAmount != null ? String(row.quoteAmount) : "");
+  const [currency, setCurrency] = useState(row.quoteCurrency ?? currencyFor(row.countryCode));
+  const [reason, setReason] = useState(row.lostReason ?? "");
+  const events = useQuery({
+    queryKey: ["enquiry-events", row.id],
+    queryFn: () => api.get<Envelope<StatusEvent[]>>(`/api/v1/admin/enquiries/${row.id}/events`),
+  });
+  const amountNum = amount.trim() === "" ? null : Number(amount);
+  const badAmount = amountNum != null && (!Number.isFinite(amountNum) || amountNum < 0);
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-500">Status</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value as EnquiryStatus)} className="input w-auto text-sm">
+            {Object.entries(ENQUIRY_STATUS_LABELS).map(([code, label]) => (
+              <option key={code} value={code}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-500">Quote amount</span>
+          <span className="flex gap-1">
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="input w-auto text-sm" aria-label="Currency">
+              {CURRENCIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="input w-32 text-sm" placeholder="0.00" />
+          </span>
+        </label>
+        {status === "LOST" && (
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-500">Why lost</span>
+            <input list={`reasons-${row.id}`} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="input w-56 text-sm" placeholder="Choose or type" />
+            <datalist id={`reasons-${row.id}`}>
+              {LOST_REASONS.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
+          </label>
+        )}
+      </div>
       <label className="block">
-        <span className="block text-xs font-medium text-slate-500 mb-1">Status</span>
-        <select value={status} onChange={(e) => setStatus(e.target.value as LeadStatus)} className="input text-sm w-auto">
-          {Object.entries(LEAD_STATUS_LABELS).map(([code, label]) => (
-            <option key={code} value={code}>{label}</option>
-          ))}
-        </select>
+        <span className="mb-1 block text-xs font-medium text-slate-500">Notes (internal)</span>
+        <textarea value={notes} maxLength={4000} onChange={(e) => setNotes(e.target.value)} className="input min-h-16 w-full text-sm" placeholder="What was quoted, follow-up…" />
       </label>
-      <label className="block flex-1 min-w-[16rem]">
-        <span className="block text-xs font-medium text-slate-500 mb-1">Notes</span>
-        <input value={notes} onChange={(e) => setNotes(e.target.value)} className="input text-sm w-full" placeholder="Follow-up notes…" />
-      </label>
-      <button
-        disabled={saving}
-        onClick={() => onSave(status, notes || null)}
-        className="bg-brand-600 text-white text-xs font-semibold rounded-lg px-4 py-2 disabled:opacity-50"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
+      {status === "WON" && row.status !== "WON" && (
+        <p className="text-xs text-green-800">Mark as won only when the buyer has confirmed and paid or ordered. Sending a quote is not a sale.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          disabled={saving || badAmount}
+          onClick={() =>
+            onSave({
+              status,
+              notes: notes.trim() || null,
+              followUpAt: row.followUpAt,
+              quoteAmount: amountNum,
+              quoteCurrency: amountNum != null ? currency : null,
+              lostReason: status === "LOST" ? reason.trim() || null : null,
+            })
+          }
+          className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+        {badAmount && <span className="text-xs text-red-700">Enter an amount of 0 or more.</span>}
+        {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
+      </div>
+      <div className="text-xs text-slate-500">
+        <span className="font-medium text-slate-600">History: </span>
+        received {fmtDate(row.createdAt)}
+        {row.reviewedAt && ` · reviewed ${fmtDate(row.reviewedAt)}`}
+        {row.quotedAt && ` · quote sent ${fmtDate(row.quotedAt)}`}
+        {row.wonAt && ` · won ${fmtDate(row.wonAt)}`}
+        {row.closedAt && !row.wonAt && ` · closed ${fmtDate(row.closedAt)}`}
+        {(events.data?.data ?? []).map((e, i) => (
+          <span key={i} className="block">
+            {fmtDate(e.createdAt)}: {e.fromStatus ? ENQUIRY_STATUS_LABELS[e.fromStatus] ?? e.fromStatus : "—"} → {ENQUIRY_STATUS_LABELS[e.toStatus] ?? e.toStatus}
+            {e.changedBy && ` by ${e.changedBy}`}
+          </span>
+        ))}
+      </div>
     </div>
   );
+}
+
+// The rows on screen (with the filters applied) as a spreadsheet. It holds
+// buyers' contact details: keep the file private.
+function downloadCsv(rows: Enquiry[]) {
+  const head = ["Reference", "Received", "Status", "Name", "Phone", "Email", "Country", "Source", "Products", "Not in catalogue",
+    "Quote amount", "Currency", "Quote sent", "Won", "Closed", "Lost reason", "Notes"];
+  const cell = (v: unknown) => {
+    const s = v == null ? "" : String(v);
+    // Quote, and stop spreadsheet formulas (=, +, -, @) from running.
+    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const lines = rows.map((r) =>
+    [r.quoteReference, r.createdAt, r.status, r.fullName ?? r.contactName, r.mobile ?? r.contactMobile, r.contactEmail, r.countryCode, sourceLabel(r),
+      r.productsDiscussed.join("; "), r.requestedItems.join("; "), r.quoteAmount, r.quoteCurrency, r.quotedAt, r.wonAt, r.closedAt, r.lostReason, r.notes]
+      .map(cell)
+      .join(","),
+  );
+  const blob = new Blob([`\uFEFF${[head.map(cell).join(","), ...lines].join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

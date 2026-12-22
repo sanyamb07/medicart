@@ -57,3 +57,16 @@ func TestQuoteContactLinks(t *testing.T) {
 		t.Fatal("empty contact must give no link")
 	}
 }
+
+func TestCleanRequests(t *testing.T) {
+	got := cleanRequests([]RequestedItem{{Text: " Crocin ", Qty: 2}, {Text: "crocin", Qty: 1}, {Text: "  ", Qty: 1}, {Text: "Pan\n40", Qty: 0}})
+	want := []string{"Crocin x 2", "Pan 40 x 1"}
+	if len(got) != len(want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

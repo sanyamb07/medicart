@@ -1,9 +1,10 @@
 import { categoryPath } from "../lib/paths";
-import { useQuoteList } from "../lib/quote";
+import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, ClipboardList, Package, ShoppingCart, User, ShoppingBag } from "lucide-react";
+import { FileUp, Heart, ClipboardList, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
@@ -87,7 +88,8 @@ export default function Header() {
     io.observe(el);
     return () => io.disconnect();
   }, [location.pathname]);
-  const quoteCount = useQuoteList().length;
+  const quoteCount = useQuoteList().length + useQuoteRequests().length;
+  const aiEnabled = useAiEnabled();
   const firstName = user?.fullName?.split(" ")[0];
 
   return (
@@ -125,6 +127,11 @@ export default function Header() {
               )}
 
               <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
+                {aiEnabled && (
+                  <Link to="/ai" className="icon-btn sm:w-auto sm:gap-1.5 sm:px-2.5 sm:text-sm sm:font-medium text-brand-700" aria-label={AI_NAME} title={AI_NAME}>
+                    <Sparkles size={18} aria-hidden /> <span className="hidden sm:inline">{AI_NAME}</span>
+                  </Link>
+                )}
                 {CATALOGUE_ONLY ? (
                   <>
                   <Link to="/quote" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1" aria-label={`Quote list, ${quoteCount} products`}>

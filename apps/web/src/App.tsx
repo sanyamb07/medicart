@@ -27,6 +27,7 @@ const ProductListing = page(() => import("./pages/ProductListing"));
 const ProductDetail = page(() => import("./pages/ProductDetail"));
 const Compare = page(() => import("./pages/Compare"));
 const Privacy = page(() => import("./pages/Privacy"));
+const AiHelper = page(() => import("./pages/AiHelper"));
 const About = page(() => import("./pages/About"));
 const Cart = page(() => import("./pages/Cart"));
 const Quote = page(() => import("./pages/Quote"));
@@ -154,6 +155,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/enquiry" element={<Enquiry />} />
           <Route path="/quote" element={<Quote />} />
+          <Route path="/ai" element={<AiHelper />} />
           {CATALOGUE_ONLY ? (
             <>
               {/* Catalogue-only: shopping and customer-account pages lead to the enquiry form. */}

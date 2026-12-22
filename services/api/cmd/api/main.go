@@ -32,6 +32,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/inventory"
 	"github.com/sanyam/medicart/services/api/internal/malware"
 	"github.com/sanyam/medicart/services/api/internal/markets"
+	"github.com/sanyam/medicart/services/api/internal/medai"
 	"github.com/sanyam/medicart/services/api/internal/notifications"
 	"github.com/sanyam/medicart/services/api/internal/orderpolicy"
 	"github.com/sanyam/medicart/services/api/internal/orders"
@@ -189,6 +190,17 @@ func run() error {
 
 	assistantSvc := assistant.NewService(catalogRepo, shipSvc, orderSvc, crmRepo, enquiryRepo)
 	assistantHandlers := assistant.NewHandlers(assistantSvc)
+	// The AI helper (typed request / photo / prescription → quote list).
+	// AI_HELPER_ENABLED shows it; AI_DRIVER=anthropic adds Claude (photos,
+	// better reading). Without Claude, typed requests are read by rules.
+	var medaiSvc *medai.Service
+	if cfg.AI.HelperEnabled {
+		medaiSvc = medai.NewService(medai.Config{
+			Claude: cfg.AI.Driver == "anthropic", Model: cfg.AI.Model, APIKey: cfg.AI.AnthropicAPIKey,
+			Timeout: 90 * time.Second, BrandName: cfg.BrandName,
+		}, catalogRepo, log)
+	}
+	medaiHandlers := medai.NewHandlers(medaiSvc, log)
 
 	inventoryAdminHandlers := inventory.NewAdminHandlers(pool)
 
@@ -289,6 +301,8 @@ func run() error {
 		analyticsHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByIP)))
 		prescriptionHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		assistantHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
+		medaiHandlers.RegisterStatus(v1)
+		medaiHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		marketHandlers.Register(v1, publicCache)
 		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 

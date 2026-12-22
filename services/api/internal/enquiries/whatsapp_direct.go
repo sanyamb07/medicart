@@ -78,9 +78,9 @@ func (h *Handlers) createWhatsApp(c *gin.Context) {
 		note += "\nControlled medicine: check the buyer's drug licence before you quote."
 	}
 	if _, err := h.repo.pool.Exec(c.Request.Context(), `
-		INSERT INTO enquiries (business_id, channel, products_discussed, intent, message, contact_name, contact_mobile, country_code)
-		VALUES ($1, 'OTHER', $2, 'whatsapp enquiry', $3, $4, $5, $6)`,
-		businessID, []string{p.Name}, note, req.Name, mobile, req.CountryCode); err != nil {
+		INSERT INTO enquiries (business_id, channel, products_discussed, intent, message, contact_name, contact_mobile, country_code, quote_reference, input_source)
+		VALUES ($1, 'OTHER', $2, 'whatsapp enquiry', $3, $4, $5, $6, $7, 'search')`,
+		businessID, []string{p.Name}, note, req.Name, mobile, req.CountryCode, ref); err != nil {
 		httpx.Fail(c, fmt.Errorf("store whatsapp enquiry: %w", err))
 		return
 	}

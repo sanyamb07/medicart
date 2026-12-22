@@ -3,7 +3,9 @@ import { productImage } from "../lib/illustration";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Search, TrendingUp, X } from "lucide-react";
+import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
+import { defaultSpeechLang, useSpeech } from "../lib/speech";
+import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
@@ -48,6 +50,11 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   const [active, setActive] = useState(-1);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  // Speak a list: it opens Find my medicines (/ai) with what was said, where
+  // the buyer checks it before anything is added.
+  const aiEnabled = useAiEnabled();
+  const speech = useSpeech((t) => navigate(`/ai?q=${encodeURIComponent(t)}&via=voice`));
+  const mic = aiEnabled && speech.supported;
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 180);
@@ -219,7 +226,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           spellCheck={false}
           placeholder={hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
           className={`h-full w-full min-w-0 bg-transparent outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
-            hero ? "pl-14 pr-32 text-base sm:text-lg" : "pl-10 pr-10 text-[15px]"
+            hero ? (mic ? "pl-14 pr-44 text-base sm:text-lg" : "pl-14 pr-32 text-base sm:text-lg") : mic ? "pl-10 pr-20 text-[15px]" : "pl-10 pr-10 text-[15px]"
           }`}
           role="combobox"
           aria-label="Search medicines and health products"
@@ -243,12 +250,26 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
               <X size={16} />
             </button>
           )}
+          {mic && (
+            <button
+              type="button"
+              onClick={() => (speech.listening ? speech.stop() : speech.start(defaultSpeechLang()))}
+              aria-label={speech.listening ? "Stop listening" : "Search by voice: say your medicines"}
+              aria-pressed={speech.listening}
+              title={speech.listening ? speech.interim || "Listening…" : "Say your medicines"}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
+                speech.listening ? "animate-pulse bg-red-600 text-white" : "text-brand-700 hover:bg-brand-50"
+              }`}
+            >
+              {speech.listening ? <Square size={14} aria-hidden /> : <Mic size={17} aria-hidden />}
+            </button>
+          )}
           {hero && (
             <button type="button" onClick={() => runSearch(q)} className="btn btn-primary h-10 sm:h-12 px-4 sm:px-6 rounded-xl">
               Search
             </button>
           )}
-          {!hero && !q && (
+          {!hero && !q && !mic && (
             <kbd className="hidden lg:inline-flex h-6 items-center rounded-md border border-ink-200 bg-white px-1.5 text-xs font-medium text-ink-400 mr-1.5">
               /
             </kbd>
@@ -256,6 +277,18 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
         </div>
       </div>
 
+      {mic && (speech.listening || speech.error) && (
+        <div role="status" className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop">
+          {speech.listening ? (
+            <>
+              <p className="font-medium text-ink-900">{speech.interim || "Listening… say your medicines"}</p>
+              <p className="mt-0.5 text-xs text-ink-500">Tap the square to stop. You'll check the list before anything is added.</p>
+            </>
+          ) : (
+            <p className="text-red-700">{speech.error}</p>
+          )}
+        </div>
+      )}
       {open && options.length > 0 && (
         <div
           className={`absolute left-0 right-0 z-50 mt-2 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl border border-ink-200 bg-white py-2 shadow-pop animate-pop-in text-left`}

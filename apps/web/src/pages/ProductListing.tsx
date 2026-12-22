@@ -9,6 +9,7 @@ import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoTex
 import type { Category, GroupSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
+import { quoteRequests, useQuoteRequests } from "../lib/quote";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 
 import { CATALOGUE_ONLY, LIMITED_ORDERING, SHOW_RX_LABEL } from "../lib/features";
@@ -539,6 +540,44 @@ function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: n
   );
 }
 
+// "Did you mean Zudena 100mg?": listed products spelled like the search. Only
+// brand names spelled close are offered, never another medicine.
+function DidYouMean({ q }: { q: string }) {
+  const { data } = useQuery({
+    queryKey: ["suggest", q],
+    queryFn: () => api.get<Envelope<{ name: string; slug: string }[]>>(`/api/v1/search/suggest?q=${encodeURIComponent(q)}`),
+    staleTime: 5 * 60_000,
+  });
+  const s = data?.data ?? [];
+  if (s.length === 0) return null;
+  return (
+    <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-ink-700">
+      Did you mean
+      {s.map((x) => (
+        <Link key={x.slug} to={`/products/${x.slug}`} className="chip font-semibold text-brand-800">
+          {titleCase(x.name)}
+        </Link>
+      ))}
+      ?
+    </p>
+  );
+}
+
+// Not in the catalogue: the buyer can still ask for it by name with their quote.
+function AskByName({ q }: { q: string }) {
+  const requests = useQuoteRequests();
+  const added = requests.some((r) => r.text.toLowerCase() === q.trim().toLowerCase());
+  return added ? (
+    <Link to="/quote" className="btn btn-soft mt-5">
+      “{q}” is on your quote list · View
+    </Link>
+  ) : (
+    <button type="button" onClick={() => quoteRequests.add(q, 1)} className="btn btn-secondary mt-5">
+      Ask the supplier for “{q}” anyway
+    </button>
+  );
+}
+
 function EmptyResults({ q, hasFilters, clear, categories }: { q: string; hasFilters: boolean; clear: () => void; categories: Category[] }) {
   return (
     <div className="panel px-6 py-12 text-center">
@@ -546,11 +585,13 @@ function EmptyResults({ q, hasFilters, clear, categories }: { q: string; hasFilt
         <SearchX size={26} />
       </span>
       <h2 className="mt-4 text-xl font-bold text-ink-900">{q ? `No matches for “${q}”` : "No products match these filters"}</h2>
+      {q && !hasFilters && <DidYouMean q={q} />}
       <p className="mx-auto mt-2 max-w-md text-ink-600">
         {hasFilters
           ? "Try removing a filter to see more results."
           : "Check the spelling, or search by the salt name printed on your prescription (for example “paracetamol”)."}
       </p>
+      {q && !hasFilters && CATALOGUE_ONLY && <AskByName q={q} />}
       {hasFilters && (
         <button onClick={clear} className="btn btn-primary mt-5">
           Clear filters

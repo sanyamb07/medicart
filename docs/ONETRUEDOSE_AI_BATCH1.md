@@ -1,0 +1,68 @@
+# OneTrueDose AI — Batch 1: voice, editable list, unmatched requests, spelling, enquiry outcomes
+
+Branch `otd/batch1-enquiry`, based on `b18d5a5`. Not deployed. The business model is unchanged:
+the buyer builds a list, sends it by WhatsApp / email / text, and OneTrueDose quotes by hand.
+
+## What a buyer can do now
+
+| Feature | Where | How it works |
+|---|---|---|
+| Speak a list | `/ai` (large mic) and the mic in the site search box | Browser speech recognition (Web Speech API): free, no audio reaches or is kept by OneTrueDose. Chrome/Edge/Safari; Firefox has none, so typing stays. Languages: English (India, US, UK, Australia, Singapore) and Hindi; default from the browser's language/region. |
+| Lists without commas, number words, Hindi | `internal/medai/rules.go`, `translit.go` | "dolo 650 two strips pan 40 five strips and azithral 500" → three items. Hindi pack words (patte, dabba, goli), number words (do, teen…), Devanagari is transliterated before matching. |
+| Check and correct the list | `/ai` → "Check your list" | Edit the transcript; per medicine: choose the product (never pre-chosen when there is more than one or the reading was unclear), "None of these: send as written", quantity in strips (10) / boxes (100) / tablets, remove, add another. Nothing reaches the quote list until "Add N to my quote list". |
+| Unmatched medicines are kept | quote list, quote page, enquiry | Anything not found (or not in the strength asked) is sent as written under "Also requested · checked by hand", stored in `enquiries.requested_items`, shown to staff, included in the WhatsApp/email/text message. Buyers can also add a medicine by name on the quote page or from an empty search. |
+| Did you mean | empty search results, unmatched AI items | `GET /api/v1/search/suggest?q=`: listed products whose brand word starts with the same letter and is spelled close (trigram ≥ 0.4). "zudna" → Zudena; "crocin" → nothing (Nitrocin/Neomycin are not offered). Only shown; the buyer chooses. |
+| Strict matching | `internal/medai/medai.go` | A named brand matches only that brand, whole word ("Dolo" ≠ Dolokind). A written strength must match exactly; a different strength is never offered. |
+
+## What staff can do now (`/admin/enquiries`)
+
+- Statuses: NEW → UNDER_REVIEW → QUOTE_PREPARED → QUOTE_SENT → WON / LOST / NO_RESPONSE / CANCELLED.
+- Quote amount + currency (INR, USD, GBP, SGD, AUD, EUR; defaults from the buyer's country), lost reason, internal notes.
+- Times stamped automatically: reviewed (first move off NEW), quote sent, won, closed. A sale (WON) is only ever set by a person.
+- Every status change logged with who made it (`enquiry_status_events`), shown as history.
+- Search (name, phone, email, reference, medicine, unmatched item); filters: status, country, source, date range; status counts; CSV export of what is shown (formula-safe; contains contact details: keep it private).
+- Each enquiry shows its reference, source (search / AI typed / AI microphone / AI photo / WhatsApp button / form), matched products and "Not in catalogue" items separately.
+
+## API changes
+
+| Endpoint | Change |
+|---|---|
+| `POST /api/v1/enquiries/quote` | `items` may be empty if `requests` is not; new `requests: [{text ≤120, qty}]` (max 20), `source: search\|ai_text\|ai_voice\|ai_photo`. Stores `quote_reference`, `requested_items`, `input_source`. |
+| `POST /api/v1/enquiries/whatsapp` | Also stores `quote_reference`, `input_source=search`. |
+| `GET /api/v1/admin/enquiries` | Filters `q, status, country, source, from, to` (dates `YYYY-MM-DD`, `to` inclusive); newest first; max 2000. New fields on each row. |
+| `PUT /api/v1/admin/enquiries/:id` | Adds `quoteAmount, quoteCurrency, lostReason`; new statuses; logs the change. |
+| `GET /api/v1/admin/enquiries/:id/events` | New: status history. |
+| `GET /api/v1/search/suggest?q=` | New: did-you-mean names (public, cached). |
+| `POST /api/v1/ai/ask`, `GET /api/v1/ai/status` | The AI helper (from MediCart). Items now carry `qtyUnit` and `didYouMean`. |
+
+## Database: migration `000025_enquiry_outcomes`
+
+- Replaces the enquiry status check; maps old values (CONTACTED/INTERESTED → UNDER_REVIEW, AWAITING_RESPONSE → QUOTE_SENT, CONVERTED → WON). Production has only NEW.
+- Adds `quote_reference` (IF NOT EXISTS; back-filled from the message text), `requested_items`, `input_source`, `quote_amount`, `quote_currency`, `lost_reason`, `reviewed_at`, `quoted_at`, `won_at`, `closed_at`, indexes, and `enquiry_status_events`.
+- Additive except the status check. Down migration provided and tested.
+- **Numbering:** the unfinished quote-chat work in `~/medicart` uses `000024_quote_chat` and also adds `quote_reference`. If 25 reaches production first, quote chat must be renumbered (26+) and use `ADD COLUMN IF NOT EXISTS`, or golang-migrate will skip it.
+
+## Configuration
+
+- `AI_HELPER_ENABLED=true` in production `.env` shows `/ai`, the header link and the search-box microphone. Off by default in production.
+- `AI_DRIVER=mock` (current): typed and spoken lists are read by rules, free. Photo/prescription reading needs `AI_DRIVER=anthropic` + `ANTHROPIC_API_KEY` (Claude Console credits) and stays hidden until then.
+- No other new variables. Nothing else in production config changes.
+
+## Privacy and safety
+
+- No audio is recorded or stored; the browser converts speech to text (Chrome/Edge use their own speech service; stated on the page).
+- No diagnosis, dosing or substitution: clinical questions get a referral; products are never chosen for the buyer when there is a choice; different strengths are never offered.
+- Admin endpoints stay behind the existing ADMIN / ORDER_MANAGER / CUSTOMER_SUPPORT roles. Free text from buyers is stored and shown as text.
+
+## Tests
+
+- Go unit tests: `internal/medai` (spoken lists, Hindi, number words, pack units, transliteration, strict brand/strength, did-you-mean), `internal/enquiries` (request cleaning) — pass.
+- Integration (`test/integration`, fresh database, all 25 migrations): 64 pass, 1 skipped as before; new `TestEnquiryOutcomes` covers requests-only lists, filters, the workflow, timestamps, validation, history and 404s.
+- Browser (Playwright, desktop 1366px and Pixel 7, OneTrueDose mode): did-you-mean on search; spoken list via a stand-in for speech recognition → 4 items, choose/remove/quantity, add to list; quote page with by-name items; send; confirmation list; search-box mic → `/ai`; admin sign-in, filters, search, quote sent → won with history, CSV export. No page errors, no horizontal scroll.
+- Frontend: `tsc -b`, eslint (no new warnings), production build.
+
+Not testable here: a real microphone (needs a person and a browser), Hindi recognition quality, photo reading (no Claude credits).
+
+## Remaining (later batches)
+
+Batch 2 dashboard (demand, unmet demand, country/channel, funnel, response times), Batch 3 prescription attachments and status lookup for buyers, Batch 4 My Enquiries / repeat, Batch 5 AI features that need credits.

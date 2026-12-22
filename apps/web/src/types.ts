@@ -316,7 +316,7 @@ export interface Enquiry {
   productsDiscussed: string[];
   searchQueries: string[];
   intent: string | null;
-  status: LeadStatus;
+  status: EnquiryStatus;
   contactName: string | null;
   contactMobile: string | null;
   contactEmail: string | null;
@@ -326,7 +326,32 @@ export interface Enquiry {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  quoteReference: string | null;
+  /** Asked for by name, not in the catalogue ("Crocin x 1"). */
+  requestedItems: string[];
+  inputSource: "search" | "ai_text" | "ai_voice" | "ai_photo" | null;
+  quoteAmount: number | null;
+  quoteCurrency: string | null;
+  lostReason: string | null;
+  reviewedAt: string | null;
+  quotedAt: string | null;
+  wonAt: string | null;
+  closedAt: string | null;
 }
+
+/** An enquiry's step from request to sale (API: enquiries.Statuses). */
+export type EnquiryStatus = "NEW" | "UNDER_REVIEW" | "QUOTE_PREPARED" | "QUOTE_SENT" | "WON" | "LOST" | "NO_RESPONSE" | "CANCELLED";
+
+export const ENQUIRY_STATUS_LABELS: Record<EnquiryStatus, string> = {
+  NEW: "New",
+  UNDER_REVIEW: "Under review",
+  QUOTE_PREPARED: "Quote prepared",
+  QUOTE_SENT: "Quote sent",
+  WON: "Won (sale)",
+  LOST: "Lost",
+  NO_RESPONSE: "No response",
+  CANCELLED: "Cancelled",
+};
 
 export type AffiliateStatus = "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
 

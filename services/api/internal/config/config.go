@@ -124,6 +124,10 @@ type EmailConfig struct {
 }
 
 type AIConfig struct {
+	// HelperEnabled shows the AI helper (/ai). Off in production unless
+	// AI_HELPER_ENABLED=true; on elsewhere. Without Driver=anthropic it
+	// reads typed requests with simple rules and cannot read photos.
+	HelperEnabled     bool
 	Driver            string // mock | anthropic
 	Model             string
 	AnthropicAPIKey   string
@@ -206,8 +210,9 @@ func Load() (*Config, error) {
 			EnquiryTo:    list("ENQUIRY_NOTIFY_TO", ""),
 		},
 		AI: AIConfig{
+			HelperEnabled:     boolean("AI_HELPER_ENABLED", !strings.EqualFold(str("APP_ENV", "development"), "production")),
 			Driver:            str("AI_DRIVER", "mock"),
-			Model:             str("AI_MODEL", "claude-sonnet-5"),
+			Model:             str("AI_MODEL", "claude-opus-5-6"),
 			AnthropicAPIKey:   str("ANTHROPIC_API_KEY", ""),
 			MaxTokens:         num("AI_MAX_TOKENS", 1024),
 			Timeout:           time.Duration(num("AI_TIMEOUT_SECONDS", 30)) * time.Second,
@@ -363,7 +368,8 @@ func (c *Config) Validate() error {
 	} else if len(c.Email.EnquiryTo) > 0 {
 		errs = append(errs, "ENQUIRY_NOTIFY_TO is set but SMTP_HOST is not (alerts would silently never send)")
 	}
-	if c.AI.Driver == "anthropic" && c.AI.AnthropicAPIKey == "" {
+	// Locally the SDK can also use an `ant auth login` sign-in; a server needs a key.
+	if c.AI.Driver == "anthropic" && c.AI.AnthropicAPIKey == "" && c.IsProduction() {
 		errs = append(errs, "AI_DRIVER=anthropic requires ANTHROPIC_API_KEY")
 	}
 	if c.WhatsApp.BusinessNumber == "" && c.OrderingEnabled {

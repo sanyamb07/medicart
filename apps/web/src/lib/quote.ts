@@ -80,3 +80,113 @@ export const quoteList = {
 };
 
 export const useQuoteList = () => useSyncExternalStore(subscribe, () => lines, () => NONE);
+
+// ------------------------------------------------------------- by-name requests
+// Medicines the buyer asked for that are not in the catalogue (or not in the
+// strength asked for). They are sent with the list as written, for the
+// supplier to check by hand: never matched to a product here.
+
+export interface RequestLine {
+  id: string;
+  text: string;
+  /** Strips/packs, as the buyer said it. */
+  qty: number;
+}
+
+const RKEY = "otd_quote_requests";
+export const MAX_REQUEST_LINES = 20;
+export const MAX_REQUEST_TEXT = 120;
+let requests: RequestLine[] = loadRequests();
+const NO_REQUESTS: RequestLine[] = [];
+const requestListeners = new Set<() => void>();
+
+function loadRequests(): RequestLine[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(RKEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((r) => typeof r?.id === "string" && typeof r?.text === "string" && r.qty > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRequests(next: RequestLine[]) {
+  requests = next;
+  try {
+    localStorage.setItem(RKEY, JSON.stringify(next));
+  } catch {
+    // Storage blocked: the list still works until the tab closes.
+  }
+  requestListeners.forEach((l) => l());
+}
+
+function subscribeRequests(l: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === RKEY) {
+      requests = loadRequests();
+      l();
+    }
+  };
+  requestListeners.add(l);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    requestListeners.delete(l);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export const quoteRequests = {
+  /** False when the list is full or the text is empty. A repeat raises the quantity instead. */
+  add(text: string, qty = 1): boolean {
+    const t = text.replace(/\s+/g, " ").trim().slice(0, MAX_REQUEST_TEXT);
+    if (!t) return false;
+    const same = requests.find((r) => r.text.toLowerCase() === t.toLowerCase());
+    if (same) {
+      saveRequests(requests.map((r) => (r === same ? { ...r, qty: Math.max(r.qty, qty) } : r)));
+      return true;
+    }
+    if (requests.length >= MAX_REQUEST_LINES) return false;
+    saveRequests([...requests, { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: t, qty: Math.max(1, Math.floor(qty) || 1) }]);
+    return true;
+  },
+  setQty(id: string, qty: number) {
+    saveRequests(requests.map((r) => (r.id === id ? { ...r, qty: Math.min(100_000, Math.max(1, Math.floor(qty) || 1)) } : r)));
+  },
+  remove(id: string) {
+    saveRequests(requests.filter((r) => r.id !== id));
+  },
+  clear() {
+    saveRequests([]);
+  },
+};
+
+export const useQuoteRequests = () => useSyncExternalStore(subscribeRequests, () => requests, () => NO_REQUESTS);
+
+// ---------------------------------------------------------------- list source
+// How the list was built, recorded with the request for the admin's channel
+// report: the AI page sets it when it adds to the list.
+export type QuoteSource = "search" | "ai_text" | "ai_voice" | "ai_photo";
+const SKEY = "otd_quote_source";
+export const quoteSource = {
+  get(): QuoteSource {
+    try {
+      const v = localStorage.getItem(SKEY);
+      return v === "ai_text" || v === "ai_voice" || v === "ai_photo" ? v : "search";
+    } catch {
+      return "search";
+    }
+  },
+  set(s: QuoteSource) {
+    try {
+      localStorage.setItem(SKEY, s);
+    } catch {
+      // ignore
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(SKEY);
+    } catch {
+      // ignore
+    }
+  },
+};

@@ -3,7 +3,7 @@ import { FileUp, Heart, ClipboardList, Home, LayoutGrid, ShoppingBag, ShoppingCa
 import { CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
-import { useQuoteList } from "../lib/quote";
+import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useMarket } from "../hooks/useMarket";
 
 // Thumb-reach navigation for phones. Hidden on pages that render their own
@@ -15,7 +15,7 @@ export default function MobileNav() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const { t } = useMarket();
-  const quoteCount = useQuoteList().length;
+  const quoteCount = useQuoteList().length + useQuoteRequests().length;
   if (PAGES_WITH_ACTION_BAR.some((r) => r.test(pathname))) return null;
   const count = cart?.itemCount ?? 0;
 

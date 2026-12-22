@@ -27,6 +27,14 @@ type QuoteItem struct {
 	Qty  int    `json:"qty" binding:"min=1,max=1000000"`
 }
 
+// RequestedItem is a medicine the buyer asked for by name that is not in the
+// catalogue (or not in the strength asked for). It is passed on as written
+// for the supplier to check by hand, never matched to a product here.
+type RequestedItem struct {
+	Text string `json:"text" binding:"required,max=120"`
+	Qty  int    `json:"qty" binding:"min=1,max=100000"`
+}
+
 // The form asks only what is needed to reach the buyer on WhatsApp: name,
 // email, phone and country, and an optional address. The supplier asks for a
 // prescription or drug licence on WhatsApp where the medicine needs one.
@@ -36,8 +44,12 @@ type quoteReq struct {
 	Mobile      string      `json:"mobile" binding:"required,max=24"`
 	CountryCode string      `json:"countryCode" binding:"required,len=2,alpha"`
 	Address     string      `json:"address" binding:"max=300"`
-	Items       []QuoteItem `json:"items" binding:"required,min=1,max=50,dive"`
-	Website     string      `json:"website"` // honeypot, as in publicReq
+	Items       []QuoteItem `json:"items" binding:"max=50,dive"`
+	// Medicines not found in the catalogue; a list may hold only these.
+	Requests []RequestedItem `json:"requests" binding:"max=20,dive"`
+	// How the list was built: search (default), ai_text, ai_voice, ai_photo.
+	Source  string `json:"source" binding:"omitempty,oneof=search ai_text ai_voice ai_photo"`
+	Website string `json:"website"` // honeypot, as in publicReq
 	// How the buyer chose to send the list: whatsapp (default), email or sms
 	// (iMessage on an iPhone). Recorded with the request.
 	Channel string `json:"channel" binding:"omitempty,oneof=whatsapp email sms"`
@@ -196,6 +208,14 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{"name": "Enter your name."}))
 		return
 	}
+	requested := cleanRequests(req.Requests)
+	if len(req.Items) == 0 && len(requested) == 0 {
+		httpx.Fail(c, httpx.ErrValidation.WithMessage("Add at least one medicine to your list."))
+		return
+	}
+	if req.Source == "" {
+		req.Source = "search"
+	}
 	lines, err := h.repo.quoteLines(c.Request.Context(), businessID, req.Items)
 	if err == nil {
 		err = checkQuote(&req, lines)
@@ -216,6 +236,15 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		products[i] = fmt.Sprintf("%s x %d", l.Name, l.Qty)
 		fmt.Fprintf(&list, "- %s\n", products[i])
 	}
+	if len(requested) > 0 {
+		if len(lines) > 0 {
+			list.WriteString("\n")
+		}
+		list.WriteString("Also requested (not in the catalogue, please check):\n")
+		for _, r := range requested {
+			fmt.Fprintf(&list, "- %s\n", r)
+		}
+	}
 	var who strings.Builder
 	for _, f := range [][2]string{{"Name", req.Name}, {"Phone", phone}, {"Email", req.Email}, {"Country", req.CountryCode},
 		{"Address", req.Address}} {
@@ -229,9 +258,10 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		message += "Controlled medicine: check the buyer's drug licence before you quote.\n"
 	}
 	if _, err := h.repo.pool.Exec(c.Request.Context(), `
-		INSERT INTO enquiries (business_id, channel, products_discussed, intent, contact_name, contact_email, contact_mobile, message, country_code)
-		VALUES ($1, 'WEB_FORM', $2, 'quote request', $3, NULLIF($4, ''), $5, $6, $7)`,
-		businessID, products, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode); err != nil {
+		INSERT INTO enquiries (business_id, channel, products_discussed, requested_items, intent, contact_name, contact_email,
+		                       contact_mobile, message, country_code, quote_reference, input_source)
+		VALUES ($1, 'WEB_FORM', $2, $3, 'quote request', $4, NULLIF($5, ''), $6, $7, $8, $9, $10)`,
+		businessID, products, requested, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode, ref, req.Source); err != nil {
 		httpx.Fail(c, fmt.Errorf("store quote request: %w", err))
 		return
 	}
@@ -252,4 +282,20 @@ func (h *Handlers) createQuote(c *gin.Context) {
 	}
 	httpx.Created(c, gin.H{"reference": ref, "whatsappLink": link,
 		"emailLink": mailtoLink(h.quoteEmail, "Quote request "+ref, text), "smsLink": smsLink(sms, text)})
+}
+
+// cleanRequests keeps each requested name on one line, drops blanks and
+// repeats, and formats it as "Name x qty".
+func cleanRequests(in []RequestedItem) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, r := range in {
+		t := singleLine(r.Text)
+		if t == "" || seen[strings.ToLower(t)] {
+			continue
+		}
+		seen[strings.ToLower(t)] = true
+		out = append(out, fmt.Sprintf("%s x %d", t, max(r.Qty, 1)))
+	}
+	return out
 }
