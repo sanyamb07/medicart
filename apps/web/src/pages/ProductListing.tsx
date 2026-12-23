@@ -396,7 +396,7 @@ export default function ProductListing() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">{filters}</div>
-            <div className="flex gap-3 border-t border-ink-200 px-5 py-3 pb-safe">
+            <div className="flex gap-3 border-t border-ink-200 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} className="btn btn-secondary flex-1">
                 Clear all
               </button>

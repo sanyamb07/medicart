@@ -54,9 +54,16 @@ export default function Header() {
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`));
+    // Not pinned (a phone held sideways, see the class below): nothing sits under it.
+    const set = () =>
+      document.documentElement.style.setProperty("--header-h", getComputedStyle(el).position === "sticky" ? `${el.offsetHeight}px` : "0px");
+    const ro = new ResizeObserver(set);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+    };
   }, []);
 
   const [scrolled, setScrolled] = useState(false);
@@ -96,7 +103,8 @@ export default function Header() {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90 transition-shadow ${
+      // A phone held sideways is too short for a pinned header: it scrolls away.
+      className={`sticky top-0 z-40 [@media(max-height:480px)_and_(orientation:landscape)]:static border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90 transition-shadow ${
         scrolled ? "border-ink-200 shadow-[0_4px_16px_-10px_rgba(23,37,33,0.18)]" : "border-ink-200"
       }`}
     >

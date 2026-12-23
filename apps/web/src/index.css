@@ -133,6 +133,10 @@
       px-4 h-11 transition-[background-color,color,box-shadow,transform] duration-150
       active:scale-[0.98] disabled:pointer-events-none disabled:opacity-100 select-none whitespace-nowrap;
   }
+  /* Icons keep their size when a narrow button squeezes its label. */
+  .btn > svg {
+    flex-shrink: 0;
+  }
   .btn-sm {
     @apply h-9 px-3.5 text-[13px] rounded-lg;
   }
@@ -217,6 +221,8 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+  /* Only for elements with no bottom padding of their own: it replaces
+     padding-bottom. Bars with padding use pb-[calc(<pad>+env(...))]. */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }

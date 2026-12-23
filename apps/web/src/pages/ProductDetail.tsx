@@ -442,7 +442,7 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
   const { qtyOf } = useCart();
   const inCart = qtyOf(product.id);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-bar backdrop-blur md:hidden">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold leading-none text-ink-900 tabular">{usdUnit(product.pricePaise)}</p>
@@ -542,7 +542,7 @@ function EnquiryBox({ product }: { product: Product }) {
 
 function MobileEnquiryBar({ product }: { product: Product }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-bar backdrop-blur md:hidden">
       <div className={canWhatsApp(product) ? "grid grid-cols-2 gap-2" : undefined}>
         <QuoteButton product={product} className="w-full" />
         <WhatsAppButton product={product} label="WhatsApp" className="w-full px-2" />

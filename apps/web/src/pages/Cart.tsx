@@ -148,7 +148,7 @@ export default function Cart() {
       </div>
 
       {/* Mobile sticky checkout */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-bar backdrop-blur pb-safe md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-bar backdrop-blur md:hidden">
         <div className="flex items-center gap-3">
           <div className="flex-1">
             <p className="text-lg font-bold leading-none text-ink-900 tabular">{formatUsd(total)}</p>
