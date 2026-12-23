@@ -1,0 +1,338 @@
+{
+ "generatedAt": "2026-12-23T03:42:04.856Z",
+ "commit": "0b3855a5fa7cba1e880d31ee80bddc7a3ff5f18c",
+ "site": "https://onetruedose.com",
+ "totals": {
+  "pages": 3408,
+  "productPages": 3165,
+  "catalogueProducts": 3165,
+  "indexableProducts": 3014,
+  "indexablePages": 3257,
+  "sitemapUrls": 3069,
+  "productsWithFullMetadata": 3014,
+  "structuredDataPages": 3408,
+  "maxDepth": 4,
+  "medianDepth": 3,
+  "p1": 0,
+  "p2": 142,
+  "p3": 5114,
+  "p4": 0
+ },
+ "issues": [
+  {
+   "id": "page-missing",
+   "priority": 1,
+   "title": "Indexable catalogue product has no page",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "unlisted-page",
+   "priority": 1,
+   "title": "Page built for a product the catalogue doesn't list",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "canonical",
+   "priority": 1,
+   "title": "Missing, multiple or off-site canonical URL",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "canonical-target",
+   "priority": 1,
+   "title": "Canonical URL points at a page that doesn't exist",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "robots-mismatch",
+   "priority": 1,
+   "title": "Indexability differs from the catalogue (index/noindex or canonical)",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "noindex-public",
+   "priority": 1,
+   "title": "Public non-product page is noindex",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "ld-invalid",
+   "priority": 1,
+   "title": "Structured data is not valid JSON",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "ld-product",
+   "priority": 1,
+   "title": "Product page lacks Drug/Product structured data with name and URL",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "invented-fields",
+   "priority": 1,
+   "title": "Structured data has ratings, reviews or codes we never publish",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "rx-offer",
+   "priority": 1,
+   "title": "Prescription medicine shows a price or offer",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "template-leftover",
+   "priority": 1,
+   "title": "Template leftovers (undefined, null, NaN) in title or description",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "sitemap",
+   "priority": 1,
+   "title": "Sitemap invalid, duplicated, or listing a non-canonical, noindex or missing page",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "sitemap-missing-url",
+   "priority": 1,
+   "title": "Indexable page missing from the sitemaps",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "robots-txt",
+   "priority": 1,
+   "title": "robots.txt blocks public pages or lacks the sitemap",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "headers-noindex",
+   "priority": 1,
+   "title": "_headers sends X-Robots-Tag: noindex for the whole site",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "private-shell",
+   "priority": 1,
+   "title": "404 or app shell page is indexable",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "build-stamp",
+   "priority": 1,
+   "title": "build-commit.txt missing or built from uncommitted changes",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "page-count-drop",
+   "priority": 1,
+   "title": "Far fewer pages than the last published build (partial output?)",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "title",
+   "priority": 2,
+   "title": "Missing or multiple <title>",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "title-duplicate",
+   "priority": 2,
+   "title": "Title shared by several indexable pages",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "title-length",
+   "priority": 2,
+   "title": "Title longer than 70 characters",
+   "count": 142,
+   "examples": [
+    "/products/a-ret-gel-0-025-20gm-2 (72)",
+    "/products/a-ret-hc-cream-4 (72)",
+    "/products/acamprost-333mg-11 (72)",
+    "/products/acampure-333mg-12 (71)",
+    "/products/alburel-os-20-100ml-58 (71)",
+    "/products/amoxyheal-cv-1000mg-99 (71)",
+    "/products/azithral-eye-drops-3ml-255 (72)",
+    "/products/azithral-eye-oint-5gm-256 (71)",
+    "/products/benoquin-ointment-30gm-290 (71)",
+    "/products/benzac-ac-2-5-gel-292 (71)"
+   ]
+  },
+  {
+   "id": "description",
+   "priority": 2,
+   "title": "Missing or multiple meta description",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "description-duplicate",
+   "priority": 2,
+   "title": "Description shared by several indexable pages",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "description-length",
+   "priority": 2,
+   "title": "Description longer than 160 characters",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "h1",
+   "priority": 2,
+   "title": "Missing or multiple H1",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "og",
+   "priority": 2,
+   "title": "Open Graph / Twitter tags missing",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "manufacturer",
+   "priority": 3,
+   "title": "Indexable product without manufacturer (catalogue data)",
+   "count": 2192,
+   "examples": [
+    "a-ret-0-5-gel-20gm-1",
+    "a-ret-gel-0-025-20gm-2",
+    "abd-400mg-5",
+    "abd-plus-tab-6",
+    "abd-suspension-7",
+    "abortab-200mg-8",
+    "acampol-tab-9",
+    "acamprost-333mg-11",
+    "acampure-333mg-12",
+    "accurate-advanced-kit-20"
+   ]
+  },
+  {
+   "id": "strength",
+   "priority": 3,
+   "title": "Indexable product without strength (catalogue data)",
+   "count": 934,
+   "examples": [
+    "a-ret-hc-cream-4",
+    "abd-plus-tab-6",
+    "abd-suspension-7",
+    "acampol-tab-9",
+    "acamprol-tab-10",
+    "acarboz-25-tab-13",
+    "acarjohn-50-tab-14",
+    "accurate-advanced-kit-20",
+    "acetasmart-250-tab-25",
+    "acimol-sr-26"
+   ]
+  },
+  {
+   "id": "photo",
+   "priority": 3,
+   "title": "Indexable product without a real photo (catalogue data)",
+   "count": 1962,
+   "examples": [
+    "a-ret-0-5-gel-20gm-1",
+    "a-ret-gel-0-025-20gm-2",
+    "abd-400mg-5",
+    "abd-plus-tab-6",
+    "abd-suspension-7",
+    "abortab-200mg-8",
+    "acampol-tab-9",
+    "acamprost-333mg-11",
+    "acampure-333mg-12",
+    "accurate-advanced-kit-20"
+   ]
+  },
+  {
+   "id": "composition",
+   "priority": 3,
+   "title": "Indexable product without composition (catalogue data)",
+   "count": 26,
+   "examples": [
+    "ashwagandha-500mg-177",
+    "castor-oil-457",
+    "cd-glucose-monitor-kit-463",
+    "cetaphil-moist-cream-80gm-517",
+    "d-50mg-680",
+    "ed-trial-pack-847",
+    "hick-band-gard-1242",
+    "hickscrepe-8cm-1243",
+    "huma-pen-ergo-ii-1274",
+    "i-v-set-romsons-1298"
+   ]
+  },
+  {
+   "id": "thin",
+   "priority": 3,
+   "title": "Thin product page (under 150 words of text)",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "img-alt",
+   "priority": 3,
+   "title": "Image without alt text or size",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "h1-name",
+   "priority": 3,
+   "title": "Product H1 or title doesn't start with the product name",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "orphan",
+   "priority": 4,
+   "title": "Indexable product not linked from any other page",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "depth",
+   "priority": 4,
+   "title": "Indexable product more than 4 clicks from the home page",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "breadcrumbs",
+   "priority": 4,
+   "title": "Page without BreadcrumbList",
+   "count": 0,
+   "examples": []
+  },
+  {
+   "id": "category-empty",
+   "priority": 4,
+   "title": "Category or manufacturer page lists no products",
+   "count": 0,
+   "examples": []
+  }
+ ],
+ "changes": null
+}
