@@ -500,7 +500,24 @@ function EnquiryBox({ product }: { product: Product }) {
         <QuoteButton product={product} className="btn-lg w-full" />
         <WhatsAppButton product={product} className="btn-lg w-full" />
       </div>
-      <p className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
+      {QUOTES_ONLY ? (
+        // The three things a buyer must know, then the full statement (kept in the page).
+        <div className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">
+          <ul className="space-y-1.5">
+            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">An enquiry, not an order.</strong> A licensed supplier replies with price and availability; nothing is charged here.</span></li>
+            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Outside India: licensed businesses only,</strong> subject to local regulations.</span></li>
+            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Marketed in India.</strong> Check your country's import rules before enquiring.</span></li>
+          </ul>
+          <details className="group mt-3 border-t border-ink-200 pt-2">
+            <summary className="cursor-pointer list-none text-xs font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
+              Full notice <span className="inline-block transition-transform group-open:rotate-180" aria-hidden>▾</span>
+            </summary>
+            <p className="mt-2">{CATALOGUE_NOTICE_LONG}</p>
+          </details>
+        </div>
+      ) : (
+        <p className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
+      )}
       {product.quotable && (
         <p className="mt-3 text-center text-sm text-ink-500">
           Add more products, then send one list. Or{" "}

@@ -238,7 +238,7 @@ export default function Header() {
 
             <div className="hidden md:flex -mb-px items-center gap-2">
             <nav aria-label="Shop by category" className="min-w-0 flex-1">
-              <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+              <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]">
                 {LIMITED_ORDERING && (
                   <li>
                     <Link

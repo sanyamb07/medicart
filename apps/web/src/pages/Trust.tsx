@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ClipboardCheck, FileLock2, Flag, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { BRAND_NAME } from "../lib/brand";
+import { IMPORT_NOTE, INTERNATIONAL_RULE, QUOTES_ONLY } from "../lib/features";
 import { useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { OPEN_SUPPORT, useSupportConfig } from "../lib/support";
@@ -140,6 +141,11 @@ export default function Trust() {
       </Section>
 
       <Section id="channels" icon={<MessageCircle size={17} />} title="Sending an enquiry">
+        {QUOTES_ONLY && (
+          <p className="mb-3">
+            <strong className="font-semibold text-ink-900">Who can enquire.</strong> {INTERNATIONAL_RULE} {IMPORT_NOTE}
+          </p>
+        )}
         {config.isLoading ? (
           <p className="text-sm text-ink-500">Loading…</p>
         ) : channels.length === 0 ? (
