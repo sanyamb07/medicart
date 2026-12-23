@@ -137,7 +137,7 @@ export default function Header() {
                   <>
                   <Link
                     to="/quote"
-                    className="relative order-last ml-1 inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-ink-800 hover:bg-ink-100 sm:bg-brand-600 sm:px-3.5 sm:text-white sm:hover:bg-brand-700"
+                    className="relative order-last inline-flex h-10 items-center gap-2 rounded-xl px-2 min-[360px]:ml-1 min-[360px]:px-2.5 text-ink-800 hover:bg-ink-100 sm:bg-brand-600 sm:px-3.5 sm:text-white sm:hover:bg-brand-700"
                     aria-label={`Quote list, ${quoteCount} products`}
                   >
                     <ClipboardList size={18} aria-hidden />
