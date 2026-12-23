@@ -158,3 +158,65 @@ Open with the owner: the other session relayed a strategy change (international 
 - US supply needs FDA approval whoever the buyer is.
 - Shared wording must not promise shipping.
 - A public Rx catalogue aimed at UK or AU visitors risks counting as advertising.
+
+## Batch 4: international B2B enquiries and trust pages (deployed 23 December 2026 as `f5ad621`, API and site)
+
+The owner's instructions (23 December 2026):
+- Keep all catalogues public for international visitors.
+- Build a complete B2B enquiry workflow.
+- Publish the trust pages, with unverified company credentials marked as pending.
+- Implement and deploy.
+
+Built:
+- **Migration 30 `business_enquiries`** (additive, a new table):
+  - Company legal name, country of registration, registration number, licence details, buyer type, contact name, business email and phone, products, expected quantities, destination market, optional message.
+  - Status `new → verifying → verified/rejected → quoted → closed`, plus `verified_at`, staff notes and handler.
+  - The check constraint `business_enquiries_quote_after_verify` refuses `quoted` without `verified_at`.
+- **API (`internal/bizenquiry`):**
+  - `POST /api/v1/business-enquiries`: per-IP limit (10/min), honeypot, all business fields required, phone normalised to 7–15 digits, `BE-XXXXXXXX` reference.
+  - Staff get an email alert with the reference and company only.
+  - `GET/PUT /api/v1/admin/business-enquiries` for admin, order-manager and customer-support roles. The allowed status moves are enforced (no quote before verification).
+- **Web:**
+  - `/business-enquiry`: the form; `?country=` preselects the country and makes the page noindex.
+  - `/admin/business-enquiries`: the staff list with status and notes.
+  - Seven trust topics (`pages/TrustTopic.tsx`, slugs in `lib/trust.ts`): how it works, supplier verification, buyer verification, product authenticity and documentation, regulatory transparency (company legal name, registration number, address and licences shown as **Pending verification**), data protection for business enquiries, and international B2B enquiries.
+  - `/trust` and `/about` link to them.
+  - `/us`, `/uk` and `/au` now link to the catalogue, with "a listing is not a statement that a product is approved in, or can be supplied to, {country}", and to `/business-enquiry?country=…`.
+- **Sitemap and prerender:** the 8 new pages are added to `pages.xml` and the prerender list.
+
+Tests:
+- Go unit tests: allowed status moves, phone normalisation.
+- `TestBusinessEnquiryWorkflow`:
+  - Each of the 11 required fields; bad phone; "individual" rejected.
+  - The honeypot stores nothing; the stored row is normalised; the staff list shows it.
+  - Quoted before verified → 409; the full path passes.
+  - The database refuses quoted without verification; reopening clears verification; unknown id → 404.
+- The full integration suite passes on a throwaway Postgres.
+- tsc and ESLint are clean.
+- Phone (390 px) browser test of all new pages: one H1, canonical, no overflow, the empty form blocked, all 13 fields sent, the country preselected.
+- That test found a hydration mismatch (React #418): `Intl.DisplayNames` names differ between Node and browsers. Fixed in `f5ad621`.
+- Audit with the API live:
+  - P1 0, P2 0, P3 5,114 (catalogue data), P4 0.
+  - 8 pages and 8 sitemap URLs added, 0 removed.
+  - The only existing page with SEO changes is `/`, the other session's home page (live at 9fc39f6).
+  - The claims check passes on every new page.
+
+Deploy and live checks:
+- API backup `pre-f5ad621-20261223-104059.dump`; API healthy; migration version 30; the constraint is present.
+- Live endpoint checks, with nothing stored (the row count stayed 0):
+  - Incomplete enquiry → 422; buyer type "individual" → 422; honeypot → fake reference.
+  - The admin list without a login → 401.
+- Site published in two steps; after-publish checks passed; `/trust/<unknown>` → 404.
+- Live check: 85 URLs, 0 problems, 3,081 sitemap URLs, median 502 ms.
+- Live phone browser test, 16 URLs (new pages, country pages, `/about`, `/`, `/products`, `/products/page/2`): 0 failures.
+  - The catalogue opened from `/us` shows 78 products; product search ("metformin") returns 20.
+  - The live form, with submission intercepted, sent all 13 fields with GB preselected.
+
+Not tested live: a real enquiry was not submitted on production, to avoid test data and a staff email. Storage and the staff workflow are covered by the integration test.
+
+Remaining limits:
+- **UK and Australia advertising rules:** a public catalogue of named prescription medicines with enquiry actions may count as advertising prescription medicines to the public. The owner chose to keep it public; a lawyer's review is recommended.
+- **US:** commercial import of prescription medicines needs FDA approval and US labelling, which Indian-marketed products usually lack. The site says so; verifying a buyer doesn't change it.
+- **Company credentials are pending:** legal name, registration number, address and licences. Supplier verification has not started, so no badges are shown.
+- **Staff verification is manual.** There is no automated register lookup. Staff record what they checked in the notes.
+- **The other session's links still point to `/#enquire` and `/quote`.** It will repoint them to `/business-enquiry` in its next deploy.
