@@ -61,7 +61,7 @@ export default function Trust() {
   return (
     <div className="page max-w-3xl space-y-5 py-8">
       <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
-        <Link to="/" className="hover:text-ink-900">
+        <Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-ink-900">
           Home
         </Link>{" "}
         / <span className="text-ink-700">Trust &amp; safety</span>

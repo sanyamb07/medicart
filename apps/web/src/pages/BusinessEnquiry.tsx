@@ -96,9 +96,9 @@ export default function BusinessEnquiry() {
   return (
     <div className="page max-w-3xl py-8 sm:py-10">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-ink-600">
-        <Link to="/" className="hover:text-brand-700">Home</Link>
+        <Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-brand-700">Home</Link>
         <ChevronRight size={14} aria-hidden />
-        <Link to="/trust" className="hover:text-brand-700">Trust &amp; safety</Link>
+        <Link to="/trust" className="-my-2.5 inline-block py-2.5 hover:text-brand-700">Trust &amp; safety</Link>
         <ChevronRight size={14} aria-hidden />
         <span className="text-ink-900">Business enquiry</span>
       </nav>

@@ -154,7 +154,7 @@ export default function CountryPage() {
   return (
     <div className="page max-w-3xl py-8">
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-ink-500">
-        <Link to="/" className="hover:text-ink-900">
+        <Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-ink-900">
           Home
         </Link>{" "}
         / <span className="text-ink-700">Businesses in {c.name}</span>
