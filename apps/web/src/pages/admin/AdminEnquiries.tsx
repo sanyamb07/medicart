@@ -97,6 +97,7 @@ export default function AdminEnquiries() {
             <Download size={15} aria-hidden /> Export CSV
           </button>
           <Link to="/admin/insights" className="text-sm font-medium text-brand-600 hover:underline">Insights</Link>
+          <Link to="/admin/support" className="text-sm font-medium text-brand-600 hover:underline">Support</Link>
           <Link to="/admin/catalog" className="text-sm text-slate-400 hover:text-slate-600">Catalog</Link>
           <Link to="/admin/customers" className="text-sm text-slate-400 hover:text-slate-600">Customers</Link>
         </div>

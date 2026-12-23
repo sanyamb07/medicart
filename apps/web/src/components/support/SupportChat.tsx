@@ -1,0 +1,316 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowLeft, Loader2, MessageCircle, RotateCcw, Send, UserRound, X } from "lucide-react";
+import { api, ApiError, type Envelope } from "../../lib/api";
+import { OPEN_SUPPORT, channelHref, chatSession, useSupportConfig, type SupportReply } from "../../lib/support";
+import { EnquiryStatusForm, SupportRequestForm } from "./SupportForms";
+
+type Msg = { id: number; role: "user" | "assistant"; text: string; reply?: SupportReply };
+type View = "chat" | "human" | "status" | "report";
+
+const STORE = "otd-support-chat";
+const MAX_KEPT = 40;
+
+function load(): Msg[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(STORE) || "[]");
+    return Array.isArray(v) ? v.slice(-MAX_KEPT) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Pages with their own bar along the bottom of a phone screen: the floating button would cover it. */
+const BUSY_BOTTOM = (path: string) => path === "/ai" || path === "/quote" || path.startsWith("/products/");
+
+export default function SupportChat() {
+  const config = useSupportConfig();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<View>("chat");
+  const [messages, setMessages] = useState<Msg[]>(load);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [prefill, setPrefill] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const nextId = useRef(messages.reduce((m, x) => Math.max(m, x.id), 0) + 1);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORE, JSON.stringify(messages.slice(-MAX_KEPT)));
+    } catch {
+      /* private mode: history lasts until the page closes */
+    }
+  }, [messages]);
+  useEffect(() => {
+    if (open && view === "chat") scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [messages, open, view]);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const v = (e as CustomEvent).detail as View | undefined;
+      setView(v && ["chat", "human", "status", "report"].includes(v) ? v : "chat");
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_SUPPORT, onOpen);
+    return () => window.removeEventListener(OPEN_SUPPORT, onOpen);
+  }, []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setView("chat");
+    requestAnimationFrame(() => buttonRef.current?.focus());
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  const last = [...messages].reverse().find((m) => m.reply?.article)?.reply?.article ?? "";
+
+  async function send(text: string, quick = false) {
+    const t = text.trim();
+    if (!t || sending) return;
+    setMessages((m) => [...m, { id: nextId.current++, role: "user", text: t }]);
+    setInput("");
+    setSending(true);
+    try {
+      const res = await api.post<Envelope<SupportReply>>("/api/v1/support/chat", { message: t, last, session: chatSession(), quick });
+      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text: res.data.text, reply: res.data }]);
+    } catch (e) {
+      const text =
+        e instanceof ApiError && e.status === 429
+          ? "You've sent a lot of messages. Please wait a little, or talk to our team directly."
+          : "I can't answer right now. You can still reach our team directly.";
+      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text, reply: { text, suggestions: [], links: [], answered: false, action: "human" } }]);
+    } finally {
+      setSending(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function act(r: SupportReply) {
+    if (r.action === "human" || r.action === "report" || r.action === "status") {
+      setPrefill(r.prefill ?? "");
+      setView(r.action);
+    }
+  }
+
+  const summary = messages
+    .filter((m) => m.role === "user")
+    .slice(-5)
+    .map((m) => `• ${m.text.slice(0, 160)}`)
+    .join("\n");
+
+  if (!config.data?.enabled) return null;
+  const channels = config.data.channels;
+  const hideButtonOnPhone = BUSY_BOTTOM(location.pathname);
+
+  return (
+    <>
+      {!open && (
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`fixed bottom-20 right-4 z-40 h-12 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
+          style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
+          aria-haspopup="dialog"
+        >
+          <MessageCircle size={18} aria-hidden />
+          <span>Chat with OneTrueDose</span>
+        </button>
+      )}
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="OneTrueDose help"
+          className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-6 md:right-6 md:h-[min(80vh,620px)] md:w-[400px] md:rounded-2xl md:border md:border-ink-200 md:shadow-pop"
+        >
+          <div className="flex shrink-0 items-center gap-2 border-b border-ink-200 bg-brand-700 px-3 py-2.5 text-white md:rounded-t-2xl" style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
+            {view !== "chat" ? (
+              <button type="button" onClick={() => setView("chat")} className="icon-btn h-9 w-9 text-white hover:bg-white/10 hover:text-white" aria-label="Back to chat">
+                <ArrowLeft size={18} />
+              </button>
+            ) : (
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15" aria-hidden>
+                <MessageCircle size={18} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-tight">
+                {view === "human" ? "Talk to a human" : view === "status" ? "Check enquiry status" : view === "report" ? "Report a concern" : "OneTrueDose help"}
+              </p>
+              <p className="text-[11px] leading-tight text-brand-100">Automatic answers from our help pages · nobody from our team is in this chat</p>
+            </div>
+            {view === "chat" && messages.length > 0 && (
+              <button type="button" onClick={() => setMessages([])} className="icon-btn h-9 w-9 text-white hover:bg-white/10 hover:text-white" aria-label="Clear this chat" title="Clear this chat">
+                <RotateCcw size={16} />
+              </button>
+            )}
+            <button type="button" onClick={close} className="icon-btn h-9 w-9 text-white hover:bg-white/10 hover:text-white" aria-label="Close chat">
+              <X size={18} />
+            </button>
+          </div>
+
+          {view === "chat" ? (
+            <>
+              <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-ink-50 px-3 py-3" aria-live="polite" aria-relevant="additions">
+                <Bubble role="assistant">
+                  <p className="whitespace-pre-line">{config.data.welcome}</p>
+                  <p className="mt-1.5 text-xs text-ink-500">You can type in English, Hindi or Hinglish. Answers are in English.</p>
+                </Bubble>
+                {messages.length === 0 && (
+                  <div className="flex flex-wrap gap-1.5" aria-label="Suggested questions">
+                    {config.data.quickActions.map((q) => (
+                      <button key={q} type="button" onClick={() => (q === "Talk to a human" ? setView("human") : send(q, true))} className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-left text-[13px] font-medium text-brand-800 hover:border-brand-400 hover:bg-brand-50">
+                        {q}
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => setView("status")} className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-[13px] font-medium text-brand-800 hover:border-brand-400 hover:bg-brand-50">
+                      Check my enquiry status
+                    </button>
+                  </div>
+                )}
+                {messages.map((m) =>
+                  m.role === "user" ? (
+                    <Bubble key={m.id} role="user">
+                      {m.text}
+                    </Bubble>
+                  ) : (
+                    <Bubble key={m.id} role="assistant" unanswered={m.reply ? !m.reply.answered : false}>
+                      <p className="whitespace-pre-line">{m.text}</p>
+                      {m.reply && (m.reply.links.length > 0 || m.reply.action) && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {m.reply.links.filter((l) => !(m.reply?.action === "status" && l.href === "/enquiry-status")).map((l) => (
+                            <Link key={l.href} to={l.href} onClick={close} className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                              {l.label}
+                            </Link>
+                          ))}
+                          {(m.reply.action === "human" || m.reply.action === "status" || m.reply.action === "report") && (
+                            <button type="button" onClick={() => act(m.reply!)} className="rounded-lg border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50">
+                              {m.reply.action === "human" ? "Contact our team" : m.reply.action === "status" ? "Check enquiry status" : "Report a concern"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {m.reply && m.reply.suggestions.length > 0 && m.id === messages[messages.length - 1]?.id && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-ink-100 pt-2" aria-label="Related questions">
+                          {m.reply.suggestions.map((s) => (
+                            <button key={s} type="button" onClick={() => send(s, true)} className="rounded-full bg-ink-100 px-2.5 py-1 text-left text-xs font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-800">
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </Bubble>
+                  ),
+                )}
+                {sending && (
+                  <p className="flex items-center gap-1.5 text-xs text-ink-500" role="status">
+                    <Loader2 size={14} className="animate-spin" aria-hidden /> Looking that up…
+                  </p>
+                )}
+              </div>
+              <div className="shrink-0 border-t border-ink-200 bg-white p-2.5" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    send(input);
+                  }}
+                  className="flex gap-2"
+                >
+                  <label htmlFor="support-input" className="sr-only">
+                    Your question
+                  </label>
+                  <input
+                    id="support-input"
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    maxLength={500}
+                    placeholder="Ask a question…"
+                    autoComplete="off"
+                    className="input h-11 flex-1 text-sm"
+                  />
+                  <button type="submit" disabled={sending || !input.trim()} className="btn btn-primary h-11 w-11 px-0" aria-label="Send">
+                    <Send size={17} aria-hidden />
+                  </button>
+                </form>
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-ink-500">
+                  <span>To look up medicines, use <Link to="/ai" onClick={close} className="font-medium text-brand-700 underline underline-offset-2">OneTrueDose AI</Link>.</span>
+                  <button type="button" onClick={() => setView("human")} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+                    <UserRound size={12} aria-hidden /> Talk to a human
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 overflow-y-auto px-4 py-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+              {view === "human" && (
+                <>
+                  {channels.length > 0 && (
+                    <div className="mb-4 rounded-xl bg-ink-50 p-3 text-sm text-ink-700">
+                      <p className="font-medium text-ink-900">Message us directly</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {channels.map((c) => (
+                          <a
+                            key={c.key}
+                            href={channelHref(c, summary ? `Hello, I need help with OneTrueDose.\n${summary}` : "Hello, I need help with OneTrueDose.")}
+                            target={c.key === "whatsapp" ? "_blank" : undefined}
+                            rel="noreferrer"
+                            onClick={() => api.post("/api/v1/support/events", { kind: "escalated", session: chatSession() }).catch(() => {})}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {c.name}
+                          </a>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-ink-500">Or leave your details below and the team will get back to you.</p>
+                    </div>
+                  )}
+                  <SupportRequestForm kind="help" summary={summary || undefined} compact />
+                </>
+              )}
+              {view === "status" && (
+                <>
+                  <p className="mb-3 text-sm text-ink-700">Enter the reference from your confirmation (QR-…) and the email or phone number you used, so that only you can see it.</p>
+                  <EnquiryStatusForm initialReference={prefill} compact />
+                </>
+              )}
+              {view === "report" && (
+                <>
+                  <p className="mb-3 text-sm text-ink-700">Tell us about suspicious or damaged packaging, incorrect product information, a suspected counterfeit or an incorrect quotation. Our team reviews every report.</p>
+                  <SupportRequestForm kind="report" compact />
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Bubble({ role, unanswered, children }: { role: "user" | "assistant"; unanswered?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`flex ${role === "user" ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+          role === "user"
+            ? "rounded-br-sm bg-brand-700 text-white"
+            : unanswered
+              ? "rounded-bl-sm border border-amber-200 bg-amber-50 text-ink-800"
+              : "rounded-bl-sm border border-ink-200 bg-white text-ink-800"
+        }`}
+      >
+        {role === "assistant" && <span className="sr-only">OneTrueDose help: </span>}
+        {children}
+      </div>
+    </div>
+  );
+}

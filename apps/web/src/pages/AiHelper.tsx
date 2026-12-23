@@ -133,9 +133,11 @@ export default function AiHelper() {
   const [asked, setAsked] = useState(false);
 
   const ask = useMutation({
-    mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string }) => {
+    mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string; voice?: boolean }) => {
       const form = new FormData();
       form.append("message", v.text.trim());
+      // Counted separately in Staff Insights (how well spoken names match).
+      if (v.voice) form.append("source", "voice");
       if (v.file) form.append("file", v.file);
       return api.upload<Envelope<Answer>>("/api/v1/ai/ask", form);
     },
@@ -166,8 +168,8 @@ export default function AiHelper() {
     },
   });
   const run = useCallback(
-    (t: string, f: File | null, append = false) => {
-      if (t.trim() || f) ask.mutate({ text: t, file: f, append });
+    (t: string, f: File | null, append = false, voice = false) => {
+      if (t.trim() || f) ask.mutate({ text: t, file: f, append, voice });
     },
     [ask],
   );
@@ -184,10 +186,10 @@ export default function AiHelper() {
             return;
           }
           setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
-          run(t, null, true);
+          run(t, null, true, true);
         } else {
           setText(t);
-          run(t, null);
+          run(t, null, false, true);
         }
       },
       [run],
@@ -221,8 +223,9 @@ export default function AiHelper() {
     if (started.current || !q) return;
     started.current = true;
     setText(q);
-    if (params.get("via") === "voice") setSource("ai_voice");
-    run(q, null);
+    const voice = params.get("via") === "voice";
+    if (voice) setSource("ai_voice");
+    run(q, null, false, voice);
   }, [params, run]);
 
   const draftsRef = useRef<Draft[]>([]);

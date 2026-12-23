@@ -223,6 +223,86 @@ export default function AdminInsights() {
           </div>
         </div>
       )}
+      <SupportFigures from={range.from} to={range.to} />
+    </div>
+  );
+}
+
+interface SupportInsights {
+  support: { questions: number; answered: number; unanswered: number; escalated: number; redirected: number; clinical: number; topArticles: Count[]; unknown: Count[]; requests: Count[]; open: number };
+  accuracy: { names: number; byConfirm: Count[]; bySource: Count[]; notFound: Count[]; incomplete: Count[]; corrections: number };
+  trust: { reports: Count[]; open: number; statusChecks: number };
+}
+
+const CONFIRM_LABELS: Record<string, string> = { exact: "Exact match (one product)", choose: "Buyer chose from possible matches", incomplete: "Too short to match", none: "Not in the catalogue" };
+const MATCH_SOURCE: Record<string, string> = { text: "Typed", voice: "Spoken", photo: "Photo" };
+const REPORT_LABELS: Record<string, string> = {
+  suspicious_packaging: "Suspicious packaging",
+  incorrect_information: "Incorrect product information",
+  damaged_packaging: "Damaged packaging",
+  suspected_counterfeit: "Suspected counterfeit",
+  incorrect_quotation: "Incorrect quotation",
+  other: "Other",
+};
+
+// Support chat, matching accuracy and trust reports. Counted from anonymous
+// events: no names, emails or phone numbers are stored with them.
+function SupportFigures({ from, to }: { from: string; to: string }) {
+  const { data, isError } = useQuery({
+    queryKey: ["support-insights", from, to],
+    queryFn: () => api.get<Envelope<SupportInsights>>(`/api/v1/admin/support/insights?from=${from}&to=${to}`),
+    retry: false,
+  });
+  const d = data?.data;
+  if (isError) return <p className="mt-5 text-sm text-slate-500">Support figures are not available.</p>;
+  if (!d) return null;
+  const s = d.support;
+  const a = d.accuracy;
+  const count = (rows: Count[], k: string) => rows.find((r) => r.key === k)?.count ?? 0;
+  return (
+    <div className="mt-8 space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-bold text-slate-900">Support and accuracy</h2>
+        <Link to="/admin/support" className="text-sm font-medium text-brand-600 hover:underline">
+          Open support{s.open + d.trust.open > 0 ? ` (${s.open + d.trust.open} open)` : ""}
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Help chat questions" value={String(s.questions)} sub={s.questions ? `${pct(s.answered, s.questions)} answered from the help pages` : undefined} />
+        <Tile label="No confirmed answer" value={String(s.unanswered)} sub="Offered a person instead" />
+        <Tile label="Asked for a person" value={String(s.escalated)} sub={`${s.open} requests open`} />
+        <Tile label="Medicine names matched" value={String(a.names)} sub={a.names ? `${pct(count(a.byConfirm, "exact"), a.names)} exact, ${pct(count(a.byConfirm, "none"), a.names)} not found` : undefined} />
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Questions the help chat couldn't answer" hint="Write an answer for the common ones in Support → Help answers. Contact details are removed before storing.">
+          <Bars rows={s.unknown} max={s.unknown[0]?.count ?? 0} />
+        </Card>
+        <Card title="Most used help answers">
+          <Bars rows={s.topArticles} max={s.topArticles[0]?.count ?? 0} />
+        </Card>
+        <Card title="How medicine names were matched" hint="OneTrueDose AI: each name typed, spoken or read from a photo.">
+          <Bars rows={a.byConfirm.map((c) => ({ ...c, key: CONFIRM_LABELS[c.key] ?? c.key }))} max={a.names} note={(r) => pct(r.count, a.names)} />
+          {a.bySource.length > 0 && <p className="mt-3 text-xs text-slate-500">{a.bySource.map((c) => `${MATCH_SOURCE[c.key] ?? c.key}: ${c.count}`).join(" · ")}</p>}
+        </Card>
+        <Card title="Names not found in the catalogue" hint={`Candidates to list, or matching problems to record.${a.corrections ? ` ${a.corrections} corrections open.` : ""}`}>
+          <Bars rows={a.notFound} max={a.notFound[0]?.count ?? 0} />
+        </Card>
+        <Card title="Reports from customers" hint={`${d.trust.open} open. Every report is reviewed by staff.`}>
+          {d.trust.reports.length ? (
+            <Bars rows={d.trust.reports.map((c) => ({ ...c, key: REPORT_LABELS[c.key] ?? c.key }))} max={d.trust.reports[0]?.count ?? 0} />
+          ) : (
+            <p className="text-sm text-slate-500">No reports in this period.</p>
+          )}
+        </Card>
+        <Card title="Other help activity">
+          <ul className="space-y-1 text-sm text-slate-700">
+            <li>Enquiry status checks: {d.trust.statusChecks}</li>
+            <li>Medicine names sent from the chat to OneTrueDose AI: {s.redirected}</li>
+            <li>Medical questions redirected to a doctor or pharmacist: {s.clinical}</li>
+            {s.requests.length > 0 && <li>Requests by topic: {s.requests.map((c) => `${c.key.replace(/_/g, " ").toLowerCase()} ${c.count}`).join(", ")}</li>}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }

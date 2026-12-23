@@ -71,6 +71,9 @@ type Config struct {
 	// account pages, prescription uploads and affiliate sign-up while guest
 	// ordering stays open. Needed where no SMS provider delivers the codes.
 	CustomerAccounts bool
+	// SupportChatEnabled shows the "Chat with OneTrueDose" support assistant
+	// (knowledge base answers, no AI). SUPPORT_CHAT_ENABLED, default true.
+	SupportChatEnabled bool
 	// BrandName is the storefront name used in customer messages.
 	BrandName    string
 	DemoDataFlag bool
@@ -239,9 +242,10 @@ func Load() (*Config, error) {
 			LicenceNumbers: str("PHARMACY_LICENCE_NUMBERS", ""), LicenceValidUntil: str("PHARMACY_LICENCE_VALID_UNTIL", ""),
 			PharmacistName: str("PHARMACIST_NAME", ""), PharmacistRegNo: str("PHARMACIST_REG_NO", ""),
 		},
-		CustomerAccounts: boolean("FEATURE_CUSTOMER_ACCOUNTS_ENABLED", true),
-		BrandName:        str("BRAND_NAME", "MediCart"),
-		DemoDataFlag:     boolean("FEATURE_DEMO_DATA_BANNER", true),
+		CustomerAccounts:   boolean("FEATURE_CUSTOMER_ACCOUNTS_ENABLED", true),
+		SupportChatEnabled: boolean("SUPPORT_CHAT_ENABLED", true),
+		BrandName:          str("BRAND_NAME", "MediCart"),
+		DemoDataFlag:       boolean("FEATURE_DEMO_DATA_BANNER", true),
 	}
 	return c, c.Validate()
 }

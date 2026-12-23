@@ -78,6 +78,22 @@ type Service struct {
 	suggest func(ctx context.Context, businessID, q string) ([]catalog.Suggestion, error)
 	// byPrefix: products whose name starts with a word still being typed.
 	byPrefix func(ctx context.Context, businessID, prefix string) ([]*catalog.Product, error)
+	// onMatch records how each name was matched (accuracy figures); nil
+	// records nothing.
+	onMatch func(ctx context.Context, businessID, source, query, confirm, method string, products int)
+}
+
+// OnMatch sets the accuracy recorder.
+func (s *Service) OnMatch(f func(ctx context.Context, businessID, source, query, confirm, method string, products int)) {
+	s.onMatch = f
+}
+
+type sourceKey struct{}
+
+// WithSource marks how the request was given (text, voice or photo) for
+// the accuracy figures.
+func WithSource(ctx context.Context, source string) context.Context {
+	return context.WithValue(ctx, sourceKey{}, source)
 }
 
 func NewService(cfg Config, catalogRepo *catalog.Repo, log *slog.Logger) *Service {
@@ -340,6 +356,17 @@ func (s *Service) Ask(ctx context.Context, businessID, text string, file *Upload
 			m.confirm = ConfirmChoose
 		}
 		ai.Match, ai.Products, ai.Confirm, ai.Method, ai.Matches = m.match, m.products, m.confirm, m.method, matchesFor(m)
+		if s.onMatch != nil {
+			source, _ := ctx.Value(sourceKey{}).(string)
+			if file != nil {
+				source = "photo"
+			}
+			q := it.AsWritten
+			if q == "" {
+				q = describe(it)
+			}
+			s.onMatch(context.WithoutCancel(ctx), businessID, source, q, m.confirm, m.method, len(m.products))
+		}
 		if m.unclear != "" && ai.Unclear == "" || m.confirm == ConfirmNone && m.unclear != "" {
 			ai.Unclear = m.unclear
 		}

@@ -44,6 +44,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/seo"
 	"github.com/sanyam/medicart/services/api/internal/shipping"
 	"github.com/sanyam/medicart/services/api/internal/storage"
+	"github.com/sanyam/medicart/services/api/internal/support"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
 
 	"github.com/sanyam/medicart/services/api/internal/audit"
@@ -210,6 +211,25 @@ func run() error {
 	}
 	medaiHandlers := medai.NewHandlers(medaiSvc, log)
 
+	// Customer care: support chat (knowledge base, no AI), talk to a human,
+	// reports, enquiry status, and the usage figures in Staff Insights.
+	supportRepo := support.NewRepo(pool)
+	supportHandlers := support.NewHandlers(supportRepo, support.Facts{
+		Brand: cfg.BrandName, WhatsApp: cfg.WhatsApp.BusinessNumber, Email: cfg.WhatsApp.QuoteEmail, SMS: cfg.WhatsApp.QuoteSMSNumber,
+		SiteURL: cfg.PublicSiteURL, MaxFileMB: int(cfg.Storage.MaxUploadBytes >> 20),
+	}, cfg.SupportChatEnabled, log).WithEmailAlerts(mailer, cfg.Email.EnquiryTo)
+	if medaiSvc != nil {
+		medaiSvc.OnMatch(supportRepo.LogMatch)
+	}
+	go func() { // usage events are kept 180 days
+		for {
+			if err := supportRepo.Sweep(context.Background()); err != nil {
+				log.Warn("support sweep", "err", err)
+			}
+			time.Sleep(6 * time.Hour)
+		}
+	}()
+
 	inventoryAdminHandlers := inventory.NewAdminHandlers(pool)
 
 	enrichmentHandlers := enrichment.NewHandlers(enrichment.NewService(pool, os.Getenv("OPENFDA_API_KEY"))).WithPhotoStore(store)
@@ -281,7 +301,8 @@ func run() error {
 	authLimiter := httpx.NewRateLimiter(10, time.Minute)
 	writeLimiter := httpx.NewRateLimiter(30, time.Minute)
 	aiLimiter := httpx.NewRateLimiter(cfg.AI.RateLimitPerHour, time.Hour)
-	matchLimiter := httpx.NewRateLimiter(600, time.Hour) // typing suggestions: rules only, no AI cost
+	matchLimiter := httpx.NewRateLimiter(600, time.Hour)   // typing suggestions: rules only, no AI cost
+	supportLimiter := httpx.NewRateLimiter(120, time.Hour) // support chat: knowledge base only, no AI cost
 
 	// Every storefront (public, customer-facing) request resolves a tenant
 	// from the X-Business-Slug header, defaulting to the pre-multi-tenancy
@@ -313,6 +334,7 @@ func run() error {
 		medaiHandlers.RegisterStatus(v1)
 		medaiHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		medaiHandlers.RegisterMatch(v1.Group("", httpx.RateLimit(matchLimiter, httpx.ByUserOrIP)))
+		supportHandlers.RegisterPublic(v1.Group("", httpx.RateLimit(supportLimiter, httpx.ByIP)), httpx.RateLimit(authLimiter, httpx.ByIP))
 		marketHandlers.Register(v1, publicCache)
 		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 
@@ -349,6 +371,7 @@ func run() error {
 				httpx.RoleAdmin, httpx.RoleOrderManager, httpx.RoleCustomerSupport))
 			crmHandlers.Register(crmAdmin)
 			enquiryHandlers.Register(crmAdmin)
+			supportHandlers.RegisterAdmin(crmAdmin)
 		}
 
 		// The affiliate's own portal: a signed-in affiliate sees only their

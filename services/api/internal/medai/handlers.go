@@ -123,7 +123,11 @@ func (h *Handlers) ask(c *gin.Context) {
 		return
 	}
 
-	ans, err := h.svc.Ask(c.Request.Context(), businessID, message, upload)
+	ctx := c.Request.Context()
+	if c.Request.FormValue("source") == "voice" {
+		ctx = WithSource(ctx, "voice")
+	}
+	ans, err := h.svc.Ask(ctx, businessID, message, upload)
 	if err != nil {
 		if errors.Is(err, ErrPhotoNeedsAI) {
 			httpx.Fail(c, httpx.ErrValidation.WithMessage("Reading photos isn't switched on yet. Type the medicine names instead, or send the photo to the supplier with your quote list."))

@@ -21,11 +21,12 @@ import {
   ShieldAlert,
   ShoppingCart,
   Truck,
+  Flag,
 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { formatUsd, pillUsdCents, usdDiscountPercent, usdFlat, usdLine, usdUnit } from "../lib/usdPrice";
 import { isBulk, PACK_SIZES, packName, packStep, unitWord } from "../lib/bulk";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import type { MedicineInfo, Product, ProductPhoto } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
@@ -503,6 +504,15 @@ function EnquiryBox({ product }: { product: Product }) {
             ask a question
           </Link>
           .
+        </p>
+      )}
+      {QUOTES_ONLY && (
+        <p className="mt-4 flex items-center justify-center gap-1.5 border-t border-ink-100 pt-3 text-xs text-ink-500">
+          <Flag size={13} aria-hidden />
+          Something wrong with this product's information or packaging?{" "}
+          <Link to={`/trust?product=${encodeURIComponent(product.slug)}#report`} className="font-medium text-ink-700 underline underline-offset-2">
+            Report a concern
+          </Link>
         </p>
       )}
     </div>

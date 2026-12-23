@@ -1,0 +1,277 @@
+package support
+
+import (
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Reply is the assistant's answer to one message.
+type Reply struct {
+	Text string `json:"text"`
+	// Article: the knowledge-base answer used ("" for none).
+	Article string `json:"article,omitempty"`
+	// Suggestions: follow-up questions to offer as buttons.
+	Suggestions []string `json:"suggestions"`
+	// Action asks the page to open something: "human" (talk-to-a-human
+	// form), "status" (enquiry status check), "report" (report a concern),
+	// "find_medicines" (the medicine finder; nothing is added from chat).
+	Action string `json:"action,omitempty"`
+	// Prefill for the action: an enquiry reference, or medicine text.
+	Prefill string `json:"prefill,omitempty"`
+	Links   []Link `json:"links"`
+	// Answered: a confirmed answer was given. False for "no confirmed
+	// information" (unknown question, or an answer the business has yet to
+	// provide).
+	Answered bool `json:"answered"`
+	// Kind is recorded in support_events.
+	Kind string `json:"-"`
+}
+
+type Link struct {
+	Label string `json:"label"`
+	Href  string `json:"href"`
+}
+
+const (
+	Unknown  = "I don't have confirmed information about that at the moment. Let me help you contact our support team."
+	Welcome  = "Hello! Welcome to OneTrueDose.\n\nI'm here to help you find medicines, understand how our quotation process works, and answer questions about our platform.\n\nWhat would you like help with today?"
+	Clinical = "I can't give medical advice, such as doses, side effects, interactions, or whether a medicine or a substitute is right for you. Please ask your doctor or a pharmacist. You can still send an enquiry for the medicines you've been prescribed."
+)
+
+// Devanagari words customers commonly use, mapped to the words the
+// knowledge base is keyed on.
+var hindi = map[string]string{
+	"कैसे": "kaise", "काम": "kaam", "करता": "karta", "दवा": "dawa", "दवाई": "dawa", "असली": "asli", "नकली": "nakli",
+	"सुरक्षित": "surakshit", "भुगतान": "bhugtan", "पैसे": "paise", "डिलीवरी": "delivery", "व्हाट्सएप": "whatsapp",
+	"ईमेल": "email", "पर्ची": "parchi", "पर्चा": "parcha", "इंसान": "insaan", "बात": "baat", "कीमत": "keemat",
+	"दाम": "daam", "कितने": "kitne", "शिकायत": "shikayat", "वापस": "wapas", "स्टेटस": "status", "क्या": "kya", "है": "hai",
+	"भेजें": "bheje", "भेजे": "bheje", "कहां": "kahan", "कहाँ": "kahan", "जवाब": "jawab", "कब": "kab",
+}
+
+var (
+	nonWord  = regexp.MustCompile(`[^\p{L}\p{N}\-]+`)
+	refRe    = regexp.MustCompile(`(?i)\bQR-[A-Z0-9]{8}\b`)
+	emailRe  = regexp.MustCompile(`[^\s@]+@[^\s@]+\.[^\s@]+`)
+	digitsRe = regexp.MustCompile(`\+?\d[\d\s\-]{4,}\d`)
+	strength = regexp.MustCompile(`\b\d+(\.\d+)?\s?(mg|mcg|ml|g|iu|%)\b`)
+)
+
+func normalize(s string) string {
+	s = strings.ToLower(s)
+	for dev, lat := range hindi {
+		s = strings.ReplaceAll(s, dev, " "+lat+" ")
+	}
+	return strings.Join(strings.Fields(nonWord.ReplaceAllString(s, " ")), " ")
+}
+
+// Scrub removes contact details and references from text kept for insights.
+func Scrub(s string) string {
+	s = emailRe.ReplaceAllString(s, "[email]")
+	s = refRe.ReplaceAllString(s, "[ref]")
+	s = digitsRe.ReplaceAllString(s, "[number]")
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > 200 {
+		s = string(r[:200])
+	}
+	return s
+}
+
+func hasAny(t string, words ...string) bool {
+	padded := " " + t + " "
+	for _, w := range words {
+		if strings.Contains(padded, " "+w+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+var clinicalWords = []string{
+	"dose", "dosage", "how many times", "side effect", "side effects", "interaction", "interactions", "pregnant", "pregnancy",
+	"breastfeeding", "should i take", "can i take", "is it safe to take", "safe for", "overdose", "symptom", "symptoms",
+	"treatment for", "cure", "diagnose", "diagnosis", "kitni baar", "khane se pehle", "khane ke baad", "substitute for",
+	"instead of", "replace my", "switch to", "which medicine is best", "what medicine for", "bimari", "dawa kaun si",
+}
+
+var humanWords = []string{"talk to a human", "talk to human", "talk to a person", "speak to a person", "speak to someone",
+	"real person", "human", "agent", "customer care", "representative", "call me", "insaan", "kisi se baat", "baat karni"}
+
+var medicineWords = []string{"add", "need", "want", "chahiye", "do you have", "send me", "order", "buy", "tablet", "tablets",
+	"strip", "strips", "capsule", "syrup", "injection", "mujhe"}
+
+var listWords = []string{"my list", "selected medicines", "medicines i have selected", "edit my list", "change my list",
+	"remove from my list", "show my list", "quote list"}
+
+// Answer replies to one message from the knowledge base. last is the slug
+// of the previous answer, for follow-ups such as "tell me more".
+func Answer(articles []Article, f Facts, message, last string) Reply {
+	t := normalize(message)
+	bySlug := map[string]Article{}
+	for _, a := range articles {
+		if a.Active {
+			bySlug[a.Slug] = a
+		}
+	}
+	reply := func(a Article, action string) Reply {
+		r := Reply{Text: f.Render(a.Answer), Article: a.Slug, Action: action, Answered: !a.NeedsBusinessInput,
+			Suggestions: suggestions(bySlug, a, f), Links: linksFor(a.Slug), Kind: "answered"}
+		if a.NeedsBusinessInput {
+			r.Kind = "unanswered"
+			if r.Action == "" {
+				r.Action = "human"
+			}
+		}
+		return r
+	}
+	quick := quickActions(articles, f)
+
+	switch {
+	case t == "":
+		return Reply{Text: Welcome, Suggestions: quick, Links: []Link{}, Answered: true, Kind: "question"}
+	case hasAny(t, clinicalWords...):
+		return Reply{Text: Clinical, Suggestions: []string{"How do I request a quotation?", "Talk to a human"}, Links: []Link{}, Answered: true, Kind: "clinical"}
+	case hasAny(t, humanWords...):
+		if a, ok := bySlug["human"]; ok {
+			r := reply(a, "human")
+			r.Kind = "escalated"
+			return r
+		}
+	}
+	if ref := refRe.FindString(message); ref != "" || hasAny(t, "status", "track", "track my enquiry", "any update", "update kya hai") && !hasAny(t, "how do i track") {
+		if a, ok := bySlug["track"]; ok {
+			r := reply(a, "status")
+			r.Prefill, r.Kind = strings.ToUpper(ref), "status_check"
+			if ref != "" {
+				r.Text = "To show the status of " + strings.ToUpper(ref) + ", I need the email address or phone number you used for it, so that only you can see it."
+			}
+			return r
+		}
+	}
+	if hasAny(t, "report", "complaint", "complain", "shikayat", "received damaged", "damaged pack", "wrong product", "incorrect quotation", "wrong quotation") {
+		if a, ok := bySlug["report-concern"]; ok {
+			return reply(a, "report")
+		}
+	}
+	if hasAny(t, listWords...) {
+		return Reply{Text: "Your medicine list lives in OneTrueDose AI and on your quote list, where you can change quantities, select products, correct or remove medicines. I can't change it from this chat, so nothing here adds or removes a medicine.",
+			Suggestions: []string{"How do I request a quotation?"}, Links: []Link{{"Open my quote list", "/quote"}, {"Find medicines", "/ai"}}, Answered: true, Kind: "medicine_redirect"}
+	}
+
+	// Follow-up to the previous answer.
+	if last != "" && len(strings.Fields(t)) <= 4 && hasAny(t, "more", "tell me more", "and", "what else", "next", "then", "aur", "aur batao", "phir", "ok") {
+		if a, ok := bySlug[last]; ok && len(a.Related) > 0 {
+			if b, ok := bySlug[a.Related[0]]; ok {
+				return reply(b, "")
+			}
+		}
+	}
+
+	best, score := bestArticle(articles, t)
+	medicine := strength.MatchString(t) || hasAny(t, medicineWords...)
+	if medicine && score < 4 {
+		q := strings.TrimSpace(message)
+		return Reply{
+			Text:   "I can't add medicines from this chat, so nothing has been added. Open the medicine finder to look it up: you'll see possible matches and choose each product yourself.",
+			Action: "find_medicines", Prefill: q, Answered: true, Kind: "medicine_redirect",
+			Suggestions: []string{"How do I request a quotation?"},
+			Links:       []Link{{"Find “" + shorten(q, 40) + "”", "/ai?q=" + url.QueryEscape(q)}},
+		}
+	}
+	if score >= 2 {
+		return reply(best, "")
+	}
+	return Reply{Text: Unknown, Action: "human", Suggestions: quick, Links: []Link{}, Answered: false, Kind: "unanswered"}
+}
+
+func shorten(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n-1]) + "…"
+	}
+	return s
+}
+
+// bestArticle scores articles by their keywords: a phrase found whole scores
+// 3, a single word 2, a long word's start 1.
+func bestArticle(articles []Article, t string) (Article, int) {
+	padded := " " + t + " "
+	tokens := strings.Fields(t)
+	var best Article
+	bestScore := 0
+	for _, a := range articles {
+		if !a.Active {
+			continue
+		}
+		score := 0
+		for _, k := range strings.Split(a.Keywords, ",") {
+			k = normalize(k)
+			if k == "" {
+				continue
+			}
+			if strings.Contains(k, " ") {
+				if strings.Contains(padded, " "+k+" ") {
+					score += 3
+				}
+				continue
+			}
+			for _, w := range tokens {
+				switch {
+				case w == k:
+					score += 2
+				case len(k) >= 5 && len(w) >= 4 && strings.HasPrefix(k, w):
+					score++
+				}
+			}
+		}
+		if score > bestScore || score == bestScore && score > 0 && a.Position < best.Position {
+			best, bestScore = a, score
+		}
+	}
+	return best, bestScore
+}
+
+func suggestions(bySlug map[string]Article, a Article, f Facts) []string {
+	out := []string{}
+	for _, s := range a.Related {
+		if r, ok := bySlug[s]; ok && len(out) < 3 {
+			out = append(out, f.Render(r.Question))
+		}
+	}
+	return out
+}
+
+// quickActions: the welcome buttons, in knowledge-base order.
+func quickActions(articles []Article, f Facts) []string {
+	qs := []Article{}
+	for _, a := range articles {
+		if a.Active && a.QuickAction != "" {
+			qs = append(qs, a)
+		}
+	}
+	sort.SliceStable(qs, func(i, j int) bool { return qs[i].Position < qs[j].Position })
+	out := make([]string, 0, len(qs))
+	for _, a := range qs {
+		out = append(out, f.Render(a.QuickAction))
+	}
+	return out
+}
+
+// linksFor: pages an answer points to.
+func linksFor(slug string) []Link {
+	switch slug {
+	case "how-it-works", "request-quote", "search-help":
+		return []Link{{"Find medicines", "/ai"}, {"Trust & safety", "/trust"}}
+	case "genuine", "supplier-verification", "report-concern":
+		return []Link{{"Trust & safety", "/trust"}}
+	case "privacy", "prescription-safety":
+		return []Link{{"Trust & safety: privacy", "/trust#privacy"}}
+	case "prescription":
+		return []Link{{"Open my quote list", "/quote"}}
+	case "track":
+		return []Link{{"Check enquiry status", "/enquiry-status"}}
+	case "channels", "whatsapp", "email", "sms-imessage":
+		return []Link{{"How to send an enquiry", "/trust#channels"}}
+	}
+	return []Link{}
+}

@@ -12,6 +12,7 @@ import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { useSeo } from "../lib/seo";
 import { QUOTES_ONLY, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import PhoneFields from "../components/PhoneFields";
+import { useSupportConfig } from "../lib/support";
 import { internationalNumber, useDetectedCountry } from "../lib/phone";
 
 // Quote list → a few details → straight to WhatsApp. Nothing is sold or
@@ -29,6 +30,9 @@ export default function Quote() {
   const lines = useQuoteList();
   const requests = useQuoteRequests();
   const aiEnabled = useAiEnabled();
+  // Only channels with a configured number or address (all of them until the settings load).
+  const support = useSupportConfig();
+  const offers = (c: Channel) => !support.data || support.data.channels.some((x) => x.key === c);
   // What was sent, for the confirmation screen (the lists are cleared on send).
   const [sentList, setSentList] = useState<SentInfo>({ lines: [], requests: [], files: 0, at: new Date() });
   const [attachments, setAttachmentsState] = useState<QuoteAttachment[]>(() => quoteAttachments.get());
@@ -282,17 +286,30 @@ export default function Quote() {
             </div>
           ) : (
           <div className="space-y-2">
-            <button type="submit" value="whatsapp" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
-              <MessageCircle size={18} aria-hidden /> Send on WhatsApp
-            </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="submit" value="email" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
-                <Mail size={17} aria-hidden /> Send by email
+            {offers("whatsapp") && (
+              <button type="submit" value="whatsapp" disabled={send.isPending || blocked} className="btn btn-lg w-full bg-[#15803d] text-white hover:bg-[#166534] disabled:opacity-70">
+                <MessageCircle size={18} aria-hidden /> Send on WhatsApp
               </button>
-              <button type="submit" value="sms" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
-                <MessageSquareText size={17} aria-hidden /> Text / iMessage
-              </button>
-            </div>
+            )}
+            {(offers("email") || offers("sms")) && (
+              <div className={offers("email") && offers("sms") ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
+                {offers("email") && (
+                  <button type="submit" value="email" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
+                    <Mail size={17} aria-hidden /> Send by email
+                  </button>
+                )}
+                {offers("sms") && (
+                  <button type="submit" value="sms" disabled={send.isPending || blocked} className="btn btn-secondary w-full disabled:opacity-70">
+                    <MessageSquareText size={17} aria-hidden /> Text / iMessage
+                  </button>
+                )}
+              </div>
+            )}
+            {QUOTES_ONLY && (
+              <p className="text-center text-xs text-ink-500">
+                <Link to="/trust#channels" className="underline underline-offset-2">What happens with each option?</Link>
+              </p>
+            )}
           </div>
           )}
           <p className="text-xs leading-relaxed text-ink-500">

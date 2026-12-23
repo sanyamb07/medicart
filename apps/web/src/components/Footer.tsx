@@ -5,7 +5,7 @@ import type { Category } from "../types";
 import Logo from "./Logo";
 import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 import { categoryPath } from "../lib/paths";
 
@@ -82,6 +82,13 @@ export default function Footer() {
             </>
           )}
           <FooterLink to="/about">About {BRAND_NAME}</FooterLink>
+          {QUOTES_ONLY && (
+            <>
+              <FooterLink to="/trust">Trust &amp; safety</FooterLink>
+              <FooterLink to="/enquiry-status">Check enquiry status</FooterLink>
+              <FooterLink to="/trust#report">Report a concern</FooterLink>
+            </>
+          )}
           <FooterLink to="/privacy">{t("footer.privacy")}</FooterLink>
           {!CATALOGUE_ONLY && <FooterLink to="/businesses">{t("footer.storefronts")}</FooterLink>}
           <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>

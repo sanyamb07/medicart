@@ -169,3 +169,36 @@ as `exact` is re-checked with the same rules; a mismatch is refused (422). The s
 **Tests**: `go test` (unit + 67 integration, incl. `TestMedicineMatchingNeverAssumes`,
 `TestQuoteItemsKeepTheBuyersIntent`), `npm run test:unit` (23 list commands),
 `node scripts/matching-check.mjs <api>` (33 real-catalogue cases, read-only).
+
+## Batch 5: support centre, trust and accuracy (migration 28)
+
+**Customer side (OneTrueDose only, `SUPPORT_CHAT_ENABLED`, default on):**
+- "Chat with OneTrueDose" help chat (`internal/support`). It answers only from the
+  knowledge base (`faqs`, editable in Admin → Support → Help answers) and the live
+  settings (WhatsApp number, quote email, SMS number). No AI and no cost per message.
+  It understands English, Hindi (common words) and Hinglish; answers are in English.
+- The chat never adds medicines: a medicine name gets a link to OneTrueDose AI.
+  Medical questions are referred to a doctor or pharmacist. Anything without an answer
+  gets the fixed reply "I don't have confirmed information about that at the moment.
+  Let me help you contact our support team." The header says nobody from the team
+  is in the chat.
+- Talk to a human: a saved request (SR-…) with category, contact details, preferred
+  channel and an optional summary of the chat questions, plus direct links to the
+  configured channels. Staff are e-mailed only if SMTP and ENQUIRY_NOTIFY_TO are set
+  (they aren't in production yet), so staff check Admin → Support.
+- Enquiry status check (`/enquiry-status`, and in the chat): reference plus the
+  email or phone used. A mismatch gets the same "not found" answer.
+- Trust & safety page (`/trust`): how it works, what is and isn't checked, suppliers
+  (no badge: no verification has been recorded), privacy, channels, report a concern.
+  Product pages link to the report form.
+- Quote page: only channels with a configured number or address are offered.
+
+**Staff side:** Admin → Support (requests, reports with review status and outcome,
+help answers with "needs business input" flags, matching corrections). Insights
+gains support, accuracy (`match_events`: how each name given to OneTrueDose AI matched,
+typed/spoken/photo) and trust figures. Stored questions have emails, phone numbers and
+references removed; usage events are deleted after 180 days. Corrections never change
+matching automatically.
+
+**Needs business input (the chat says it has no confirmed information):** supplier
+verification, payment methods, delivery, returns and refunds, terms and conditions.
