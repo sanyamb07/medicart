@@ -1,0 +1,591 @@
+# Title preview: the 142 product titles over 70 characters
+
+Rule: keep the medicine name and composition; drop "– Composition & Uses" first, then "| OneTrueDose", so nothing passes 70 characters.
+
+- `a-ret-gel-0-025-20gm-2` (brand kept, composition kept)
+  - before (72): A Ret Gel 0.025% 20gm (Tretinoin Gel) – Composition & Uses | OneTrueDose
+  - after (51): A Ret Gel 0.025% 20gm (Tretinoin Gel) | OneTrueDose
+- `a-ret-hc-cream-4` (brand dropped, composition kept)
+  - before (72): A Ret-Hc Cream (Hydroquinone + Tretinoin + Hydrocortisone) | OneTrueDose
+  - after (58): A Ret-Hc Cream (Hydroquinone + Tretinoin + Hydrocortisone)
+- `acamprost-333mg-11` (brand kept, composition kept)
+  - before (72): Acamprost 333mg (Acamprosate Calcium) – Composition & Uses | OneTrueDose
+  - after (51): Acamprost 333mg (Acamprosate Calcium) | OneTrueDose
+- `acampure-333mg-12` (brand kept, composition kept)
+  - before (71): Acampure 333mg (Acamprosate Calcium) – Composition & Uses | OneTrueDose
+  - after (50): Acampure 333mg (Acamprosate Calcium) | OneTrueDose
+- `alburel-os-20-100ml-58` (brand kept, composition kept)
+  - before (71): Alburel Os 20% 100ml (Human Albumin) – Composition & Uses | OneTrueDose
+  - after (50): Alburel Os 20% 100ml (Human Albumin) | OneTrueDose
+- `amoxyheal-cv-1000mg-99` (brand dropped, composition kept)
+  - before (71): Amoxyheal Cv 1000mg (Amoxycilin And Potassium Clavulante) | OneTrueDose
+  - after (57): Amoxyheal Cv 1000mg (Amoxycilin And Potassium Clavulante)
+- `azithral-eye-drops-3ml-255` (brand kept, composition kept)
+  - before (72): Azithral Eye Drops 3ml (Azithromycin) – Composition & Uses | OneTrueDose
+  - after (51): Azithral Eye Drops 3ml (Azithromycin) | OneTrueDose
+- `azithral-eye-oint-5gm-256` (brand kept, composition kept)
+  - before (71): Azithral Eye Oint 5gm (Azithromycin) – Composition & Uses | OneTrueDose
+  - after (50): Azithral Eye Oint 5gm (Azithromycin) | OneTrueDose
+- `benoquin-ointment-30gm-290` (brand kept, composition kept)
+  - before (71): Benoquin Ointment 30gm (Monobenzone) – Composition & Uses | OneTrueDose
+  - after (50): Benoquin Ointment 30gm (Monobenzone) | OneTrueDose
+- `benzac-ac-2-5-gel-292` (brand kept, composition kept)
+  - before (71): Benzac Ac 2.5 Gel (Benzoyl Peroxide) – Composition & Uses | OneTrueDose
+  - after (50): Benzac Ac 2.5 Gel (Benzoyl Peroxide) | OneTrueDose
+- `benzo-5-gel-30gm-296` (brand kept, composition kept)
+  - before (71): Benzo 5% Gel 30gm (Benzoyl Peroxide) – Composition & Uses | OneTrueDose
+  - after (50): Benzo 5% Gel 30gm (Benzoyl Peroxide) | OneTrueDose
+- `budecort-0-5mg-2ml-resp-357` (brand kept, composition kept)
+  - before (71): Budecort 0.5mg 2ml Resp (Budesonide) – Composition & Uses | OneTrueDose
+  - after (50): Budecort 0.5mg 2ml Resp (Budesonide) | OneTrueDose
+- `caditril-2-6mg-402` (brand kept, composition kept)
+  - before (71): Caditril 2.6mg (Glyceryl Trinitrate) – Composition & Uses | OneTrueDose
+  - after (50): Caditril 2.6mg (Glyceryl Trinitrate) | OneTrueDose
+- `calciglu-inj-10ml-413` (brand kept, composition kept)
+  - before (72): Calciglu Inj 10ml (Calcium Gluconate) – Composition & Uses | OneTrueDose
+  - after (51): Calciglu Inj 10ml (Calcium Gluconate) | OneTrueDose
+- `candevac-16mg-420` (brand kept, composition kept)
+  - before (72): Candevac 16mg (Candesartan Cilexetil) – Composition & Uses | OneTrueDose
+  - after (51): Candevac 16mg (Candesartan Cilexetil) | OneTrueDose
+- `cefoder-200mg-476` (brand kept, composition kept)
+  - before (71): Cefoder 200mg (Cefpodoxime Proxetil) – Composition & Uses | OneTrueDose
+  - after (50): Cefoder 200mg (Cefpodoxime Proxetil) | OneTrueDose
+- `choltran-5mg-sachet-529` (brand kept, composition kept)
+  - before (71): Choltran 5mg Sachet (Cholestyramine) – Composition & Uses | OneTrueDose
+  - after (50): Choltran 5mg Sachet (Cholestyramine) | OneTrueDose
+- `ciplactin-syp-200ml-535` (brand kept, composition kept)
+  - before (71): Ciplactin Syp 200ml (Cyproheptadine) – Composition & Uses | OneTrueDose
+  - after (50): Ciplactin Syp 200ml (Cyproheptadine) | OneTrueDose
+- `cipladine-oint-20gm-537` (brand kept, composition kept)
+  - before (72): Cipladine Oint 20gm (Povidone Iodine) – Composition & Uses | OneTrueDose
+  - after (51): Cipladine Oint 20gm (Povidone Iodine) | OneTrueDose
+- `clindac-a-sol-25ml-579` (brand dropped, composition kept)
+  - before (71): Clindac A Sol 25ml (Clindamycin Phosphate & Nicotinamide) | OneTrueDose
+  - after (57): Clindac A Sol 25ml (Clindamycin Phosphate & Nicotinamide)
+- `covilife-nac-600mg-635` (brand kept, composition kept)
+  - before (72): Covilife Nac 600mg (N-Acetylcysteine) – Composition & Uses | OneTrueDose
+  - after (51): Covilife Nac 600mg (N-Acetylcysteine) | OneTrueDose
+- `coviqueen-400mg-638` (brand kept, composition kept)
+  - before (71): Coviqueen 400mg (Hydroxychloroquine) – Composition & Uses | OneTrueDose
+  - after (50): Coviqueen 400mg (Hydroxychloroquine) | OneTrueDose
+- `ctd-az-12-5-40-tab-650` (brand dropped, composition kept)
+  - before (72): Ctd Az 12.5/40 Tab (Azilsartan Medoxomil + Chlorthalidone) | OneTrueDose
+  - after (58): Ctd Az 12.5/40 Tab (Azilsartan Medoxomil + Chlorthalidone)
+- `cyclodom-tab-663` (brand kept, composition kept)
+  - before (72): Cyclodom Tab (Paracetamol & Dicyclomine Hcl) – Composition | OneTrueDose
+  - after (58): Cyclodom Tab (Paracetamol & Dicyclomine Hcl) | OneTrueDose
+- `cyclomune-0-05-drops-664` (brand kept, composition kept)
+  - before (71): Cyclomune 0.05% Drops (Cyclosporine) – Composition & Uses | OneTrueDose
+  - after (50): Cyclomune 0.05% Drops (Cyclosporine) | OneTrueDose
+- `d-ventodep-xr-100mg-682` (brand kept, composition kept)
+  - before (71): D Ventodep XR 100mg (Desvenlafaxine) – Composition & Uses | OneTrueDose
+  - after (50): D Ventodep XR 100mg (Desvenlafaxine) | OneTrueDose
+- `dabinol-150mg-683` (brand kept, composition kept)
+  - before (71): Dabinol 150mg (Dabigatran Etexilate) – Composition & Uses | OneTrueDose
+  - after (50): Dabinol 150mg (Dabigatran Etexilate) | OneTrueDose
+- `dabitor-150mg-684` (brand kept, composition kept)
+  - before (71): Dabitor 150mg (Dabigatran Etexilate) – Composition & Uses | OneTrueDose
+  - after (50): Dabitor 150mg (Dabigatran Etexilate) | OneTrueDose
+- `daflon-500mg-686` (brand kept, composition kept)
+  - before (71): Daflon 500mg (Diosmin + Hesperidine) – Composition & Uses | OneTrueDose
+  - after (50): Daflon 500mg (Diosmin + Hesperidine) | OneTrueDose
+- `dalstep-tab-689` (brand kept, composition kept)
+  - before (71): Dalstep Tab (Dalfampridine Extended) – Composition & Uses | OneTrueDose
+  - after (50): Dalstep Tab (Dalfampridine Extended) | OneTrueDose
+- `dandrofine-shampoo-100ml-693` (brand dropped, composition kept)
+  - before (71): Dandrofine Shampoo 100ml (Ketoconazole + Zinc Pyrithione) | OneTrueDose
+  - after (57): Dandrofine Shampoo 100ml (Ketoconazole + Zinc Pyrithione)
+- `derobin-oint-30gm-741` (brand dropped, composition kept)
+  - before (72): Derobin Oint 30gm (Coal Tar + Dithranol- + Salicylic Acid) | OneTrueDose
+  - after (58): Derobin Oint 30gm (Coal Tar + Dithranol- + Salicylic Acid)
+- `divya-mukta-vati-extra-power-781` (brand kept, composition kept)
+  - before (72): Divya Mukta Vati Extra Power (Herbal) – Composition & Uses | OneTrueDose
+  - after (51): Divya Mukta Vati Extra Power (Herbal) | OneTrueDose
+- `dobesil-500-cap-782` (brand kept, composition kept)
+  - before (71): Dobesil 500 Cap (Calcium Dobesilate) – Composition & Uses | OneTrueDose
+  - after (50): Dobesil 500 Cap (Calcium Dobesilate) | OneTrueDose
+- `dr-d3-600000iu-1ml-804` (brand kept, composition kept)
+  - before (71): Dr.D3 600000IU 1ml (Cholecalciferol) – Composition & Uses | OneTrueDose
+  - after (50): Dr.D3 600000IU 1ml (Cholecalciferol) | OneTrueDose
+- `econorm-cap-841` (brand kept, composition kept)
+  - before (72): Econorm Cap (Saccharomyces Boulardii) – Composition & Uses | OneTrueDose
+  - after (51): Econorm Cap (Saccharomyces Boulardii) | OneTrueDose
+- `eldervit-12inj-2ml-852` (brand kept, composition kept)
+  - before (71): Eldervit 12inj 2ml (Methylcobalamin) – Composition & Uses | OneTrueDose
+  - after (50): Eldervit 12inj 2ml (Methylcobalamin) | OneTrueDose
+- `elocon-cream-10gm-866` (brand kept, composition kept)
+  - before (72): Elocon Cream 10gm (Mometasone Furate) – Composition & Uses | OneTrueDose
+  - after (51): Elocon Cream 10gm (Mometasone Furate) | OneTrueDose
+- `elocon-cream-30gm-867` (brand kept, composition kept)
+  - before (72): Elocon Cream 30gm (Mometasone Furate) – Composition & Uses | OneTrueDose
+  - after (51): Elocon Cream 30gm (Mometasone Furate) | OneTrueDose
+- `elocon-cream-5gm-868` (brand kept, composition kept)
+  - before (71): Elocon Cream 5gm (Mometasone Furate) – Composition & Uses | OneTrueDose
+  - after (50): Elocon Cream 5gm (Mometasone Furate) | OneTrueDose
+- `elocon-oint-30gm-869` (brand kept, composition kept)
+  - before (71): Elocon Oint 30gm (Mometasone Furate) – Composition & Uses | OneTrueDose
+  - after (50): Elocon Oint 30gm (Mometasone Furate) | OneTrueDose
+- `es-matinib-400mg-895` (brand kept, composition kept)
+  - before (71): Es Matinib 400mg (Imatinib Mesylate) – Composition & Uses | OneTrueDose
+  - after (50): Es Matinib 400mg (Imatinib Mesylate) | OneTrueDose
+- `eukroma-cream-4-20gm-920` (brand kept, composition kept)
+  - before (71): Eukroma Cream 4% 20gm (Hydroquinone) – Composition & Uses | OneTrueDose
+  - after (50): Eukroma Cream 4% 20gm (Hydroquinone) | OneTrueDose
+- `euthyrox-50mcg-925` (brand kept, composition kept)
+  - before (72): Euthyrox 50mcg (Levothyroxine Sodium) – Composition & Uses | OneTrueDose
+  - after (51): Euthyrox 50mcg (Levothyroxine Sodium) | OneTrueDose
+- `fildena-professional-tab-1025` (brand kept, composition kept)
+  - before (72): Fildena Professional Tab (Sildenafil) – Composition & Uses | OneTrueDose
+  - after (51): Fildena Professional Tab (Sildenafil) | OneTrueDose
+- `fildena-super-active-tab-1027` (brand kept, composition kept)
+  - before (72): Fildena Super Active Tab (Sildenafil) – Composition & Uses | OneTrueDose
+  - after (51): Fildena Super Active Tab (Sildenafil) | OneTrueDose
+- `flexon-tab-1059` (brand kept, composition kept)
+  - before (71): Flexon Tab (Ibuprofen + Paracetamol) – Composition & Uses | OneTrueDose
+  - after (50): Flexon Tab (Ibuprofen + Paracetamol) | OneTrueDose
+- `flonida-1-cream-10gm-1065` (brand kept, composition kept)
+  - before (71): Flonida 1% Cream 10gm (Fluorouracil) – Composition & Uses | OneTrueDose
+  - after (50): Flonida 1% Cream 10gm (Fluorouracil) | OneTrueDose
+- `flonida-5-cream-10gm-1066` (brand kept, composition kept)
+  - before (71): Flonida 5% Cream 10gm (Fluorouracil) – Composition & Uses | OneTrueDose
+  - after (50): Flonida 5% Cream 10gm (Fluorouracil) | OneTrueDose
+- `flox-o-flox-eye-drop-10ml-1069` (brand kept, composition kept)
+  - before (72): Flox O Flox Eye Drop 10ml (Ofloxacin) – Composition & Uses | OneTrueDose
+  - after (51): Flox O Flox Eye Drop 10ml (Ofloxacin) | OneTrueDose
+- `fluticone-ox-spray-1091` (brand dropped, composition kept)
+  - before (72): Fluticone - Ox Spray (Fluticasone Furoate + Oxymetazoline) | OneTrueDose
+  - after (58): Fluticone - Ox Spray (Fluticasone Furoate + Oxymetazoline)
+- `gentasign-eye-drops-10ml-1154` (brand kept, composition kept)
+  - before (72): Gentasign Eye Drops 10ml (Gentamicin) – Composition & Uses | OneTrueDose
+  - after (51): Gentasign Eye Drops 10ml (Gentamicin) | OneTrueDose
+- `gtn-sorbitrate-cr-2-6-1199` (brand kept, composition kept)
+  - before (72): Gtn Sorbitrate CR 2.6 (Nitroglycerin) – Composition & Uses | OneTrueDose
+  - after (51): Gtn Sorbitrate CR 2.6 (Nitroglycerin) | OneTrueDose
+- `hctzide-12-5mg-1218` (brand kept, composition kept)
+  - before (71): Hctzide 12.5mg (Hydrochlorothiazide) – Composition & Uses | OneTrueDose
+  - after (50): Hctzide 12.5mg (Hydrochlorothiazide) | OneTrueDose
+- `hepbest-25mg-1234` (brand kept, composition kept)
+  - before (71): Hepbest 25mg (Tenofovir Alafenamide) – Composition & Uses | OneTrueDose
+  - after (50): Hepbest 25mg (Tenofovir Alafenamide) | OneTrueDose
+- `hitek-inj-vet-1258` (brand kept, composition kept)
+  - before (71): Hitek Inj Vet (Ivermectin Injection) – Composition & Uses | OneTrueDose
+  - after (50): Hitek Inj Vet (Ivermectin Injection) | OneTrueDose
+- `hq-christ-200mg-1263` (brand kept, composition kept)
+  - before (71): Hq Christ 200mg (Hydroxychloroquine) – Composition & Uses | OneTrueDose
+  - after (50): Hq Christ 200mg (Hydroxychloroquine) | OneTrueDose
+- `hydrasafe-200mg-1278` (brand kept, composition kept)
+  - before (71): Hydrasafe 200mg (Hydroxychloroquine) – Composition & Uses | OneTrueDose
+  - after (50): Hydrasafe 200mg (Hydroxychloroquine) | OneTrueDose
+- `hydrosafe-200mg-1284` (brand kept, composition kept)
+  - before (71): Hydrosafe 200mg (Hydroxychloroquine) – Composition & Uses | OneTrueDose
+  - after (50): Hydrosafe 200mg (Hydroxychloroquine) | OneTrueDose
+- `ibuprofen-400mg-1301` (brand kept, composition kept)
+  - before (71): Ibuprofen 400mg (Ibuprofen And Paracetamol) – Composition | OneTrueDose
+  - after (57): Ibuprofen 400mg (Ibuprofen And Paracetamol) | OneTrueDose
+- `iverhuman-cream-1-30gm-1370` (brand kept, composition kept)
+  - before (71): Iverhuman Cream 1% 30gm (Ivermectin) – Composition & Uses | OneTrueDose
+  - after (50): Iverhuman Cream 1% 30gm (Ivermectin) | OneTrueDose
+- `januvia-100mg-1393` (brand kept, composition kept)
+  - before (72): Januvia 100mg (Sitagliptin Phosphate) – Composition & Uses | OneTrueDose
+  - after (51): Januvia 100mg (Sitagliptin Phosphate) | OneTrueDose
+- `januvia-50mg-1394` (brand kept, composition kept)
+  - before (71): Januvia 50mg (Sitagliptin Phosphate) – Composition & Uses | OneTrueDose
+  - after (50): Januvia 50mg (Sitagliptin Phosphate) | OneTrueDose
+- `johncef-400tab-a-a-mono-1403` (brand kept, composition kept)
+  - before (71): Johncef-400tab (A A) Mono (Cefixime) – Composition & Uses | OneTrueDose
+  - after (50): Johncef-400tab (A A) Mono (Cefixime) | OneTrueDose
+- `johnlee-mpd-1gm-1405` (brand kept, composition kept)
+  - before (72): Johnlee Mpd 1gm (Methyl Prednisolone) – Composition & Uses | OneTrueDose
+  - after (51): Johnlee Mpd 1gm (Methyl Prednisolone) | OneTrueDose
+- `kamagra-ct-chewable-tab-1418` (brand kept, composition kept)
+  - before (71): Kamagra CT Chewable Tab (Sildenafil) – Composition & Uses | OneTrueDose
+  - after (50): Kamagra CT Chewable Tab (Sildenafil) | OneTrueDose
+- `kamagra-oral-jelly-vol-2-1425` (brand kept, composition kept)
+  - before (72): Kamagra Oral Jelly Vol.2 (Sildenafil) – Composition & Uses | OneTrueDose
+  - after (51): Kamagra Oral Jelly Vol.2 (Sildenafil) | OneTrueDose
+- `kenacort-10mg-inj-1ml-1439` (brand kept, composition kept)
+  - before (72): Kenacort 10mg Inj 1ml (Triamcinolone) – Composition & Uses | OneTrueDose
+  - after (51): Kenacort 10mg Inj 1ml (Triamcinolone) | OneTrueDose
+- `kenacort-40mg-inj-1ml-1441` (brand kept, composition kept)
+  - before (72): Kenacort 40mg Inj 1ml (Triamcinolone) – Composition & Uses | OneTrueDose
+  - after (51): Kenacort 40mg Inj 1ml (Triamcinolone) | OneTrueDose
+- `ketochlor-shampoo-vet-200ml-1446` (brand dropped, composition kept)
+  - before (72): Ketochlor Shampoo Vet 200ml (Ketoconazole & Chlorhexidine) | OneTrueDose
+  - after (58): Ketochlor Shampoo Vet 200ml (Ketoconazole & Chlorhexidine)
+- `l-vit-12mg-inj-30ml-1477` (brand kept, composition kept)
+  - before (71): L Vit 12mg Inj 30ml (Cyanocobalamin) – Composition & Uses | OneTrueDose
+  - after (50): L Vit 12mg Inj 30ml (Cyanocobalamin) | OneTrueDose
+- `leupro-q-11-25mg-1535` (brand kept, composition kept)
+  - before (72): Leupro Q 11.25mg (Leuprolide Acetate) – Composition & Uses | OneTrueDose
+  - after (51): Leupro Q 11.25mg (Leuprolide Acetate) | OneTrueDose
+- `losatan-25mg-1596` (brand kept, composition kept)
+  - before (72): Losatan 25mg (Losartan Potassium Hcl) – Composition & Uses | OneTrueDose
+  - after (51): Losatan 25mg (Losartan Potassium Hcl) | OneTrueDose
+- `malegra-oral-jelly-100mg-1651` (brand kept, composition kept)
+  - before (72): Malegra Oral Jelly 100mg (Sildenafil) – Composition & Uses | OneTrueDose
+  - after (51): Malegra Oral Jelly 100mg (Sildenafil) | OneTrueDose
+- `mofloren-lp-drops-1826` (brand kept, composition kept)
+  - before (71): Mofloren Lp Drops (Moxifloxacin Hcl) – Composition & Uses | OneTrueDose
+  - after (50): Mofloren Lp Drops (Moxifloxacin Hcl) | OneTrueDose
+- `moxikind-cv-625mg-1864` (brand dropped, composition kept)
+  - before (71): Moxikind Cv 625mg (Amoxycillin And Potassium Clavulanate) | OneTrueDose
+  - after (57): Moxikind Cv 625mg (Amoxycillin And Potassium Clavulanate)
+- `moxinclav-cv-625mg-1866` (brand dropped, composition kept)
+  - before (72): Moxinclav Cv 625mg (Amoxycillin And Potassium Clavulanate) | OneTrueDose
+  - after (58): Moxinclav Cv 625mg (Amoxycillin And Potassium Clavulanate)
+- `nandrolin-100mg-inj-10ml-1913` (brand kept, composition kept)
+  - before (72): Nandrolin 100mg Inj 10ml (Nandrolone) – Composition & Uses | OneTrueDose
+  - after (51): Nandrolin 100mg Inj 10ml (Nandrolone) | OneTrueDose
+- `nandrolin-100mg-inj-1ml-1914` (brand kept, composition kept)
+  - before (71): Nandrolin 100mg Inj 1ml (Nandrolone) – Composition & Uses | OneTrueDose
+  - after (50): Nandrolin 100mg Inj 1ml (Nandrolone) | OneTrueDose
+- `naturogest-gel-1-35g-1926` (brand kept, composition kept)
+  - before (71): Naturogest Gel 1.35g (Progesterone-) – Composition & Uses | OneTrueDose
+  - after (50): Naturogest Gel 1.35g (Progesterone-) | OneTrueDose
+- `neosporin-h-oint-5gm-1943` (brand dropped, composition kept)
+  - before (72): Neosporin H Oint 5gm (Bacitracin + Neomycin + Polymyxin B) | OneTrueDose
+  - after (58): Neosporin H Oint 5gm (Bacitracin + Neomycin + Polymyxin B)
+- `neptaz-50mg-1945` (brand kept, composition kept)
+  - before (71): Neptaz 50mg (Sacubitril + Valsartan) – Composition & Uses | OneTrueDose
+  - after (50): Neptaz 50mg (Sacubitril + Valsartan) | OneTrueDose
+- `nicip-plus-1970` (brand kept, composition kept)
+  - before (72): Nicip Plus (Nimusulide + Paracetamol) – Composition & Uses | OneTrueDose
+  - after (51): Nicip Plus (Nimusulide + Paracetamol) | OneTrueDose
+- `nitrobact-100mg-cap-1989` (brand kept, composition kept)
+  - before (71): Nitrobact 100mg Cap (Nitrofurantoin) – Composition & Uses | OneTrueDose
+  - after (50): Nitrobact 100mg Cap (Nitrofurantoin) | OneTrueDose
+- `oflox-oz-tab-2034` (brand kept, composition kept)
+  - before (72): Oflox Oz Tab (Ofloxacin + Ornidazole) – Composition & Uses | OneTrueDose
+  - after (51): Oflox Oz Tab (Ofloxacin + Ornidazole) | OneTrueDose
+- `olmeheal-20mg-2043` (brand kept, composition kept)
+  - before (71): Olmeheal 20mg (Olmesartan Medoxomil) – Composition & Uses | OneTrueDose
+  - after (50): Olmeheal 20mg (Olmesartan Medoxomil) | OneTrueDose
+- `olmeheal-40mg-2044` (brand kept, composition kept)
+  - before (71): Olmeheal 40mg (Olmesartan Medoxomil) – Composition & Uses | OneTrueDose
+  - after (50): Olmeheal 40mg (Olmesartan Medoxomil) | OneTrueDose
+- `olmo-40mg-tab-2047` (brand kept, composition kept)
+  - before (71): Olmo 40mg Tab (Olmesartan Medoxomil) – Composition & Uses | OneTrueDose
+  - after (50): Olmo 40mg Tab (Olmesartan Medoxomil) | OneTrueDose
+- `olox-oz-tab-2051` (brand kept, composition kept)
+  - before (71): Olox Oz Tab (Ofloxacin + Ornidazole) – Composition & Uses | OneTrueDose
+  - after (50): Olox Oz Tab (Ofloxacin + Ornidazole) | OneTrueDose
+- `ovarivac-tab-2096` (brand kept, composition kept)
+  - before (72): Ovarivac Tab (Dehydroepiandrosterone) – Composition & Uses | OneTrueDose
+  - after (51): Ovarivac Tab (Dehydroepiandrosterone) | OneTrueDose
+- `permite-cream-30gm-2152` (brand kept, composition kept)
+  - before (72): Permite Cream 30gm (Permethrin Cream) – Composition & Uses | OneTrueDose
+  - after (51): Permite Cream 30gm (Permethrin Cream) | OneTrueDose
+- `pimapexole-0-25mg-2171` (brand kept, composition kept)
+  - before (72): Pimapexole 0.25mg (Pramipexole Dihcl) – Composition & Uses | OneTrueDose
+  - after (51): Pimapexole 0.25mg (Pramipexole Dihcl) | OneTrueDose
+- `pimapexole-0-5mg-2172` (brand kept, composition kept)
+  - before (71): Pimapexole 0.5mg (Pramipexole Dihcl) – Composition & Uses | OneTrueDose
+  - after (50): Pimapexole 0.5mg (Pramipexole Dihcl) | OneTrueDose
+- `powercort-shampoo-100ml-2193` (brand kept, composition kept)
+  - before (71): Powercort Shampoo 100ml (Clobetasol) – Composition & Uses | OneTrueDose
+  - after (50): Powercort Shampoo 100ml (Clobetasol) | OneTrueDose
+- `premarin-0-3mg-2249` (brand kept, composition kept)
+  - before (72): Premarin 0.3mg (Conjugated Estrogens) – Composition & Uses | OneTrueDose
+  - after (51): Premarin 0.3mg (Conjugated Estrogens) | OneTrueDose
+- `prilox-cream-2255` (brand kept, composition kept)
+  - before (72): Prilox Cream (Lidocaine + Prilocaine) – Composition & Uses | OneTrueDose
+  - after (51): Prilox Cream (Lidocaine + Prilocaine) | OneTrueDose
+- `progestone-100mg-cap-2267` (brand kept, composition kept)
+  - before (71): Progestone-100mg Cap. (Progesterone) – Composition & Uses | OneTrueDose
+  - after (50): Progestone-100mg Cap. (Progesterone) | OneTrueDose
+- `pubergren-hp-nu-10000iu-inj-2298` (brand dropped, composition kept)
+  - before (71): Pubergren HP Nu 10000IU Inj (Chorionic Gonadotrophin Inj) | OneTrueDose
+  - after (57): Pubergren HP Nu 10000IU Inj (Chorionic Gonadotrophin Inj)
+- `renocrit-10000iu-inj-2366` (brand kept, composition kept)
+  - before (72): Renocrit 10000IU Inj (Erythropoietin) – Composition & Uses | OneTrueDose
+  - after (51): Renocrit 10000IU Inj (Erythropoietin) | OneTrueDose
+- `retesto-amp-2377` (brand kept, composition kept)
+  - before (72): Retesto Amp (Testosterone Propionate) – Composition & Uses | OneTrueDose
+  - after (51): Retesto Amp (Testosterone Propionate) | OneTrueDose
+- `rosufree-10mg-2420` (brand kept, composition kept)
+  - before (71): Rosufree 10mg (Rosuvastatin Calcium) – Composition & Uses | OneTrueDose
+  - after (50): Rosufree 10mg (Rosuvastatin Calcium) | OneTrueDose
+- `rosufree-20mg-2421` (brand kept, composition kept)
+  - before (71): Rosufree 20mg (Rosuvastatin Calcium) – Composition & Uses | OneTrueDose
+  - after (50): Rosufree 20mg (Rosuvastatin Calcium) | OneTrueDose
+- `rosufree-40mg-2422` (brand kept, composition kept)
+  - before (71): Rosufree 40mg (Rosuvastatin Calcium) – Composition & Uses | OneTrueDose
+  - after (50): Rosufree 40mg (Rosuvastatin Calcium) | OneTrueDose
+- `scarheal-gel-2443` (brand dropped, composition kept)
+  - before (71): Scarheal Gel (Allantoin, Extractum Cepae, And Heparin, ,) | OneTrueDose
+  - after (57): Scarheal Gel (Allantoin, Extractum Cepae, And Heparin, ,)
+- `shelcal-500mg-2468` (brand kept, composition kept)
+  - before (71): Shelcal 500mg (Calcium + Vitamin D3) – Composition & Uses | OneTrueDose
+  - after (50): Shelcal 500mg (Calcium + Vitamin D3) | OneTrueDose
+- `shilarise-cap-2470` (brand kept, composition kept)
+  - before (72): Shilarise Cap (Shilajit & Ashwaganda) – Composition & Uses | OneTrueDose
+  - after (51): Shilarise Cap (Shilajit & Ashwaganda) | OneTrueDose
+- `shilrazone-500mg-2471` (brand kept, composition kept)
+  - before (72): Shilrazone 500mg (Abirateron Acetate) – Composition & Uses | OneTrueDose
+  - after (51): Shilrazone 500mg (Abirateron Acetate) | OneTrueDose
+- `shytomel-25mcg-2474` (brand kept, composition kept)
+  - before (71): Shytomel 25mcg (Liothyronine Sodium) – Composition & Uses | OneTrueDose
+  - after (50): Shytomel 25mcg (Liothyronine Sodium) | OneTrueDose
+- `shytomel-50mcg-2475` (brand kept, composition kept)
+  - before (71): Shytomel 50mcg (Liothyronine Sodium) – Composition & Uses | OneTrueDose
+  - after (50): Shytomel 50mcg (Liothyronine Sodium) | OneTrueDose
+- `signaclear-anti-acne-gel-2481` (brand kept, composition kept)
+  - before (72): Signaclear Anti Acne Gel (Face Serum) – Composition & Uses | OneTrueDose
+  - after (51): Signaclear Anti Acne Gel (Face Serum) | OneTrueDose
+- `signaclear-tranexamic-acid-30ml-2482` (brand kept, composition kept)
+  - before (71): Signaclear Tranexamic Acid 30ml (Vitamin C) – Composition | OneTrueDose
+  - after (57): Signaclear Tranexamic Acid 30ml (Vitamin C) | OneTrueDose
+- `signaquin-200mg-2487` (brand kept, composition kept)
+  - before (71): Signaquin 200mg (Hydroxychloroquine) – Composition & Uses | OneTrueDose
+  - after (50): Signaquin 200mg (Hydroxychloroquine) | OneTrueDose
+- `silarise-cap-2490` (brand kept, composition kept)
+  - before (71): Silarise Cap (Shilajit & Ashwaganda) – Composition & Uses | OneTrueDose
+  - after (50): Silarise Cap (Shilajit & Ashwaganda) | OneTrueDose
+- `sotalar-40mg-2562` (brand kept, composition kept)
+  - before (71): Sotalar 40mg (Sotalol Hydrochloride) – Composition & Uses | OneTrueDose
+  - after (50): Sotalar 40mg (Sotalol Hydrochloride) | OneTrueDose
+- `stalopam-10mg-2577` (brand kept, composition kept)
+  - before (71): Stalopam 10mg (Escitalopram Oxalate) – Composition & Uses | OneTrueDose
+  - after (50): Stalopam 10mg (Escitalopram Oxalate) | OneTrueDose
+- `sucrocan-100mg-inj-5ml-2599` (brand kept, composition kept)
+  - before (72): Sucrocan 100mg Inj 5ml (Iron Sucrose) – Composition & Uses | OneTrueDose
+  - after (51): Sucrocan 100mg Inj 5ml (Iron Sucrose) | OneTrueDose
+- `sunforce-d3-60k-cap-2612` (brand kept, composition kept)
+  - before (72): Sunforce D3 60k Cap (Cholecalciferol) – Composition & Uses | OneTrueDose
+  - after (51): Sunforce D3 60k Cap (Cholecalciferol) | OneTrueDose
+- `supatret-c-2614` (brand kept, composition kept)
+  - before (71): Supatret C (Clindamycin + Tretinoin) – Composition & Uses | OneTrueDose
+  - after (50): Supatret C (Clindamycin + Tretinoin) | OneTrueDose
+- `super-tadash-2631` (brand kept, composition kept)
+  - before (72): Super Tadash (Tadalafil & Dapoxetine) – Composition & Uses | OneTrueDose
+  - after (51): Super Tadash (Tadalafil & Dapoxetine) | OneTrueDose
+- `super-varditra-tab-2632` (brand kept, composition kept)
+  - before (71): Super Varditra Tab (Tadalafil & Dapoxetine) – Composition | OneTrueDose
+  - after (57): Super Varditra Tab (Tadalafil & Dapoxetine) | OneTrueDose
+- `super-zudena-2637` (brand kept, composition kept)
+  - before (71): Super Zudena (Udenafil & Dapoxetine) – Composition & Uses | OneTrueDose
+  - after (50): Super Zudena (Udenafil & Dapoxetine) | OneTrueDose
+- `sustanon-250mg-inj-1ml-2641` (brand kept, composition kept)
+  - before (72): Sustanon 250mg Inj 1ml (Testosterone) – Composition & Uses | OneTrueDose
+  - after (51): Sustanon 250mg Inj 1ml (Testosterone) | OneTrueDose
+- `syndopa-110mg-2652` (brand kept, composition kept)
+  - before (71): Syndopa 110mg (Carbidopa + Levodopa) – Composition & Uses | OneTrueDose
+  - after (50): Syndopa 110mg (Carbidopa + Levodopa) | OneTrueDose
+- `t3-cytomel-tab-2659` (brand kept, composition kept)
+  - before (71): T3 Cytomel Tab (Liothyronine Sodium) – Composition & Uses | OneTrueDose
+  - after (50): T3 Cytomel Tab (Liothyronine Sodium) | OneTrueDose
+- `tadapox-tab-2692` (brand kept, composition kept)
+  - before (71): Tadapox Tab (Tadalafil & Dapoxetine) – Composition & Uses | OneTrueDose
+  - after (50): Tadapox Tab (Tadalafil & Dapoxetine) | OneTrueDose
+- `tadasiva-tab-2705` (brand kept, composition kept)
+  - before (72): Tadasiva Tab (Tadalafil & Sildenafil) – Composition & Uses | OneTrueDose
+  - after (51): Tadasiva Tab (Tadalafil & Sildenafil) | OneTrueDose
+- `tazret-forte-cream-20gm-2761` (brand kept, composition kept)
+  - before (71): Tazret Forte Cream 20gm (Tazarotene) – Composition & Uses | OneTrueDose
+  - after (50): Tazret Forte Cream 20gm (Tazarotene) | OneTrueDose
+- `testobol-50mg-inj-2828` (brand kept, composition kept)
+  - before (72): Testobol 50mg Inj (Testosterone Base) – Composition & Uses | OneTrueDose
+  - after (51): Testobol 50mg Inj (Testosterone Base) | OneTrueDose
+- `testop-inj-2850` (brand kept, composition kept)
+  - before (71): Testop Inj (Testosterone Propionate) – Composition & Uses | OneTrueDose
+  - after (50): Testop Inj (Testosterone Propionate) | OneTrueDose
+- `tidomet-plus-2898` (brand kept, composition kept)
+  - before (72): Tidomet Plus (Levodopa And Carbidopa) – Composition & Uses | OneTrueDose
+  - after (51): Tidomet Plus (Levodopa And Carbidopa) | OneTrueDose
+- `toplap-gel-2938` (brand kept, composition kept)
+  - before (71): Toplap Gel (Lidocaine + Prilocaine-) – Composition & Uses | OneTrueDose
+  - after (50): Toplap Gel (Lidocaine + Prilocaine-) | OneTrueDose
+- `tretijon-0-05-cream-30gm-2975` (brand kept, composition kept)
+  - before (72): Tretijon 0.05% Cream 30gm (Tretinoin) – Composition & Uses | OneTrueDose
+  - after (51): Tretijon 0.05% Cream 30gm (Tretinoin) | OneTrueDose
+- `tretin-0-025-cream-30gm-2977` (brand kept, composition kept)
+  - before (71): Tretin 0.025% Cream 30gm (Tretinoin) – Composition & Uses | OneTrueDose
+  - after (50): Tretin 0.025% Cream 30gm (Tretinoin) | OneTrueDose
+- `unidep-sr-300mg-3030` (brand kept, composition kept)
+  - before (71): Unidep SR 300mg (Bupropion Extended) – Composition & Uses | OneTrueDose
+  - after (50): Unidep SR 300mg (Bupropion Extended) | OneTrueDose
+- `vega-extra-120mg-3079` (brand kept, composition kept)
+  - before (72): Vega Extra 120mg (Sildenafil Citrate) – Composition & Uses | OneTrueDose
+  - after (51): Vega Extra 120mg (Sildenafil Citrate) | OneTrueDose
+- `vidalista-ct-tab-3114` (brand kept, composition kept)
+  - before (72): Vidalista CT Tab (Tadalafil Chewable) – Composition & Uses | OneTrueDose
+  - after (51): Vidalista CT Tab (Tadalafil Chewable) | OneTrueDose
+- `viropil-tab-3136` (brand dropped, composition kept)
+  - before (71): Viropil Tab (Dolutegravir + Lamivudine + Tenofovir Disop) | OneTrueDose
+  - after (57): Viropil Tab (Dolutegravir + Lamivudine + Tenofovir Disop)
+- `volini-spray-3148` (brand dropped, composition kept)
+  - before (71): Volini Spray (Diclofenac Diethlamine + Methyl Salicylate) | OneTrueDose
+  - after (57): Volini Spray (Diclofenac Diethlamine + Methyl Salicylate)
+- `xmet-250mg-3208` (brand kept, composition kept)
+  - before (71): Xmet 250mg (Metformin Hydrochloride) – Composition & Uses | OneTrueDose
+  - after (50): Xmet 250mg (Metformin Hydrochloride) | OneTrueDose
+- `zhewitra-20mg-oral-jelly-3225` (brand kept, composition kept)
+  - before (72): Zhewitra 20mg Oral Jelly (Vardenafil) – Composition & Uses | OneTrueDose
+  - after (51): Zhewitra 20mg Oral Jelly (Vardenafil) | OneTrueDose
+- `zincoheal-tab-3234` (brand dropped, composition kept)
+  - before (72): Zincoheal Tab (Multivitamin & Multiminerals + Antioxidant) | OneTrueDose
+  - after (58): Zincoheal Tab (Multivitamin & Multiminerals + Antioxidant)
+- `ziverdo-kit-set-3243` (brand dropped, composition kept)
+  - before (71): Ziverdo Kit Set (Ivermectin + Zinc Acetate + Doxycycline) | OneTrueDose
+  - after (57): Ziverdo Kit Set (Ivermectin + Zinc Acetate + Doxycycline)
+
+## 52 more titles that change: composition added
+
+These titles fitted before only by leaving the composition out. They now keep it and drop "– Composition & Uses | OneTrueDose".
+
+- `aerocort-cfc-inhaler-200md-49`
+  - before (61): Aerocort Cfc Inhaler 200md – Composition & Uses | OneTrueDose
+  - after (60): Aerocort Cfc Inhaler 200md (Beclomethasone + Levosalbutamol)
+- `agefine-forte-tab-52`
+  - before (52): Agefine Forte Tab – Composition & Uses | OneTrueDose
+  - after (63): Agefine Forte Tab (Alpha Lipoic Acid + L Glutathione + Vitamin)
+- `aldigesic-th-tab-62`
+  - before (51): Aldigesic Th Tab – Composition & Uses | OneTrueDose
+  - after (63): Aldigesic Th Tab (Aceclofenac + Paracetamol + Thiocolchicoside)
+- `amoxyclav-dry-syp-30ml-97`
+  - before (57): Amoxyclav Dry Syp 30ml – Composition & Uses | OneTrueDose
+  - after (60): Amoxyclav Dry Syp 30ml (Amoxycilin And Potassium Clavulante)
+- `amoxyclav-dry-syrp-30ml-98`
+  - before (58): Amoxyclav Dry Syrp 30ml – Composition & Uses | OneTrueDose
+  - after (61): Amoxyclav Dry Syrp 30ml (Amoxycilin And Potassium Clavulante)
+- `amoxyheal-cv-dry-syrup-30ml-102`
+  - before (62): Amoxyheal Cv Dry Syrup 30ml – Composition & Uses | OneTrueDose
+  - after (65): Amoxyheal Cv Dry Syrup 30ml (Amoxycilin And Potassium Clavulante)
+- `anovate-cream-20gm-125`
+  - before (53): Anovate Cream 20gm – Composition & Uses | OneTrueDose
+  - after (65): Anovate Cream 20gm (Beclomethasone- + Lignocaine + Phenylephrine)
+- `augementin-1000mg-duo-205`
+  - before (56): Augementin 1000mg Duo – Composition & Uses | OneTrueDose
+  - after (59): Augementin 1000mg Duo (Amoxycilin And Potassium Clavulante)
+- `augmentin-dds-susp-30ml-208`
+  - before (58): Augmentin Dds Susp 30ml – Composition & Uses | OneTrueDose
+  - after (61): Augmentin Dds Susp 30ml (Amoxycilin And Potassium Clavulante)
+- `augmentin-duo-625-tab-209`
+  - before (56): Augmentin Duo 625 Tab – Composition & Uses | OneTrueDose
+  - after (59): Augmentin Duo 625 Tab (Amoxycilin And Potassium Clavulante)
+- `augmentin-r-1000mg-duo-206`
+  - before (59): Augmentin (R) 1000mg Duo – Composition & Uses | OneTrueDose
+  - after (62): Augmentin (R) 1000mg Duo (Amoxycilin And Potassium Clavulante)
+- `avonza-tab-224`
+  - before (45): Avonza Tab – Composition & Uses | OneTrueDose
+  - after (67): Avonza Tab (Efavirenz + Lamivudine + Tenofovir Disoproxil Fumarate)
+- `betnovate-gm-skin-cream-20gm-310`
+  - before (63): Betnovate Gm Skin Cream 20gm – Composition & Uses | OneTrueDose
+  - after (59): Betnovate Gm Skin Cream 20gm (Betamethasone Valerate Cream)
+- `biopiper-tz-4-5-inj-324`
+  - before (54): Biopiper-Tz 4.5 Inj – Composition & Uses | OneTrueDose
+  - after (60): Biopiper-Tz 4.5 Inj (Piperacillin-4000Mg + Tazobactam-500Mg)
+- `burnheal-cream-15gm-379`
+  - before (54): Burnheal Cream 15gm – Composition & Uses | OneTrueDose
+  - after (60): Burnheal Cream 15gm (Silver Nitrate Chlorhexidine Gluconate)
+- `candibiotic-plus-ear-421`
+  - before (55): Candibiotic Plus Ear – Composition & Uses | OneTrueDose
+  - after (65): Candibiotic Plus Ear (Clotrimazole, Beclomethasone, And Neomycin)
+- `chericof-12-sf-sus-525`
+  - before (53): Chericof 12 Sf Sus – Composition & Uses | OneTrueDose
+  - after (64): Chericof 12 Sf Sus (Chlorpheniramine Maleate + Dextromethorphan)
+- `dardflam-tab-705`
+  - before (47): Dardflam Tab – Composition & Uses | OneTrueDose
+  - after (69): Dardflam Tab (Dardflam -Diclofenac Pot Paracetamol Serratiopeptidase)
+- `demelan-cream-20gm-732`
+  - before (53): Demelan Cream 20gm – Composition & Uses | OneTrueDose
+  - after (60): Demelan Cream 20gm (Kojic Acid + Arbutamine + Glycolic Acid)
+- `eazypet-meltab-tab-840`
+  - before (53): Eazypet Meltab Tab – Composition & Uses | OneTrueDose
+  - after (59): Eazypet Meltab Tab (Praziquantel + Pyrantel + Fenbendazole)
+- `elosone-ht-cream-15gm-870`
+  - before (56): Elosone Ht Cream 15gm – Composition & Uses | OneTrueDose
+  - after (60): Elosone Ht Cream 15gm (Hyroquinone + Mometasone + Tretinoin)
+- `elosone-ht-cream-25gm-871`
+  - before (56): Elosone Ht Cream 25gm – Composition & Uses | OneTrueDose
+  - after (60): Elosone Ht Cream 25gm (Hyroquinone + Mometasone + Tretinoin)
+- `follihair-new-tab-1100`
+  - before (52): Follihair New Tab – Composition & Uses | OneTrueDose
+  - after (59): Follihair New Tab (Vitamin Minerals Amino Acid Grapes Seed)
+- `follikesh-new-tab-1101`
+  - before (52): Follikesh New Tab – Composition & Uses | OneTrueDose
+  - after (59): Follikesh New Tab (Vitamin Minerals Amino Acid Grapes Seed)
+- `intagesic-mr-tab-1320`
+  - before (51): Intagesic MR Tab – Composition & Uses | OneTrueDose
+  - after (59): Intagesic MR Tab (Chlorzoxazone + Diclofenac + Paracetamol)
+- `melacare-cream-25gm-1689`
+  - before (54): Melacare Cream 25gm – Composition & Uses | OneTrueDose
+  - after (59): Melacare Cream 25gm (Hydroquinone + Mometasone + Tretinoin)
+- `melacare-forte-cream-25gm-1690`
+  - before (60): Melacare Forte Cream 25gm – Composition & Uses | OneTrueDose
+  - after (65): Melacare Forte Cream 25gm (Hydroquinone + Mometasone + Tretinoin)
+- `melafine-cream-15gm-1691`
+  - before (54): Melafine Cream 15gm – Composition & Uses | OneTrueDose
+  - after (59): Melafine Cream 15gm (Hydroquinone + Mometasone + Tretinoin)
+- `melalite-15-cream-30gm-1692`
+  - before (57): Melalite 15 Cream 30gm – Composition & Uses | OneTrueDose
+  - after (65): Melalite 15 Cream 30gm (Hydroquinone + Octinoxate + Benzophenone)
+- `migraheal-tab-1758`
+  - before (48): Migraheal Tab – Composition & Uses | OneTrueDose
+  - after (70): Migraheal Tab (Caffeine + Ergotamine + Paracetamol + Prochlorperazine)
+- `moxikind-cv-dry-syp-1865`
+  - before (54): Moxikind Cv Dry Syp – Composition & Uses | OneTrueDose
+  - after (59): Moxikind Cv Dry Syp (Amoxycillin And Potassium Clavulanate)
+- `myospaz-forte-tab-1892`
+  - before (52): Myospaz Forte Tab – Composition & Uses | OneTrueDose
+  - after (60): Myospaz Forte Tab (Chlorzoxazone + Diclofenac + Paracetamol)
+- `neosporin-antibiotic-oint-10gm-1942`
+  - before (65): Neosporin Antibiotic Oint 10gm – Composition & Uses | OneTrueDose
+  - after (68): Neosporin Antibiotic Oint 10gm (Bacitracin + Neomycin + Polymyxin B)
+- `neosporin-skin-oint-30gm-1944`
+  - before (59): Neosporin Skin Oint 30gm – Composition & Uses | OneTrueDose
+  - after (62): Neosporin Skin Oint 30gm (Bacitracin + Neomycin + Polymyxin B)
+- `olmesmart-40-h-tab-2046`
+  - before (53): Olmesmart 40 H Tab – Composition & Uses | OneTrueDose
+  - after (63): Olmesmart 40 H Tab (Hydrochlorothiazide + Olmesartan Medoxomil)
+- `oral-rehydration-salts-21g`
+  - before (71): Oral Rehydration Salts Sachets (ORS) – Composition & Uses | OneTrueDose
+  - after (50): Oral Rehydration Salts Sachets (ORS) | OneTrueDose
+- `pubergen-jo-7500-iu-inj-2294`
+  - before (58): Pubergen Jo 7500 IU Inj – Composition & Uses | OneTrueDose
+  - after (62): Pubergen Jo 7500 IU Inj (Human Chorionic Gonadotrophin-7500iu)
+- `quadriderm-rf-cream-5gm-2305`
+  - before (58): Quadriderm Rf Cream 5gm – Composition & Uses | OneTrueDose
+  - after (65): Quadriderm Rf Cream 5gm (Betamethasone + Clotrimazole + Neomycin)
+- `ricovir-em-tab-2385`
+  - before (49): Ricovir Em Tab – Composition & Uses | OneTrueDose
+  - after (64): Ricovir Em Tab (Emtricitabine And Tenofovir Disoproxil Fumarate)
+- `sitasmart-m50-1000mg-2522`
+  - before (55): Sitasmart-M50/1000mg – Composition & Uses | OneTrueDose
+  - after (70): Sitasmart-M50/1000mg (Sitagliptin Phosphate & Metformin Hydrochloride)
+- `skin-shine-cream-15gm-2529`
+  - before (56): Skin Shine Cream 15gm – Composition & Uses | OneTrueDose
+  - after (61): Skin Shine Cream 15gm (Hydroquinone + Mometasone + Tretinoin)
+- `skinlite-cream-20gm-2531`
+  - before (54): Skinlite Cream 20gm – Composition & Uses | OneTrueDose
+  - after (59): Skinlite Cream 20gm (Hydroquinone + Mometasone + Tretinoin)
+- `skinshine-cream-15gm-2532`
+  - before (55): Skinshine Cream 15gm – Composition & Uses | OneTrueDose
+  - after (60): Skinshine Cream 15gm (Hydroquinone + Mometasone + Tretinoin)
+- `skinshine-cream-30gm-2533`
+  - before (55): Skinshine Cream 30gm – Composition & Uses | OneTrueDose
+  - after (60): Skinshine Cream 30gm (Hydroquinone + Mometasone + Tretinoin)
+- `telmistrum-nebi-40-5-2779`
+  - before (55): Telmistrum Nebi 40/5 – Composition & Uses | OneTrueDose
+  - after (66): Telmistrum Nebi 40/5 (Telmisartan 40 Mg & Nebivolol Hydrochloride)
+- `tenof-em-tab-2784`
+  - before (47): Tenof Em Tab – Composition & Uses | OneTrueDose
+  - after (60): Tenof Em Tab (Emtricitabine + Tenofovir Disoproxil Fumarate)
+- `tenofoshiv-em-2785`
+  - before (48): Tenofoshiv Em – Composition & Uses | OneTrueDose
+  - after (61): Tenofoshiv Em (Emtricitabine + Tenofovir Disoproxil Fumarate)
+- `tenvir-em-tab-2791`
+  - before (48): Tenvir Em Tab – Composition & Uses | OneTrueDose
+  - after (61): Tenvir Em Tab (Emtricitabine + Tenofovir Disoproxil Fumarate)
+- `triglow-cream-20gm-2992`
+  - before (53): Triglow Cream 20gm – Composition & Uses | OneTrueDose
+  - after (60): Triglow Cream 20gm (Tretinoin + Hydroquinone + Fluocinolone)
+- `vitcofol-c-inj-3145`
+  - before (49): Vitcofol C Inj – Composition & Uses | OneTrueDose
+  - after (64): Vitcofol C Inj (Combipack Of Vitamin B Folic Acid & Niacinamide)
+- `vitcofol-inj-10ml-3146`
+  - before (52): Vitcofol Inj 10ml – Composition & Uses | OneTrueDose
+  - after (63): Vitcofol Inj 10ml (Cyanocobalamin- + Folic Acid + Nicotinamide)
+- `ziovir-em-tab-3237`
+  - before (48): Ziovir Em Tab – Composition & Uses | OneTrueDose
+  - after (61): Ziovir Em Tab (Tenofovir Disoproxil Fumarate And Emtriciabin)
