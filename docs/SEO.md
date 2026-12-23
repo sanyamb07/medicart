@@ -68,26 +68,14 @@ Do not submit the catalogue. Prescription medicines need Google's certification 
 - **Rules per country** for showing prescription medicines must be reviewed before a second market opens.
 - **Pages per composition** (all brands of one generic). Probably the most useful next step, after spelling variants are cleaned up.
 
-## Nightly rebuild (new products reach search automatically)
+## Nightly rebuild and SEO checks
 
-`.github/workflows/site-rebuild.yml` rebuilds and publishes the site every
-night at 03:00 IST, with indexing on, but only when the catalogue (the API's
-sitemaps: products, last changes, photos, categories, manufacturers) or the
-live code changed since the last published build. It rebuilds the commit the
-live site was built from (`/build-commit.txt`, written by `deploy-frontend.sh`),
-never newer code on `master`: releasing code stays a deliberate deploy. It stops
-with an error, publishing nothing, if the live site's commit isn't on `master`. It can also be run by
-hand from GitHub: Actions → Nightly site rebuild → Run workflow.
+Every night at 03:00 IST, `.github/workflows/site-rebuild.yml` rebuilds the live
+commit when the catalogue changed, audits every page (any critical finding
+blocks publishing), publishes, checks the live site as Googlebot, measures Core
+Web Vitals and writes a report to the `seo-reports` branch. The full
+description, safety rules and owner setup are in docs/CONTINUOUS_SEO_SYSTEM.md.
 
-One-time setup, in GitHub → the repository → Settings → Secrets and variables
-→ Actions → New repository secret:
-
-1. `CLOUDFLARE_API_TOKEN`: in Cloudflare, My Profile → API Tokens → Create
-   Token → Custom token, permission **Account › Cloudflare Pages › Edit**,
-   account resources: the OneTrueDose account. Copy the token once.
-2. `CLOUDFLARE_ACCOUNT_ID`: Cloudflare dashboard → Workers & Pages → the
-   Account ID on the right.
-
-Until both exist the workflow stops at its first step and publishes nothing.
-The push-triggered `deploy.yml` no longer deploys the site: its default would
-have published with `noindex`.
+Required repository secrets: `CLOUDFLARE_API_TOKEN` (Account › Cloudflare Pages ›
+Edit, one account) and `CLOUDFLARE_ACCOUNT_ID`. Optional: `PSI_API_KEY`,
+`GSC_SERVICE_ACCOUNT_JSON`.

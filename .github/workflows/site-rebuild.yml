@@ -1,20 +1,29 @@
 name: Nightly site rebuild
 
-# Rebuilds onetruedose.com from the live catalogue and publishes it to
-# Cloudflare Pages, so new and changed products get their pages, titles,
-# structured data and sitemap entries without a manual deploy.
+# The nightly SEO run for onetruedose.com (docs/CONTINUOUS_SEO_SYSTEM.md).
+# Every night at 03:00 India time, and on demand (Actions → Nightly site
+# rebuild → Run workflow; tick "force" to rebuild even when nothing changed):
 #
-# Runs every night at 03:00 India time, and on demand (Actions → Nightly site
-# rebuild → Run workflow; tick "force" to publish even when nothing changed).
-# It publishes only when the catalogue's sitemaps or the live code changed
-# since the last successful run. It rebuilds the code that is live (the commit
-# in /build-commit.txt), never the newest master: code reaches the site only
-# through a deliberate deploy (infra/scripts/deploy-frontend.sh).
+#   1. Finds the commit the live site was built from (/build-commit.txt) and
+#      checks it is on master. It rebuilds THAT commit, never newer master:
+#      code reaches the site only through a deliberate, approved deploy.
+#   2. Rebuilds only when the catalogue (the API's sitemaps) or the live code
+#      changed since the last published build.
+#   3. Audits the built site (infra/seo/audit.mjs). Any P1 finding (indexing,
+#      canonical, sitemap, robots, structured data, partial output) stops the
+#      run: nothing is published.
+#   4. Publishes (infra/scripts/publish-dist.sh, two-step rollout).
+#   5. Every night, rebuilt or not: checks the live site as Googlebot
+#      (infra/seo/live-check.mjs) and measures Core Web Vitals.
+#   6. Writes the nightly report and backlog to the seo-reports branch
+#      (docs/SEO_NIGHTLY_REPORT.md) and the run summary.
+# A failed safety check fails the run, and GitHub emails the owner.
 #
-# Needs two repository secrets (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN   Cloudflare token with Account › Cloudflare Pages › Edit
-#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
-# Without them the run stops at the first step and nothing is published.
+# Secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  required (Pages › Edit only)
+#   PSI_API_KEY               optional: own PageSpeed Insights quota
+#   GSC_SERVICE_ACCOUNT_JSON  optional: Search Console (used only while the
+#                             repository is private: its data is private)
 
 on:
   schedule:
@@ -22,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: Publish even if the catalogue has not changed
+        description: Rebuild and publish even if the catalogue has not changed
         type: boolean
         default: false
 
@@ -32,12 +41,16 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # only to push the report to the seo-reports branch
 
 jobs:
   rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    env:
+      OUT: ${{ github.workspace }}/../seo-out
+      TOOLS: ${{ github.workspace }}/../seo-tools
+      PREV: ${{ github.workspace }}/../seo-prev
     steps:
       - name: Secrets present
         env:
@@ -46,17 +59,31 @@ jobs:
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] ||
             { echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository secrets"; exit 1; }
+          echo "RUN_STARTED=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
         with:
           ref: master
           fetch-depth: 0 # full history, to check out the live commit
 
-      # Rebuild the code that is live now, never newer code: releasing code
-      # stays a deliberate deploy (deploy-frontend.sh), and work deployed
-      # from a branch is never rolled back. Each deploy writes the commit it
-      # was built from to /build-commit.txt; that commit must be on master.
+      # The SEO tools always come from master (they only read and check);
+      # the site itself is built from the live commit below.
+      - name: SEO tools and last results
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT" "$TOOLS" "$PREV"
+          cp -r infra/seo "$TOOLS/" && cp infra/scripts/publish-dist.sh "$TOOLS/"
+          echo "MASTER_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          if git fetch -q origin seo-reports 2>/dev/null; then
+            git show origin/seo-reports:state/seo-state.json > "$PREV/state.json" 2>/dev/null || rm -f "$PREV/state.json"
+            git show origin/seo-reports:state/last-audit.json > "$PREV/audit.json" 2>/dev/null || rm -f "$PREV/audit.json"
+          fi
+          ls -la "$PREV"
+
+      # Never publish newer code or roll back work deployed from a branch:
+      # rebuild exactly the live commit, which must be on master.
       - name: Check out the live site's commit
+        id: live
         run: |
           set -euo pipefail
           live=$(curl -fsS "https://onetruedose.com/build-commit.txt?cb=$GITHUB_RUN_ID" | tr -d '[:space:]' || true)
@@ -70,6 +97,8 @@ jobs:
             exit 1
           fi
           git checkout -q --detach "$live"
+          echo "sha=$live" >> "$GITHUB_OUTPUT"
+          echo "LIVE_COMMIT=$live" >> "$GITHUB_ENV"
           echo "Rebuilding $(git log --oneline -1) with the current catalogue"
 
       # What the site is built from: the catalogue (the API's sitemaps carry
@@ -93,50 +122,141 @@ jobs:
           key: ${{ steps.fp.outputs.key }}
           lookup-only: true
 
-      - name: Nothing changed
-        if: steps.seen.outputs.cache-hit == 'true' && !inputs.force
-        run: echo "Catalogue and code unchanged since the last published build; nothing to do."
+      - name: Decide
+        id: plan
+        run: |
+          if [ "${{ steps.seen.outputs.cache-hit }}" = true ] && [ "${{ inputs.force }}" != true ]; then
+            echo "rebuild=no" >> "$GITHUB_OUTPUT"; echo "REBUILD=no" >> "$GITHUB_ENV"
+            echo "Catalogue and live code unchanged since the last published build: no rebuild. Live checks still run."
+          else
+            echo "rebuild=yes" >> "$GITHUB_OUTPUT"; echo "REBUILD=yes" >> "$GITHUB_ENV"
+            [ "${{ inputs.force }}" = true ] && r="manual run with force" || r="catalogue or live code changed"
+            echo "REBUILD_REASON=$r" >> "$GITHUB_ENV"
+          fi
 
       - uses: actions/setup-node@v4
-        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      # The deploy script publishes in two steps (new files next to the live
-      # pages first) using a copy of the last published site.
+      # The two-step rollout needs a copy of the last published site.
       - name: Restore last published site
-        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
+        if: steps.plan.outputs.rebuild == 'yes'
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/onetruedose/last-dist
           key: last-dist-${{ github.run_id }}
           restore-keys: last-dist-
 
-      - name: Build and publish (indexing on)
-        if: steps.seen.outputs.cache-hit != 'true' || inputs.force
+      - name: Build (indexing on, not published yet)
+        if: steps.plan.outputs.rebuild == 'yes'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Never omit: the script's default is noindex, which would take
           # the whole site out of search.
           SITE_INDEXING: index
           PRERENDER_WORKERS: "6"
         run: |
           # The build refuses a catalogue that changes while it runs; try once more.
-          infra/scripts/deploy-frontend.sh || { echo "Retrying in 5 minutes"; sleep 300; infra/scripts/deploy-frontend.sh; }
+          infra/scripts/deploy-frontend.sh --build-only || { echo "Retrying in 5 minutes"; sleep 300; rm -rf apps/web/dist; infra/scripts/deploy-frontend.sh --build-only; }
+
+      - name: SEO audit (P1 findings block publishing)
+        id: audit
+        if: steps.plan.outputs.rebuild == 'yes'
+        run: |
+          prev=(); [ -f "$PREV/state.json" ] && prev=(--prev "$PREV/state.json")
+          node "$TOOLS/seo/audit.mjs" --dist apps/web/dist --out "$OUT" "${prev[@]}"
+
+      - name: Publish
+        id: publish
+        if: steps.plan.outputs.rebuild == 'yes' && steps.audit.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash "$TOOLS/publish-dist.sh" apps/web/dist
 
       - name: Remember the published site
-        if: success() && (steps.seen.outputs.cache-hit != 'true' || inputs.force)
+        if: always() && steps.publish.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/onetruedose/last-dist
           key: last-dist-${{ github.run_id }}
 
       - name: Remember the fingerprint
-        if: success() && steps.seen.outputs.cache-hit != 'true'
+        if: always() && steps.publish.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: fp.txt
           key: ${{ steps.fp.outputs.key }}
+
+      - name: Live checks as Googlebot
+        id: livecheck
+        if: always() && steps.live.outcome == 'success'
+        run: |
+          changed=(); [ -f "$OUT/audit.json" ] && changed=(--changed "$OUT/audit.json")
+          node "$TOOLS/seo/live-check.mjs" --out "$OUT" --expect-commit "$LIVE_COMMIT" "${changed[@]}"
+
+      - name: Core Web Vitals
+        if: always() && steps.live.outcome == 'success'
+        continue-on-error: true
+        env:
+          PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
+        run: |
+          slug=$(curl -fsS https://api.onetruedose.com/api/v1/seo/urls | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d.get("data",d); print(next(p["slug"] for p in d["products"] if p["status"]=="index"))')
+          node "$TOOLS/seo/vitals.mjs" --out "$OUT" --urls "/,/products,/products/$slug"
+
+      # Search Console data is private: only while the repository is private.
+      - name: Search Console
+        id: gsc
+        if: always() && steps.live.outcome == 'success'
+        continue-on-error: true
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["private"]).lower())')
+          if [ -z "$GSC_SERVICE_ACCOUNT_JSON" ]; then echo "Search Console not connected"; exit 0; fi
+          if [ "$private" != true ]; then echo "Repository is public: Search Console data is not collected here (run infra/seo/search-console.mjs locally)"; exit 0; fi
+          node "$TOOLS/seo/search-console.mjs" --out "$OUT" > /dev/null
+          echo "include=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Nightly report
+        if: always() && steps.live.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.audit.outcome }}" = success ] || [ "${{ steps.audit.outcome }}" = failure ]; then
+            echo "AUDIT_FRESH=yes" >> "$GITHUB_ENV"; export AUDIT_FRESH=yes
+          elif [ -f "$PREV/audit.json" ]; then cp "$PREV/audit.json" "$OUT/audit.json"; fi
+          case "${{ steps.plan.outputs.rebuild }}/${{ steps.audit.outcome }}/${{ steps.publish.outcome }}" in
+            no/*) p=no ;; */success/success) p=yes ;; *) p=blocked ;;
+          esac
+          echo "PUBLISHED=$p" >> "$GITHUB_ENV"
+          gsc=(); [ "${{ steps.gsc.outputs.include }}" = yes ] && gsc=(--include-gsc)
+          PUBLISHED=$p RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            node "$TOOLS/seo/report.mjs" --in "$OUT" --out "$OUT/reports" "${gsc[@]}"
+          cat "$OUT/reports/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # The report lives on its own branch so master's history stays clean.
+      # The product state (for change detection) moves on only when the build
+      # was published, so it always describes the live site.
+      - name: Save report to the seo-reports branch
+        if: always() && steps.live.outcome == 'success'
+        run: |
+          set -euo pipefail
+          [ -f "$OUT/reports/SEO_NIGHTLY_REPORT.md" ] || { echo "no report to save"; exit 0; }
+          git config user.name "onetruedose-seo-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          dir="$RUNNER_TEMP/reports-branch"
+          if git ls-remote --exit-code origin seo-reports >/dev/null; then
+            git worktree add -q "$dir" origin/seo-reports
+          else
+            git worktree add -q --detach "$dir" && (cd "$dir" && git checkout -q --orphan seo-reports && git rm -rqf . )
+          fi
+          day=$(TZ=Asia/Kolkata date +%F)
+          mkdir -p "$dir/docs/seo-reports" "$dir/state"
+          cp "$OUT/reports/SEO_NIGHTLY_REPORT.md" "$dir/docs/SEO_NIGHTLY_REPORT.md"
+          cp "$OUT/reports/SEO_BACKLOG.md" "$dir/docs/SEO_BACKLOG.md"
+          cp "$OUT/reports/SEO_NIGHTLY_REPORT.md" "$dir/docs/seo-reports/$day.md"
+          if [ "$PUBLISHED" = yes ]; then cp "$OUT/state.json" "$dir/state/seo-state.json"; cp "$OUT/audit.json" "$dir/state/last-audit.json"; fi
+          cd "$dir" && git add -A
+          git diff --cached --quiet || git commit -qm "SEO report $day (live ${LIVE_COMMIT:0:7}, published: $PUBLISHED)"
+          for _ in 1 2 3; do git push -q origin HEAD:seo-reports && break; sleep 5; git pull -q --rebase origin seo-reports; done
