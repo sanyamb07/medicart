@@ -236,3 +236,91 @@ Remaining limits:
   - An incomplete business enquiry → 422; the admin list without a login → 401.
   - The assistant's international answer links to `/business-enquiry`, `/us`, `/uk` and `/au`.
   - Migration version 30; `business_enquiries` has 0 rows, so the checks wrote nothing.
+
+## Batch 5: AI assistant (done by the other session)
+The OneTrueDose assistant belongs to the other development session. That session:
+- Added the international answer: licensed businesses only outside India; US prescription medicines generally need FDA approval and US labelling; no shipping or availability promises.
+- Pointed that answer's links to `/business-enquiry`, `/us`, `/uk` and `/au` (`daed359`).
+- Kept the symptom answers non-prescribing (`support/health_test.go`).
+
+Checked live on 23 December 2026: the international answer links to all four pages.
+
+## Batches 6–7: guides and funnel analytics (deployed 23 December 2026 as `71e976b`, API and site)
+
+Batch 6, content:
+- `/guides` and three guides (`pages/Guide.tsx`, slugs in `lib/guides.ts`):
+  - Reading a medicine listing.
+  - Sourcing checklist for licensed buyers (6 regulator references).
+  - Prescription-medicine advertising rules in the UK and Australia (4 references).
+- **Editorial rules:**
+  - A named author and dates.
+  - "Not yet reviewed by a pharmacist or a lawyer" stays until a real review.
+  - Regulator references only; no clinical content.
+- **Structured data:** `Article` with author, publisher, dates and citations; `CollectionPage` for `/guides`.
+- **Links:** from `/trust` and the country pages; prerendered; listed in `pages.xml`.
+- **Strategy:** `docs/INTERNATIONAL_KEYWORD_STRATEGY.md` (themes by intent, no invented volumes, editorial rules, calendar).
+
+Batch 7, analytics:
+- **New events:** `country_page_viewed`, `trust_page_viewed`, `manufacturer_viewed`, `business_enquiry_started/submitted/failed`. They carry codes only.
+- **Bug fix:** `whatsapp_enquiry` was sent but not on the allowed list, so it was dropped; it is now accepted.
+- **Staff summary:** `GET /admin/business-enquiries/summary` on Admin → Business enquiries. It shows the funnel, stored enquiries, qualified (verified) leads, and a table by destination market.
+- **Not sent to Google:** GA4 receives nothing new.
+- **Docs:** `docs/GLOBAL_MARKETING_ANALYTICS.md`.
+
+Checks:
+- tsc, ESLint, `go vet`.
+- All Go unit tests and the full integration suite, including the new `TestBusinessEnquirySummary`.
+- **Audit before the API deploy:** P1 4 (the guides missing from the sitemap), P2 1 (a 173-character description, shortened).
+- **Audit after:** P1 0, P2 0; 4 pages and 4 sitemap URLs added; nothing removed or changed.
+- **Live:**
+  - API healthy (backup `pre-71e976b-20261223-133618.dump`); `pages.xml` lists the 4 guide URLs.
+  - The summary without a login → 401; an unknown event name is not accepted.
+  - Checks after publishing passed; `/guides/<unknown>` → 404.
+  - Live check: 86 URLs, 0 problems, 3,085 sitemap URLs, median 502 ms.
+- **Browser test at 360 px:**
+  - Each guide: one H1, correct canonical, no overflow, the review notice shown, reference links present, Article/CollectionPage data.
+  - Event payloads captured in the page, nothing sent: `manufacturer_viewed {maker}`, `trust_page_viewed {topic}`, `country_page_viewed {country:"AU"}`, `business_enquiry_started {country:"AU"}`, `business_enquiry_submitted {country:"AU", buyerType}`.
+  - None of the typed text appeared in any event.
+
+## Batches 8–9: B2B and advertising readiness
+- **B2B:** the lead form, staff view and verification workflow went live in batch 4 (`f5ad621`). A separate `/for-business` page was not built: `/business-enquiry` and `/trust/international-enquiries` cover it, and a third page would be a duplicate. The strategy and the staff playbook for checking buyers are in `docs/B2B_GROWTH_STRATEGY.md`.
+- **Advertising readiness:** the eligibility matrix and campaign drafts are in `docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md` §4–5. The channel plan, the organic post calendar (drafts) and the wording rules are in `docs/SOCIAL_MEDIA_STRATEGY.md`. **Nothing is launched, nothing is spent, and no ad pixel is installed.**
+
+## Final summary (23 December 2026)
+
+1. **Live version:** API and site at `71e976b`. The other session then publishes its home-page change on top.
+2. **Deployments in this programme:**
+   - `9b5d0ae` (batch 1).
+   - `d5b2e32` (batch 2).
+   - `a468ab2` (batch 3).
+   - `f5ad621` (batch 4, B2B and trust).
+   - `1e3e3eb` (tap targets).
+   - `71e976b` (batches 6–7).
+   - Each deploy had its own database backup and passed its checks after publishing.
+3. **SEO:**
+   - hreflang only between `/us`, `/uk` and `/au`; every other page keeps `en-IN` + `x-default`.
+   - 194 product titles shortened.
+   - 15 new indexable pages: 3 country pages, `/business-enquiry`, 7 trust topics, `/guides` and 3 guides.
+   - Sitemaps grew from 3,070 to 3,085 URLs; no existing URL removed or changed.
+4. **Quality gate:** the audit now blocks on hreflang errors, forbidden claims, broken internal links, missing sitemap entries and duplicates. The final audit: P1 0, P2 0.
+5. **Compliance:** `docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md` sets out the rules, the matrix and the wording rules. No approval, legality, shipping or availability claims are published.
+6. **B2B:**
+   - Structured enquiry with all business fields.
+   - Staff verification before any quote, enforced in the API and the database.
+   - Funnel summary by destination market.
+7. **Trust:** 7 topic pages. Company credentials are shown as "Pending verification".
+8. **Content:** 3 guides under a written editorial system.
+9. **Analytics:** consent-gated first-party events, codes only; GA4 gets public catalogue paths only.
+10. **AI:** country-aware assistant answers (the other session).
+11. **Performance:** live median 502 ms over 86 URLs, as before. Manufacturer pages are served from an in-memory index (median 11 ms on the server).
+12. **Tests:** Go unit and integration suites; browser tests at 360–1,280 px on every new page; live end-to-end checks with no production writes.
+13. **Not done, by design:** no ads, no spending, no certification applications, no change to live purchasing eligibility, no payment changes, no production data deleted.
+14. **Owner actions:**
+    - Company details (legal name, registration number, address, licences).
+    - Lawyer review: UK/AU public catalogue of prescription medicines; the guides.
+    - A pharmacist's review of the guides before naming a reviewer.
+    - Indian export rules.
+    - Search Console credentials.
+    - A LinkedIn company page if organic posting is wanted.
+    - One real business enquiry, to confirm the staff email alert.
+15. **Rollback:** each API deploy can be reverted with `infra/scripts/rollback-api.sh`, using the backups in `/opt/medicart/backups/pre-<commit>-*.dump`. The site can be republished from any earlier commit with `deploy-frontend.sh`.
