@@ -598,7 +598,7 @@ function EnquiryJourneys() {
         {ENQUIRY_MARKETS.map((m) => (
           <li key={m.code}>
             <JourneyCard
-              to={`/quote?country=${m.code}`}
+              to={m.path}
               title={m.name}
               body={m.code === "US" ? "Licensed businesses only. Most medicines here are not FDA-approved for US import." : "Licensed businesses only: pharmacies, distributors, importers"}
               code={m.code}
@@ -628,7 +628,7 @@ function JourneyCard({ to, title, body, code }: { to: string; title: string; bod
       </span>
       <span className="mt-1.5 text-sm leading-snug text-ink-600">{body}</span>
       <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">
-        Start enquiry <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        {to.startsWith("/quote") ? "Start enquiry" : "How it works there"} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
     </Link>
   );

@@ -50,11 +50,12 @@ export const IMPORT_NOTE =
   "Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country. " +
   "In the United States, for example, prescription medicines generally need FDA approval and US labelling for commercial import, " +
   "which medicines marketed in India usually do not have. Check with your regulator or a licensed pharmacist.";
-/** Countries a business enquiry can start from (quote form ?country=). */
+/** Countries with their own business page (what we can and can't do
+ *  there, then the enquiry); the quote form also takes ?country=<code>. */
 export const ENQUIRY_MARKETS = [
-  { code: "US", name: "United States" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "AU", name: "Australia" },
+  { code: "US", name: "United States", path: "/us" },
+  { code: "GB", name: "United Kingdom", path: "/uk" },
+  { code: "AU", name: "Australia", path: "/au" },
 ] as const;
 /** Banner link text on the quotes-only site (owner's wording). */
 export const ENQUIRY_PITCH = "Send an enquiry to the seller 1-on-1 · 100% contact privacy";
