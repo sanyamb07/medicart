@@ -109,3 +109,52 @@ Deploy: approved by the owner and deployed as site commit `d5b2e32`.
 - Checks after publishing passed.
 - Live check: 113 URLs, 0 problems, median 570 ms.
 - No API deploy was needed.
+
+## Batch 3: international landing pages (deployed 23 December 2026 as `a468ab2`, API and site)
+
+Owner decisions this batch follows:
+- India stays live.
+- In the United States, United Kingdom and Australia, OneTrueDose serves licensed businesses only, not individuals.
+
+New pages (`apps/web/src/pages/CountryPage.tsx`), one each for `/us`, `/uk` and `/au`. Each page has:
+- **Who it's for:** licensed pharmacies, wholesalers, importers and procurement teams. It states that OneTrueDose does not supply or take enquiries from individuals in that country.
+- **What we can help with and what we can't.** We are not a pharmacy there and hold no licence there; listing does not mean approval or legality there; we can't arrange or advise on import.
+- **Three rules specific to the country, each linked to the regulator's guidance:**
+  - US: FDA approval and labelling; foreign establishment registration, listing and US agent; import alerts 66-41 and 66-57; personal importation.
+  - UK: UK marketing authorisation or the specials route with MHRA notification; WDA(H) or a specials manufacturer's licence for import; no POM advertising to the public; GPhC registration for online pharmacies.
+  - AU: ARTG inclusion and the sponsor; TGA GMP clearance for overseas sites; no POM advertising to the public; the Personal Importation Scheme is for individuals, and we don't take part in it.
+- **How to send a business enquiry**, linking to `/enquiry` and `/trust`.
+- A "last reviewed" date and "not legal advice".
+- No link into the prescription catalogue.
+
+Wiring:
+- hreflang `en-US`/`en-GB`/`en-AU` between the three pages only; every other page keeps `en-IN` + `x-default`.
+- Breadcrumbs, and a link from `/about`.
+- Prerendered.
+- Listed in the API's `pages.xml` on the OneTrueDose storefront only (`cmd/api/main.go`, like `/trust`).
+- The pages exist only on the quotes-only storefront; Medikart doesn't get them.
+
+Checks:
+- TypeScript, ESLint and `go build`/`go vet` are clean.
+- Audit after rebasing onto the redesign (351bb1d), with the API deployed:
+  - P1 0, P2 0, P3 5,114 (catalogue data), P4 0.
+  - Changes: 3 pages added, 3 sitemap URLs added, 0 SEO changes to existing pages.
+  - The new claims and hreflang checks pass.
+- Phone (390 px) check on each page:
+  - One H1 and three hreflang alternates.
+  - 0 links to products or categories in the page content.
+  - Correct canonical after in-app navigation; `/about` keeps `en-IN`.
+  - No page errors.
+- After deploy:
+  - API healthy (backup `pre-a468ab2-*.dump`); `pages.xml` lists `/us`, `/uk`, `/au`.
+  - Checks after publishing passed.
+  - Live check: 113 URLs, 0 problems, median 574 ms.
+
+Known limits:
+- The site-wide header, search box and bottom menu still lead to the catalogue from every page, these three included. Hiding the catalogue from non-India visitors, or a lawyer's review, is needed before UK or AU visitors are actively targeted (compliance brief, section 3).
+- The enquiry action is `/enquiry`. It will switch to `/quote?country=US|GB|AU` once the other session's quote form with business fields is live.
+
+Open with the owner: the other session relayed a strategy change (international as the primary market). Three compliance concerns were raised with the owner and that session:
+- US supply needs FDA approval whoever the buyer is.
+- Shared wording must not promise shipping.
+- A public Rx catalogue aimed at UK or AU visitors risks counting as advertising.
