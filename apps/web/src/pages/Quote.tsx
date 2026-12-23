@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, Plus, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
-import { MAX_QUOTE_QTY, MAX_REQUEST_LINES, MAX_REQUEST_TEXT, quoteAttachments, quoteList, quoteOriginal, quoteRequests, quoteSource, useQuoteList, useQuoteRequests, type QuoteAttachment, type QuoteLine, type RequestLine } from "../lib/quote";
+import { MAX_QUOTE_LINES, MAX_QUOTE_QTY, MAX_REQUEST_LINES, MAX_REQUEST_TEXT, quoteAttachments, quoteList, quoteOriginal, quoteRequests, quoteSource, useQuoteList, useQuoteRequests, type QuoteAttachment, type QuoteLine, type RequestLine } from "../lib/quote";
 import PrescriptionAttach from "../components/PrescriptionAttach";
+import { MedicineAutocomplete } from "../components/MedicineAutocomplete";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { useSeo } from "../lib/seo";
 import { QUOTES_ONLY, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
@@ -58,8 +59,8 @@ export default function Quote() {
         channel: via,
         countryCode: country,
         mobile: internationalNumber(country, form.mobile),
-        items: lines.map((l) => ({ slug: l.slug, qty: l.qty })),
-        requests: requests.map((r) => ({ text: r.text, qty: r.qty })),
+        items: lines.map((l) => ({ slug: l.slug, qty: l.qty, asWritten: l.asWritten ?? "", method: l.method ?? "", history: l.history ?? [] })),
+        requests: requests.map((r) => ({ text: r.text, qty: r.qty, asWritten: r.asWritten ?? "", history: r.history ?? [] })),
         source: quoteSource.get(),
         notes: notes.trim(),
         attachments: attachments.map((a) => a.token),
@@ -307,41 +308,28 @@ export default function Quote() {
   );
 }
 
-// "Can't find a medicine? Add it by name": a by-name request, sent as written.
-// Not a <form>: it sits inside the quote form, so Enter is handled here.
+// "Can't find a medicine? Add it by name": catalogue suggestions while
+// typing (select one to add that product), or Add to send the name exactly as
+// typed, for the supplier to check. A suggestion is never added by itself.
 function AddByName() {
-  const [text, setText] = useState("");
-  const [full, setFull] = useState(false);
-  const add = () => {
-    if (!text.trim()) return;
-    if (quoteRequests.add(text, 1)) setText("");
-    else setFull(true);
-  };
+  const [full, setFull] = useState("");
   return (
     <div>
       <label htmlFor="add-by-name" className="text-sm font-medium text-ink-700">
         Can't find a medicine? Add it by name
       </label>
-      <div className="mt-1.5 flex gap-2">
-        <input
+      <div className="mt-1.5">
+        <MedicineAutocomplete
           id="add-by-name"
-          className="input h-10 flex-1"
+          size="sm"
           maxLength={MAX_REQUEST_TEXT}
           placeholder="e.g. Crocin Advance 500 mg"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add();
-            }
-          }}
+          ariaLabel="Can't find a medicine? Add it by name"
+          onSelect={(p, typed) => setFull(quoteList.add(p, { asWritten: typed, method: "selected" }) ? "" : `Your list can hold up to ${MAX_QUOTE_LINES} products.`)}
+          onSubmit={(text) => setFull(quoteRequests.add(text, 1, { asWritten: text }) ? "" : `You can add up to ${MAX_REQUEST_LINES} medicines by name.`)}
         />
-        <button type="button" className="btn btn-sm btn-secondary h-10" onClick={add} disabled={!text.trim()}>
-          <Plus size={15} aria-hidden /> Add
-        </button>
       </div>
-      {full && <p className="mt-1 text-xs text-red-700">You can add up to {MAX_REQUEST_LINES} medicines by name.</p>}
+      {full && <p className="mt-1 text-xs text-red-700">{full}</p>}
     </div>
   );
 }

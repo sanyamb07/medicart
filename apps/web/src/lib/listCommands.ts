@@ -17,6 +17,8 @@ export type Command =
   | { kind: "set"; key: string; qty: number; unit?: Unit }
   | { kind: "more"; key: string; qty: number; unit?: Unit }
   | { kind: "remove"; key: string }
+  /** "No, I meant Dolo 500": look up `text` in place of the item (its old entry is kept as history). */
+  | { kind: "correct"; key: string; text: string }
   | { kind: "ask"; question: string; options: string[] }
   | { kind: "none" };
 
@@ -68,6 +70,25 @@ export function parseCommand(text: string, items: ListItem[]): Command {
   const t = norm(text);
   if (!t || !items.length) return { kind: "none" };
   let m: RegExpMatchArray | null;
+
+  // Corrections: "no, I meant Dolo 500" · "I meant Dolo 500" · "not Pan 40 but Pan 80" · "not Pan 40, Pan 80"
+  const meant = t.match(/^(?:no |nahi |sorry )*(?:i )?(?:meant|mean|wanted) (.+)$/);
+  const nb = !meant && text.toLowerCase().trim().match(/^(?:no[,!.]?\s+)?not\s+(.+?)\s*(?:,|\bbut\b|\binstead\b|;)\s*(?:it'?s\s+|i meant\s+)?(.+)$/);
+  const notBut = nb ? [nb[0], norm(nb[1]), norm(nb[2])] : null;
+  if (meant || notBut) {
+    const replacement = (meant ? meant[1] : notBut![2]).trim();
+    if (!replacement) return { kind: "none" };
+    let target: ListItem | { ask: Command };
+    if (notBut) target = pick(items, notBut[1], "change");
+    else {
+      // The item with the same name ("Dolo 650" for "Dolo 500"), or the one
+      // just added when no item has that name.
+      const same = find(items, replacement.split(" ")[0]);
+      target = same.length === 1 ? same[0] : same.length > 1 ? { ask: { kind: "ask", question: `Which one should I change to “${replacement}”?`, options: same.map((i) => i.label) } } : items[items.length - 1];
+    }
+    if ("ask" in target) return target.ask.kind === "none" ? { kind: "none" } : target.ask;
+    return { kind: "correct", key: target.key, text: replacement };
+  }
 
   // remove / delete / drop X  ·  X hatao / hata do / nikalo
   if ((m = t.match(/^(?:please )?(?:remove|delete|drop|cancel|take out|take off)\s+(.+)$/)) || (m = t.match(/^(.+?)\s+(?:hatao|hata do|nikalo|nikal do|remove karo)$/))) {

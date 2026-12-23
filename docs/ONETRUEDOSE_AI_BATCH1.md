@@ -131,3 +131,41 @@ Times before batch 1 went live were not recorded, so response times and the funn
 
 **Not done (needs credentials):** AI reading of prescription images stays off (`photos:false`);
 real-microphone testing needs a person with a microphone.
+
+## Batch 4 — matching that never assumes (2026-12-23)
+
+**Root causes fixed**
+1. The AI page ticked a product whenever the catalogue held exactly one product of the brand typed,
+   even without a strength: "pan" → PAN 80MG, "para" → PARA 500MG, "paracetamol" → one product.
+2. Salt names were treated as brands ("paracetamol" matched the one product named after it).
+3. Dosage form was ignored ("glycomet 500 syrup" offered tablets).
+4. Two-letter input was searched ("az" offered unrelated "AZ" products).
+5. Prefixes found nothing ("gly", "glyc") because search was whole-word or spelling based.
+6. Enter in a suggestion list could choose a row that only sat under the mouse.
+7. The server accepted any listed product with no record of how the buyer chose it.
+
+**The engine** (`services/api/internal/medai/match.go`, used by `/ai/ask`, `/ai/match`, voice and photos)
+- `exact`: brand + strength written, one product with that brand as first word and that strength
+  (and form if written), not a salt name. Only this is ticked; the buyer still reviews it.
+- `choose`: possible matches (brand without strength, salt names, several strengths, prefixes).
+- `incomplete`: fewer than `MATCH_MIN_LETTERS` (default 3) letters and no number: nothing searched.
+- `none`: kept exactly as written; "not in this strength/form" says so, nothing else is offered.
+- Every product carries its catalogue ID, match method and confidence (1 only for exact).
+- Spelling suggestions need `MATCH_TYPO_SIMILARITY_PCT` (default 40) and are never chosen.
+- AI-read items (when Claude is on) must also pass the rule check before anything is ticked.
+
+**Page**: three groups — Needs clarification (Select buttons), Your medicine list (selected or exact,
+with Change product), Not found in catalogue (kept as written). Suggestions while typing
+(`MedicineAutocomplete`, 250 ms pause, stale requests cancelled) on the AI page and quote page.
+Corrections: "No, I meant Pan 80", "not Pan 40 but Pan 80" keep the old entry as history (undo).
+Header search suggests products from three letters; prefix search uses the existing trigram index.
+
+**Server enforcement** (migration 27, additive: `enquiries.item_details`): each item records what
+the buyer wrote, method (exact / selected / product_page / as_written) and corrections. An item sent
+as `exact` is re-checked with the same rules; a mismatch is refused (422). The supplier message adds
+"(buyer wrote “…”)" when a selected product's name differs from the buyer's words; staff see
+"How each medicine was chosen".
+
+**Tests**: `go test` (unit + 67 integration, incl. `TestMedicineMatchingNeverAssumes`,
+`TestQuoteItemsKeepTheBuyersIntent`), `npm run test:unit` (23 list commands),
+`node scripts/matching-check.mjs <api>` (33 real-catalogue cases, read-only).

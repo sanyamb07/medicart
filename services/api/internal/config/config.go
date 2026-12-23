@@ -127,14 +127,19 @@ type AIConfig struct {
 	// HelperEnabled shows the AI helper (/ai). Off in production unless
 	// AI_HELPER_ENABLED=true; on elsewhere. Without Driver=anthropic it
 	// reads typed requests with simple rules and cannot read photos.
-	HelperEnabled     bool
-	Driver            string // mock | anthropic
-	Model             string
-	AnthropicAPIKey   string
-	MaxTokens         int
-	Timeout           time.Duration
-	RateLimitPerHour  int
-	MaxToolIterations int
+	HelperEnabled bool
+	// Medicine matching: a name with fewer letters is not looked up
+	// (MATCH_MIN_LETTERS); spelling suggestions need this trigram similarity
+	// (MATCH_TYPO_SIMILARITY, 0.3–0.9).
+	MatchMinLetters     int
+	MatchTypoSimilarity float64
+	Driver              string // mock | anthropic
+	Model               string
+	AnthropicAPIKey     string
+	MaxTokens           int
+	Timeout             time.Duration
+	RateLimitPerHour    int
+	MaxToolIterations   int
 }
 
 type CommerceConfig struct {
@@ -210,14 +215,16 @@ func Load() (*Config, error) {
 			EnquiryTo:    list("ENQUIRY_NOTIFY_TO", ""),
 		},
 		AI: AIConfig{
-			HelperEnabled:     boolean("AI_HELPER_ENABLED", !strings.EqualFold(str("APP_ENV", "development"), "production")),
-			Driver:            str("AI_DRIVER", "mock"),
-			Model:             str("AI_MODEL", "claude-opus-5-6"),
-			AnthropicAPIKey:   str("ANTHROPIC_API_KEY", ""),
-			MaxTokens:         num("AI_MAX_TOKENS", 1024),
-			Timeout:           time.Duration(num("AI_TIMEOUT_SECONDS", 30)) * time.Second,
-			RateLimitPerHour:  num("AI_RATE_LIMIT_PER_HOUR", 40),
-			MaxToolIterations: num("AI_MAX_TOOL_ITERATIONS", 5),
+			HelperEnabled:       boolean("AI_HELPER_ENABLED", !strings.EqualFold(str("APP_ENV", "development"), "production")),
+			Driver:              str("AI_DRIVER", "mock"),
+			Model:               str("AI_MODEL", "claude-opus-5-6"),
+			AnthropicAPIKey:     str("ANTHROPIC_API_KEY", ""),
+			MaxTokens:           num("AI_MAX_TOKENS", 1024),
+			Timeout:             time.Duration(num("AI_TIMEOUT_SECONDS", 30)) * time.Second,
+			RateLimitPerHour:    num("AI_RATE_LIMIT_PER_HOUR", 40),
+			MaxToolIterations:   num("AI_MAX_TOOL_ITERATIONS", 5),
+			MatchMinLetters:     num("MATCH_MIN_LETTERS", 3),
+			MatchTypoSimilarity: float64(num("MATCH_TYPO_SIMILARITY_PCT", 40)) / 100,
 		},
 		Commerce: CommerceConfig{
 			DeliveryFeePaise:           int64(num("DELIVERY_FEE_PAISE", 4900)),
@@ -327,6 +334,12 @@ func (c *Config) Validate() error {
 	}
 	if !oneOf(c.AI.Driver, "mock", "anthropic") {
 		errs = append(errs, "AI_DRIVER must be mock or anthropic")
+	}
+	if c.AI.MatchMinLetters != 0 && (c.AI.MatchMinLetters < 2 || c.AI.MatchMinLetters > 6) {
+		errs = append(errs, "MATCH_MIN_LETTERS must be 2–6")
+	}
+	if c.AI.MatchTypoSimilarity != 0 && (c.AI.MatchTypoSimilarity < 0.3 || c.AI.MatchTypoSimilarity > 0.9) {
+		errs = append(errs, "MATCH_TYPO_SIMILARITY_PCT must be 30–90")
 	}
 	if !oneOf(c.MalwareScanner, "clamd", "none") {
 		errs = append(errs, "MALWARE_SCANNER must be clamd or none")

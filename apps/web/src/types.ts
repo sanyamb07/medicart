@@ -339,6 +339,8 @@ export interface Enquiry {
   closedAt: string | null;
   originalInput: string | null;
   attachmentCount: number;
+  /** How each medicine was chosen (null for enquiries before this was recorded). */
+  itemDetails: EnquiryItemDetail[] | null;
 }
 
 /** An enquiry's step from request to sale (API: enquiries.Statuses). */
@@ -517,3 +519,14 @@ export interface ImageCandidate {
 }
 
 export type VerificationStatus = "VERIFIED" | "PARTIALLY_VERIFIED" | "NEEDS_REVIEW";
+
+export interface EnquiryItemDetail {
+  kind: "catalogue" | "as_written";
+  product?: string;
+  slug?: string;
+  text?: string;
+  qty: number;
+  asWritten?: string;
+  method: "exact" | "selected" | "product_page" | "as_written";
+  history?: string[];
+}

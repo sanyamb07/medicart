@@ -205,6 +205,7 @@ func run() error {
 		medaiSvc = medai.NewService(medai.Config{
 			Claude: cfg.AI.Driver == "anthropic", Model: cfg.AI.Model, APIKey: cfg.AI.AnthropicAPIKey,
 			Timeout: 90 * time.Second, BrandName: cfg.BrandName,
+			MinLetters: cfg.AI.MatchMinLetters, TypoSimilarity: cfg.AI.MatchTypoSimilarity,
 		}, catalogRepo, log)
 	}
 	medaiHandlers := medai.NewHandlers(medaiSvc, log)
@@ -280,6 +281,7 @@ func run() error {
 	authLimiter := httpx.NewRateLimiter(10, time.Minute)
 	writeLimiter := httpx.NewRateLimiter(30, time.Minute)
 	aiLimiter := httpx.NewRateLimiter(cfg.AI.RateLimitPerHour, time.Hour)
+	matchLimiter := httpx.NewRateLimiter(600, time.Hour) // typing suggestions: rules only, no AI cost
 
 	// Every storefront (public, customer-facing) request resolves a tenant
 	// from the X-Business-Slug header, defaulting to the pre-multi-tenancy
@@ -310,6 +312,7 @@ func run() error {
 		assistantHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		medaiHandlers.RegisterStatus(v1)
 		medaiHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
+		medaiHandlers.RegisterMatch(v1.Group("", httpx.RateLimit(matchLimiter, httpx.ByUserOrIP)))
 		marketHandlers.Register(v1, publicCache)
 		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 

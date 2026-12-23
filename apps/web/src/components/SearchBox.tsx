@@ -3,6 +3,7 @@ import { productImage } from "../lib/illustration";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { meaningful } from "../lib/meaningful";
 import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
 import { defaultSpeechLang, micHelp, useSpeech } from "../lib/speech";
 import { useAiEnabled } from "../lib/ai";
@@ -89,7 +90,9 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
     staleTime: 5 * 60_000,
   });
 
-  const typing = debounced.length >= 2;
+  // Product suggestions only once the input says something: three letters,
+  // a number, or two Devanagari letters. Fewer shows examples, not guesses.
+  const typing = meaningful(debounced);
   const { data: results, isFetching } = useQuery({
     queryKey: ["suggest", debounced],
     // The signal drops an answer that is no longer wanted while typing goes on.
@@ -366,7 +369,7 @@ function groupHeader(o: Option, prev: Option | undefined, _hasHistory: boolean, 
     case "category":
       return "Categories";
     case "product":
-      return exact ? "Products" : "Closest matches";
+      return exact ? "Possible matches" : "Closest possible matches";
     case "generic":
       return "Compare brands by salt";
     default:

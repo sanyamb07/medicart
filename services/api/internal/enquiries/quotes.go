@@ -2,6 +2,7 @@ package enquiries
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -11,7 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/sanyam/medicart/services/api/internal/auth"
+	"github.com/sanyam/medicart/services/api/internal/catalog"
 	"github.com/sanyam/medicart/services/api/internal/httpx"
+	"github.com/sanyam/medicart/services/api/internal/medai"
 
 	"github.com/sanyam/medicart/services/api/internal/db"
 	"github.com/sanyam/medicart/services/api/internal/notifications"
@@ -29,14 +32,37 @@ const maxQuoteItems = 50
 type QuoteItem struct {
 	Slug string `json:"slug" binding:"required,max=200"`
 	Qty  int    `json:"qty" binding:"min=1,max=1000000"`
+	// What the buyer wrote or said for this item (AI helper), how it became
+	// this product, and earlier versions they corrected. Method: "exact"
+	// (brand and strength as written; checked again here), "selected" (the
+	// buyer chose it from possible matches) or empty (added from a product
+	// page or search).
+	AsWritten string   `json:"asWritten" binding:"max=200"`
+	Method    string   `json:"method" binding:"omitempty,oneof=exact selected"`
+	History   []string `json:"history" binding:"max=5,dive,max=200"`
 }
 
 // RequestedItem is a medicine the buyer asked for by name that is not in the
 // catalogue (or not in the strength asked for). It is passed on as written
 // for the supplier to check by hand, never matched to a product here.
 type RequestedItem struct {
-	Text string `json:"text" binding:"required,max=120"`
-	Qty  int    `json:"qty" binding:"min=1,max=100000"`
+	Text      string   `json:"text" binding:"required,max=120"`
+	Qty       int      `json:"qty" binding:"min=1,max=100000"`
+	AsWritten string   `json:"asWritten" binding:"max=200"`
+	History   []string `json:"history" binding:"max=5,dive,max=200"`
+}
+
+// itemDetail is stored per medicine (enquiries.item_details) so staff see
+// what the buyer meant, not only what the list ended up holding.
+type itemDetail struct {
+	Kind      string   `json:"kind"` // catalogue | as_written
+	Product   string   `json:"product,omitempty"`
+	Slug      string   `json:"slug,omitempty"`
+	Text      string   `json:"text,omitempty"` // as_written: the request as sent
+	Qty       int      `json:"qty"`
+	AsWritten string   `json:"asWritten,omitempty"`
+	Method    string   `json:"method"` // exact | selected | product_page | as_written
+	History   []string `json:"history,omitempty"`
 }
 
 // The form asks only what is needed to reach the buyer on WhatsApp: name,
@@ -100,21 +126,27 @@ type quoteLine struct {
 	Qty        int
 	Rx         bool
 	Controlled bool
+	Item       QuoteItem
+	Product    *catalog.Product
 }
 
 // quoteLines looks the items up in this storefront, in the order given.
 func (r *Repo) quoteLines(ctx context.Context, businessID string, items []QuoteItem) ([]quoteLine, error) {
 	qty := map[string]int{}
+	first := map[string]QuoteItem{}
 	slugs := []string{}
 	for _, it := range items {
 		if _, seen := qty[it.Slug]; !seen {
 			slugs = append(slugs, it.Slug)
+			first[it.Slug] = it
 		}
 		qty[it.Slug] = it.Qty
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT p.slug, p.name, bp.requires_prescription, p.is_controlled_substance
+		SELECT p.slug, p.name, bp.requires_prescription, p.is_controlled_substance,
+		       p.strength, p.dosage_form, p.generic_name, b.name
 		  FROM storefront_listings bp JOIN products p ON p.id = bp.product_id
+		  LEFT JOIN brands b ON b.id = p.brand_id
 		 WHERE bp.business_id = $1 AND p.slug = ANY($2)
 		 ORDER BY array_position($2::text[], p.slug)`, businessID, slugs)
 	if err != nil {
@@ -125,10 +157,12 @@ func (r *Repo) quoteLines(ctx context.Context, businessID string, items []QuoteI
 	for rows.Next() {
 		var slug string
 		var l quoteLine
-		if err := rows.Scan(&slug, &l.Name, &l.Rx, &l.Controlled); err != nil {
+		p := &catalog.Product{}
+		if err := rows.Scan(&slug, &l.Name, &l.Rx, &l.Controlled, &p.Strength, &p.DosageForm, &p.GenericName, &p.BrandName); err != nil {
 			return nil, err
 		}
-		l.Qty = qty[slug]
+		p.Name, p.Slug = l.Name, slug
+		l.Qty, l.Item, l.Product = qty[slug], first[slug], p
 		out = append(out, l)
 	}
 	if err := rows.Err(); err != nil {
@@ -137,7 +171,66 @@ func (r *Repo) quoteLines(ctx context.Context, businessID string, items []QuoteI
 	if len(out) != len(slugs) {
 		return nil, httpx.ErrValidation.WithMessage("A product in your list is no longer listed. Please refresh the page and try again.")
 	}
+	// The page ticks a product for the buyer only when it is exactly what
+	// they wrote; check that here too, so no client can send a guess as a
+	// match.
+	for _, l := range out {
+		if l.Item.Method == "exact" && !medai.ExactFor(l.Item.AsWritten, l.Product) {
+			return nil, httpx.ErrValidation.WithMessage(fmt.Sprintf(
+				"“%s” isn't an exact match for %s. Go back to your list and choose the product you mean.",
+				singleLine(l.Item.AsWritten), l.Name))
+		}
+	}
 	return out, nil
+}
+
+func cleanHistory(h []string) []string {
+	out := []string{}
+	for _, x := range h {
+		if x = singleLine(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// details builds item_details and says, per catalogue line, what the buyer
+// wrote when it differs from the product name (for the supplier's message).
+func details(lines []quoteLine, reqs []RequestedItem) []itemDetail {
+	out := []itemDetail{}
+	for _, l := range lines {
+		m := l.Item.Method
+		if m == "" {
+			m = "product_page"
+		}
+		out = append(out, itemDetail{Kind: "catalogue", Product: l.Name, Slug: l.Product.Slug, Qty: l.Qty,
+			AsWritten: singleLine(l.Item.AsWritten), Method: m, History: cleanHistory(l.Item.History)})
+	}
+	seen := map[string]bool{}
+	for _, r := range reqs {
+		t := singleLine(r.Text)
+		if t == "" || seen[strings.ToLower(t)] {
+			continue
+		}
+		seen[strings.ToLower(t)] = true
+		out = append(out, itemDetail{Kind: "as_written", Text: t, Qty: max(r.Qty, 1),
+			AsWritten: singleLine(r.AsWritten), Method: "as_written", History: cleanHistory(r.History)})
+	}
+	return out
+}
+
+// writtenAs: the buyer's words, when they don't already name the product
+// ("zudna 100" chosen as ZUDENA 100MG; "para" chosen as PARA 500MG is fine).
+func writtenAs(l quoteLine) string {
+	w := singleLine(l.Item.AsWritten)
+	if w == "" || l.Item.Method != "selected" {
+		return ""
+	}
+	first := strings.Fields(strings.ToLower(w))
+	if len(first) > 0 && strings.HasPrefix(strings.ToLower(l.Name), first[0]+" ") {
+		return ""
+	}
+	return w
 }
 
 // checkQuote applies who-may-ask-for-what: a list with a controlled medicine
@@ -246,7 +339,16 @@ func (h *Handlers) createQuote(c *gin.Context) {
 	var list strings.Builder
 	for i, l := range lines {
 		products[i] = fmt.Sprintf("%s x %d", l.Name, l.Qty)
-		fmt.Fprintf(&list, "- %s\n", products[i])
+		if w := writtenAs(l); w != "" {
+			fmt.Fprintf(&list, "- %s (buyer wrote “%s”)\n", products[i], w)
+		} else {
+			fmt.Fprintf(&list, "- %s\n", products[i])
+		}
+	}
+	itemJSON, err := json.Marshal(details(lines, req.Requests))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
 	}
 	if len(requested) > 0 {
 		if len(lines) > 0 {
@@ -287,12 +389,13 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		var id string
 		err := q.QueryRow(ctx, `
 			INSERT INTO enquiries (business_id, channel, products_discussed, requested_items, intent, contact_name, contact_email,
-			                       contact_mobile, message, country_code, quote_reference, input_source, idempotency_key, original_input)
-			VALUES ($1, 'WEB_FORM', $2, $3, 'quote request', $4, NULLIF($5, ''), $6, $7, $8, $9, $10, NULLIF($11, ''), NULLIF($12, ''))
+			                       contact_mobile, message, country_code, quote_reference, input_source, idempotency_key, original_input,
+			                       item_details)
+			VALUES ($1, 'WEB_FORM', $2, $3, 'quote request', $4, NULLIF($5, ''), $6, $7, $8, $9, $10, NULLIF($11, ''), NULLIF($12, ''), $13)
 			ON CONFLICT (business_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
 			RETURNING id::text`,
 			businessID, products, requested, req.Name, req.Email, mobile, strings.TrimSpace(message), req.CountryCode, ref, req.Source,
-			req.IdempotencyKey, strings.TrimSpace(req.OriginalInput)).Scan(&id)
+			req.IdempotencyKey, strings.TrimSpace(req.OriginalInput), itemJSON).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			duplicate = true
 			return q.QueryRow(ctx, `SELECT quote_reference FROM enquiries WHERE business_id = $1 AND idempotency_key = $2`,

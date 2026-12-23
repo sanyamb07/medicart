@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,12 @@ type Suggestion struct {
 // compositions, so a different medicine with a similar ingredient name is not
 // offered.
 func (r *Repo) SuggestNames(ctx context.Context, businessID, q string, limit int) ([]Suggestion, error) {
+	return r.SuggestNamesMin(ctx, businessID, q, limit, 0.4)
+}
+
+// SuggestNamesMin is SuggestNames with the spelling-similarity floor given
+// (MATCH_TYPO_SIMILARITY); below 0.3 unrelated names start to appear.
+func (r *Repo) SuggestNamesMin(ctx context.Context, businessID, q string, limit int, minSim float64) ([]Suggestion, error) {
 	q = strings.ToLower(strings.TrimSpace(q))
 	if len([]rune(q)) < 3 || strings.Fields(q) == nil {
 		return []Suggestion{}, nil
@@ -36,9 +43,9 @@ func (r *Repo) SuggestNames(ctx context.Context, businessID, q string, limit int
 		  SELECT p.name, p.slug, similarity(split_part(lower(p.name), ' ', 1), $2) AS s
 		    FROM storefront_listings bp JOIN products p ON p.id = bp.product_id
 		   WHERE bp.business_id = $1 AND left(lower(p.name), 1) = left($2, 1)) c
-		 WHERE s >= 0.4
+		 WHERE s >= $4
 		 ORDER BY s DESC, length(name)
-		 LIMIT $3`, businessID, word, limit)
+		 LIMIT $3`, businessID, word, limit, minSim)
 	if err != nil {
 		return nil, fmt.Errorf("suggest names: %w", err)
 	}
@@ -52,6 +59,52 @@ func (r *Repo) SuggestNames(ctx context.Context, businessID, q string, limit int
 		out = append(out, s)
 	}
 	return out, rows.Err()
+}
+
+// ProductsByPrefix returns listed products with a name word that starts with
+// prefix ("gly" -> Glycomet 250/500, "zud" -> Zudena 100/200), first word
+// first, then shortest name. Possible matches for a name still being typed:
+// the caller must never choose one for the buyer.
+func (r *Repo) ProductsByPrefix(ctx context.Context, businessID, prefix string, limit int) ([]*Product, error) {
+	prefix = strings.ToLower(strings.TrimSpace(prefix))
+	if prefix == "" || strings.ContainsAny(prefix, `%_\`) {
+		return []*Product{}, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT p.slug FROM storefront_listings bp JOIN products p ON p.id = bp.product_id
+		 WHERE bp.business_id = $1
+		   AND (p.name ILIKE $2 || '%' OR p.name ILIKE '% ' || $2 || '%')
+		 ORDER BY (p.name ILIKE $2 || '%') DESC, length(p.name), p.name
+		 LIMIT $3`, businessID, prefix, limit)
+	if err != nil {
+		return nil, fmt.Errorf("products by prefix: %w", err)
+	}
+	slugs := []string{}
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		slugs = append(slugs, s)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(slugs) == 0 {
+		return []*Product{}, nil
+	}
+	ps, _, err := r.ListForBusiness(ctx, businessID, ListFilter{Slugs: slugs, Page: 1, PageSize: len(slugs)})
+	if err != nil {
+		return nil, err
+	}
+	order := map[string]int{}
+	for i, s := range slugs {
+		order[s] = i
+	}
+	sort.SliceStable(ps, func(i, j int) bool { return order[ps[i].Slug] < order[ps[j].Slug] })
+	return ps, nil
 }
 
 // suggest serves GET /search/suggest?q=: "did you mean" names for a search

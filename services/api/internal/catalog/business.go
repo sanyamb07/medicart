@@ -83,14 +83,24 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		// answered from the full-text and trigram indexes (~1 ms). Inside the
 		// joins below, or with coalesce() around an indexed column, Postgres
 		// tests every product instead (~35 ms).
-		with = strings.ReplaceAll(`WITH hits AS MATERIALIZED (
+		//
+		// A name still being typed ("gly", "glyc") matches the start of a
+		// word in the product name once it has three characters, and ranks
+		// first (products_name_lower_prefix_idx serves the name-start case).
+		pfx := "NULL::text"
+		if len([]rune(q)) >= 3 {
+			pfx = addArg(likeEscape(strings.ToLower(q)))
+		}
+		with = strings.ReplaceAll(strings.ReplaceAll(`WITH hits AS MATERIALIZED (
 			SELECT p.id,
 			       ts_rank(p.search_vector, websearch_to_tsquery('simple', $q)) +
 			       GREATEST(similarity(p.name, $q), similarity(coalesce(p.generic_name,''), $q),
-			                strict_word_similarity($q, p.name), strict_word_similarity($q, coalesce(p.generic_name,''))) AS rank
+			                strict_word_similarity($q, p.name), strict_word_similarity($q, coalesce(p.generic_name,''))) +
+			       CASE WHEN p.name ILIKE $p || '%' THEN 0.5 WHEN p.name ILIKE '% ' || $p || '%' THEN 0.25 ELSE 0 END AS rank
 			  FROM products p
 			 WHERE p.search_vector @@ websearch_to_tsquery('simple', $q)
-			    OR p.name % $q OR p.generic_name % $q OR $q <<% p.name OR $q <<% p.generic_name)`, "$q", ph)
+			    OR p.name % $q OR p.generic_name % $q OR $q <<% p.name OR $q <<% p.generic_name
+			    OR p.name ILIKE $p || '%' OR p.name ILIKE '% ' || $p || '%')`, "$q", ph), "$p", pfx)
 		hits = "JOIN hits ON hits.id = p.id"
 		rankSel = "hits.rank::float8"
 		if f.Sort == "" || f.Sort == "relevance" {
@@ -378,4 +388,10 @@ func (r *Repo) SetListing(ctx context.Context, businessID, productID string, in 
 		return fmt.Errorf("set business listing: %w", err)
 	}
 	return nil
+}
+
+// likeEscape makes s safe as a LIKE pattern prefix (backslash is the default
+// escape character).
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

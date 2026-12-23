@@ -13,7 +13,32 @@ export interface QuoteLine {
   /** Controlled medicine: quoted only to licensed buyers in India. */
   controlled?: boolean;
   qty: number;
+  /** How the buyer got to this product (AI helper / name search); see ItemMeta. */
+  asWritten?: string;
+  method?: "exact" | "selected";
+  history?: string[];
 }
+
+/**
+ * What the buyer wrote for an item and how it became this product: "exact"
+ * (brand and strength as written; the server checks it again) or "selected"
+ * (the buyer chose it from possible matches). Products added from a product
+ * page carry none.
+ */
+export interface ItemMeta {
+  asWritten?: string;
+  method?: "exact" | "selected";
+  history?: string[];
+}
+
+const cleanMeta = (m?: ItemMeta): ItemMeta =>
+  m
+    ? {
+        ...(m.asWritten?.trim() ? { asWritten: m.asWritten.replace(/\s+/g, " ").trim().slice(0, 200) } : {}),
+        ...(m.method ? { method: m.method } : {}),
+        ...(m.history?.length ? { history: m.history.map((h) => h.slice(0, 200)).slice(-5) } : {}),
+      }
+    : {};
 
 const KEY = "otd_quote_list";
 export const MAX_QUOTE_LINES = 50;
@@ -59,10 +84,16 @@ function subscribe(l: () => void) {
 
 export const quoteList = {
   /** False when the list is full. */
-  add(p: Product): boolean {
-    if (lines.some((l) => l.slug === p.slug)) return true;
+  add(p: Product, meta?: ItemMeta): boolean {
+    const m = cleanMeta(meta);
+    if (lines.some((l) => l.slug === p.slug)) {
+      // Already listed: keep the first record of how it was chosen, unless
+      // it had none (added from a product page) and this one has.
+      if (m.method) save(lines.map((l) => (l.slug === p.slug && !l.method ? { ...l, ...m } : l)));
+      return true;
+    }
     if (lines.length >= MAX_QUOTE_LINES) return false;
-    save([...lines, { slug: p.slug, name: p.name, dosageForm: p.dosageForm, rx: p.requiresPrescription, controlled: !!p.controlled, qty: packStep(p.dosageForm) }]);
+    save([...lines, { slug: p.slug, name: p.name, dosageForm: p.dosageForm, rx: p.requiresPrescription, controlled: !!p.controlled, qty: packStep(p.dosageForm), ...m }]);
     return true;
   },
   setQty(slug: string, qty: number) {
@@ -91,6 +122,8 @@ export interface RequestLine {
   text: string;
   /** Strips/packs, as the buyer said it. */
   qty: number;
+  asWritten?: string;
+  history?: string[];
 }
 
 const RKEY = "otd_quote_requests";
@@ -136,8 +169,9 @@ function subscribeRequests(l: () => void) {
 
 export const quoteRequests = {
   /** False when the list is full or the text is empty. A repeat raises the quantity instead. */
-  add(text: string, qty = 1): boolean {
+  add(text: string, qty = 1, meta?: Pick<ItemMeta, "asWritten" | "history">): boolean {
     const t = text.replace(/\s+/g, " ").trim().slice(0, MAX_REQUEST_TEXT);
+    const { asWritten, history } = cleanMeta(meta);
     if (!t) return false;
     const same = requests.find((r) => r.text.toLowerCase() === t.toLowerCase());
     if (same) {
@@ -145,7 +179,16 @@ export const quoteRequests = {
       return true;
     }
     if (requests.length >= MAX_REQUEST_LINES) return false;
-    saveRequests([...requests, { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: t, qty: Math.max(1, Math.floor(qty) || 1) }]);
+    saveRequests([
+      ...requests,
+      {
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        text: t,
+        qty: Math.max(1, Math.floor(qty) || 1),
+        ...(asWritten ? { asWritten } : {}),
+        ...(history ? { history } : {}),
+      },
+    ]);
     return true;
   },
   setQty(id: string, qty: number) {

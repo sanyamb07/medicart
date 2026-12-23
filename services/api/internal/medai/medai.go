@@ -59,6 +59,11 @@ type Config struct {
 	APIKey    string // empty: the SDK's own credential lookup (env or `ant auth login`)
 	Timeout   time.Duration
 	BrandName string
+	// MinLetters: a name with fewer letters (and no number) is not looked up
+	// (MATCH_MIN_LETTERS, default 3). TypoSimilarity: the trigram floor for
+	// "did you mean" names (MATCH_TYPO_SIMILARITY, default 0.4).
+	MinLetters     int
+	TypoSimilarity float64
 }
 
 type Service struct {
@@ -71,6 +76,8 @@ type Service struct {
 	find func(ctx context.Context, businessID, q string) ([]*catalog.Product, error)
 	// suggest gives "did you mean" names for an item not found; nil in tests.
 	suggest func(ctx context.Context, businessID, q string) ([]catalog.Suggestion, error)
+	// byPrefix: products whose name starts with a word still being typed.
+	byPrefix func(ctx context.Context, businessID, prefix string) ([]*catalog.Product, error)
 }
 
 func NewService(cfg Config, catalogRepo *catalog.Repo, log *slog.Logger) *Service {
@@ -81,7 +88,10 @@ func NewService(cfg Config, catalogRepo *catalog.Repo, log *slog.Logger) *Servic
 	s := &Service{client: anthropic.NewClient(opts...), cfg: cfg, catalog: catalogRepo, log: log}
 	s.read, s.find = s.readWithClaude, s.searchCatalog
 	s.suggest = func(ctx context.Context, businessID, q string) ([]catalog.Suggestion, error) {
-		return catalogRepo.SuggestNames(ctx, businessID, q, 3)
+		return catalogRepo.SuggestNamesMin(ctx, businessID, q, 3, s.typoSimilarity())
+	}
+	s.byPrefix = func(ctx context.Context, businessID, prefix string) ([]*catalog.Product, error) {
+		return catalogRepo.ProductsByPrefix(ctx, businessID, prefix, maxMatches)
 	}
 	return s
 }
@@ -263,6 +273,14 @@ type AnswerItem struct {
 	// written composition; only when no brand was named), or "none".
 	Match    string             `json:"match"`
 	Products []*catalog.Product `json:"products"`
+	// Confirm: "exact" (the one product named, brand + strength as written;
+	// the page may tick it, the buyer still reviews), "choose" (the buyer
+	// picks), "incomplete" (too short to look up) or "none" (kept as written).
+	Confirm string `json:"confirm"`
+	// Method: how the products were found (see match.go); Matches: the same
+	// per product, with the product ID and a confidence.
+	Method  string         `json:"method,omitempty"`
+	Matches []ProductMatch `json:"matches"`
 }
 
 // Note kinds: "supplier_quotes" (price, stock, delivery come from the
@@ -312,16 +330,21 @@ func (s *Service) Ask(ctx context.Context, businessID, text string, file *Upload
 			Confident: it.Confidence != "low", Unclear: it.Unclear, Products: []*catalog.Product{},
 		}
 		ai.Qty, ai.QtyUnit = guessPacks(it.Quantity)
-		var otherStrengths bool
-		ai.Match, ai.Products, otherStrengths, err = s.match(ctx, businessID, it)
+		m, err := s.matchItem(ctx, businessID, it)
 		if err != nil {
 			return nil, err
 		}
-		if otherStrengths {
-			ai.Unclear = "In the catalogue, but not in this strength. Check the strength on your prescription, or ask the supplier."
+		// The AI reader's own reading must agree with the free reader's
+		// rules before anything is ticked for the buyer.
+		if m.confirm == ConfirmExact && readBy == "ai" && !ExactFor(it.AsWritten, m.products[0]) {
+			m.confirm = ConfirmChoose
+		}
+		ai.Match, ai.Products, ai.Confirm, ai.Method, ai.Matches = m.match, m.products, m.confirm, m.method, matchesFor(m)
+		if m.unclear != "" && ai.Unclear == "" || m.confirm == ConfirmNone && m.unclear != "" {
+			ai.Unclear = m.unclear
 		}
 		ai.DidYouMean = []catalog.Suggestion{}
-		if ai.Match == "none" && !otherStrengths && s.suggest != nil && strings.TrimSpace(it.Brand) != "" {
+		if m.match == "none" && m.unclear == "" && s.suggest != nil && strings.TrimSpace(it.Brand) != "" {
 			if sg, err := s.suggest(ctx, businessID, it.Brand); err == nil {
 				ai.DidYouMean = sg
 			}
@@ -365,43 +388,6 @@ func (s *Service) Ask(ctx context.Context, businessID, text string, file *Upload
 		a.Notes = append(a.Notes, Note{"not_medical", "I can help find medicines and health products: type a name, or upload a prescription or a photo of the pack."})
 	}
 	return a, nil
-}
-
-// match finds catalogue products for one item. A named brand is matched only
-// to that brand, word for word; the composition is used only when no brand
-// was written. A written strength must match exactly: a different strength
-// is never offered (otherStrengths reports that the brand exists in others).
-func (s *Service) match(ctx context.Context, businessID string, it ReadItem) (kind string, ps []*catalog.Product, otherStrengths bool, err error) {
-	brand, comp := strings.TrimSpace(it.Brand), strings.TrimSpace(it.Composition)
-	strict := func(ps []*catalog.Product) ([]*catalog.Product, bool) {
-		if strengthKey(it.Strength) == "" {
-			return ps, false
-		}
-		same := filter(ps, func(p *catalog.Product) bool { return sameStrength(p, it.Strength) })
-		return same, len(same) == 0 && len(ps) > 0
-	}
-	if brand != "" {
-		if ps, err = s.search(ctx, businessID, brand); err != nil {
-			return "", nil, false, err
-		}
-		ps = filter(ps, func(p *catalog.Product) bool { return nameHas(p, brand) })
-		if len(ps) > 0 || !it.either {
-			ps, otherStrengths = strict(ps)
-			kind, ps = result("brand", ps)
-			return kind, ps, otherStrengths, nil
-		}
-		comp = brand // the free reader: not a brand, so perhaps a composition
-	}
-	if comp != "" {
-		if ps, err = s.search(ctx, businessID, comp); err != nil {
-			return "", nil, false, err
-		}
-		ps = filter(ps, func(p *catalog.Product) bool { return compositionHas(p, comp) })
-		ps, otherStrengths = strict(ps)
-		kind, ps = result("composition", ps)
-		return kind, ps, otherStrengths, nil
-	}
-	return "none", []*catalog.Product{}, false, nil
 }
 
 func (s *Service) search(ctx context.Context, businessID, q string) ([]*catalog.Product, error) {

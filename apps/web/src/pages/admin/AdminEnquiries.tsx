@@ -190,6 +190,21 @@ export default function AdminEnquiries() {
                           </span>
                         </span>
                       )}
+                      {row.itemDetails && row.itemDetails.some((d) => d.asWritten || d.method !== "product_page") && (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-slate-400">How each medicine was chosen</summary>
+                          <ul className="mt-1 space-y-1">
+                            {row.itemDetails.map((d, i) => (
+                              <li key={i} className="text-slate-700">
+                                <span className="font-medium">{d.kind === "catalogue" ? d.product : d.text}</span>{" "}
+                                <span className={d.method === "as_written" ? "text-amber-800" : "text-slate-500"}>· {METHOD_LABEL[d.method]}</span>
+                                {d.asWritten && <span className="block text-slate-500">Buyer wrote “{d.asWritten}”</span>}
+                                {d.history && d.history.length > 0 && <span className="block text-slate-400">Corrected from {d.history.map((h) => `“${h}”`).join(" → ")}</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                       {row.message && (
                         <details className="mt-1">
                           <summary className="cursor-pointer text-slate-400">Message</summary>
@@ -386,6 +401,13 @@ function EditForm({ row, onSave, saving, error }: { row: Enquiry; onSave: (body:
 
 // The rows on screen (with the filters applied) as a spreadsheet. It holds
 // buyers' contact details: keep the file private.
+const METHOD_LABEL: Record<string, string> = {
+  exact: "matched exactly to what they wrote",
+  selected: "selected by the buyer",
+  product_page: "added from a product page",
+  as_written: "not in catalogue, sent as written",
+};
+
 // Prescriptions attached by the buyer. Each link is signed and expires in a
 // few minutes; it is fetched only when staff ask for it.
 function Attachments({ id, count }: { id: string; count: number }) {

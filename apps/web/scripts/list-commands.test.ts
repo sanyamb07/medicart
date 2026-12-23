@@ -25,11 +25,16 @@ const cases: [string, ListItem[], string][] = [
   ["Add Glycomet 500 two strips", items, "none"],
   ["remove crocin", items, "none"],
   ["make dolo 5000 strips", items, "ask"],
+  ["No, I meant Dolo 500", items, "correct d dolo 500"],
+  ["I meant Glycomet 1000", items, "ask"],
+  ["i meant azithral 500", items, "correct g2 azithral 500"],
+  ["not pan 40 but pan 80", items, "correct p pan 80"],
+  ["Not Pan 40, Pan 80", items, "correct p pan 80"],
 ];
 let fail = 0;
 for (const [text, its, want] of cases) {
   const c = parseCommand(text, its);
-  const got = c.kind === "set" || c.kind === "more" ? `${c.kind} ${c.key} ${c.qty}${c.unit ? " " + c.unit : ""}` : c.kind === "remove" ? `remove ${c.key}` : c.kind;
+  const got = c.kind === "set" || c.kind === "more" ? `${c.kind} ${c.key} ${c.qty}${c.unit ? " " + c.unit : ""}` : c.kind === "remove" ? `remove ${c.key}` : c.kind === "correct" ? `correct ${c.key} ${c.text}` : c.kind;
   const ok = got === want;
   if (!ok) fail++;
   console.log(ok ? "ok  " : "FAIL", JSON.stringify(text), "→", got, ok ? "" : `(want ${want})`);

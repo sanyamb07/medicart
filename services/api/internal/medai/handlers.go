@@ -1,11 +1,13 @@
 package medai
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -33,6 +35,36 @@ func NewHandlers(svc *Service, log *slog.Logger) *Handlers { return &Handlers{sv
 // RegisterStatus is cheap and public; Register is the rate-limited AI call.
 func (h *Handlers) RegisterStatus(r gin.IRouter) { r.GET("/ai/status", h.status) }
 func (h *Handlers) Register(r gin.IRouter)       { r.POST("/ai/ask", h.ask) }
+
+// RegisterMatch adds GET /ai/match (typing suggestions; give it its own,
+// more generous rate limit than /ai/ask).
+func (h *Handlers) RegisterMatch(r gin.IRouter) { r.GET("/ai/match", h.match) }
+
+// match serves GET /ai/match?q=: catalogue suggestions for a medicine name
+// while it is typed. Rules only, no AI call; nothing is chosen.
+func (h *Handlers) match(c *gin.Context) {
+	if h.svc == nil {
+		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("The AI helper is not switched on."))
+		return
+	}
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	q := strings.TrimSpace(c.Query("q"))
+	if r := []rune(q); len(r) > 120 {
+		q = string(r[:120])
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 3*time.Second)
+	defer cancel()
+	res, err := h.svc.Candidates(ctx, businessID, q)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=60")
+	httpx.OK(c, res)
+}
 
 func (h *Handlers) status(c *gin.Context) {
 	httpx.OK(c, gin.H{"enabled": h.svc != nil, "photos": h.svc != nil && h.svc.PhotosEnabled()})

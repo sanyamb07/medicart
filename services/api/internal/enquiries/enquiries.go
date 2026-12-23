@@ -7,6 +7,7 @@ package enquiries
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -50,6 +51,9 @@ type Row struct {
 	OriginalInput *string `json:"originalInput"`
 	// Prescription files attached (open them via /enquiries/:id/attachments).
 	AttachmentCount int `json:"attachmentCount"`
+	// How each medicine was chosen (see itemDetail in quotes.go); null for
+	// enquiries sent before this was recorded.
+	ItemDetails json.RawMessage `json:"itemDetails"`
 }
 
 type Repo struct{ pool *db.Pool }
@@ -196,7 +200,7 @@ var rowColumns = `
 	e.created_at, e.updated_at,
 	e.quote_reference, e.requested_items, e.input_source, e.quote_amount::float8, e.quote_currency, e.lost_reason,
 	e.reviewed_at, e.quoted_at, e.won_at, e.closed_at,
-	e.original_input, (SELECT count(*) FROM enquiry_attachments a WHERE a.enquiry_id = e.id)::int`
+	e.original_input, (SELECT count(*) FROM enquiry_attachments a WHERE a.enquiry_id = e.id)::int, e.item_details`
 
 func scanRow(row interface{ Scan(...any) error }) (*Row, error) {
 	var r Row
@@ -205,7 +209,7 @@ func scanRow(row interface{ Scan(...any) error }) (*Row, error) {
 		&r.CreatedAt, &r.UpdatedAt,
 		&r.QuoteReference, &r.RequestedItems, &r.InputSource, &r.QuoteAmount, &r.QuoteCurrency, &r.LostReason,
 		&r.ReviewedAt, &r.QuotedAt, &r.WonAt, &r.ClosedAt,
-		&r.OriginalInput, &r.AttachmentCount); err != nil {
+		&r.OriginalInput, &r.AttachmentCount, &r.ItemDetails); err != nil {
 		return nil, err
 	}
 	return &r, nil

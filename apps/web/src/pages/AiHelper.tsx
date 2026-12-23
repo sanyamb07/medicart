@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pencil, Plus, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pencil, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { AI_NAME, useAiStatus } from "../lib/ai";
 import { packStep } from "../lib/bulk";
@@ -12,6 +12,7 @@ import { useSeo } from "../lib/seo";
 import { defaultSpeechLang, hasDevanagari, micHelp, SPEECH_LANGS, useSpeech } from "../lib/speech";
 import { parseCommand, unitLabel } from "../lib/listCommands";
 import { RX_TAG } from "../lib/features";
+import { MedicineAutocomplete } from "../components/MedicineAutocomplete";
 import type { Product } from "../types";
 
 // Find my medicines: say it, type it or (with Claude) photograph it; check
@@ -33,9 +34,12 @@ interface AnswerItem {
   qtyUnit: Unit;
   confident: boolean;
   unclear?: string;
-  match: "brand" | "composition" | "none";
+  match: "brand" | "composition" | "possible" | "none";
   products: Product[];
   didYouMean?: Suggestion[];
+  /** Server rule: "exact" only for brand + strength as written with one product. */
+  confirm?: "exact" | "choose" | "incomplete" | "none";
+  method?: string;
 }
 interface Note {
   kind: "supplier_quotes" | "clinical" | "rx" | "controlled" | "not_found" | "not_medical" | "check";
@@ -65,16 +69,23 @@ interface Draft {
   qty: number;
   unit: Unit;
   didYouMean: Suggestion[];
+  confirm: NonNullable<AnswerItem["confirm"]>;
+  /** How the chosen product was established: matched exactly, or selected by the buyer. */
+  method?: "exact" | "selected";
+  /** Earlier versions of this item the buyer corrected ("Dolo 650" → "Dolo 500"). */
+  history: string[];
 }
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 const EXAMPLES = ["Dolo 650 two strips, Pan 40 five strips", "Paracetamol 500 mg x 3", "Glycomet 500 x 2"];
 let seq = 0;
 
-function toDraft(it: AnswerItem): Draft {
-  // Pre-chosen only when there is exactly one product of the brand named and
-  // the reading was clear; otherwise the buyer picks.
-  const one = it.match === "brand" && it.products.length === 1 && it.confident;
+function toDraft(it: AnswerItem, history: string[] = []): Draft {
+  // Ticked for the buyer only when the server says the one product is
+  // exactly what they wrote (brand + strength). Everything else: they
+  // choose, or keep their own words. A suggestion is never a selection.
+  const confirm = it.confirm ?? (it.match === "none" ? "none" : "choose");
+  const one = confirm === "exact" && it.products.length === 1;
   return {
     key: `d${++seq}`,
     read: it.read.replace(/ · /g, " "),
@@ -83,10 +94,13 @@ function toDraft(it: AnswerItem): Draft {
     unclear: it.unclear,
     match: it.match,
     options: it.products,
-    choice: one ? it.products[0].slug : it.match === "none" ? AS_WRITTEN : "",
+    choice: one ? it.products[0].slug : confirm === "none" ? AS_WRITTEN : "",
     qty: Math.max(1, it.qty || 1),
     unit: it.qtyUnit || "strip",
     didYouMean: it.didYouMean ?? [],
+    confirm,
+    method: one ? "exact" : undefined,
+    history,
   };
 }
 
@@ -127,12 +141,22 @@ export default function AiHelper() {
     },
     onSuccess: (res, v) => {
       const a = res.data;
-      const next = a.items.map(toDraft);
+      // A correction keeps what the item was before, for the supplier and
+      // staff, and can be undone.
+      const old = v.replace ? draftsRef.current.find((x) => x.key === v.replace) : undefined;
+      const history = old ? [...old.history, old.asWritten || old.read].slice(-5) : [];
+      const next = a.items.map((it) => toDraft(it, history));
+      const before = draftsRef.current;
       setDrafts((d) => (v.replace ? d.flatMap((x) => (x.key === v.replace ? next : [x])) : v.append ? [...d, ...next] : next));
       if (v.append || v.replace) {
         setReply(
           next.length
-            ? { text: `${v.replace ? "Changed to" : "Added"} ${next.map((n) => n.read).join(", ")}. Please check ${next.length === 1 ? "it" : "them"} in the list.` }
+            ? {
+                text: `${v.replace ? `Changed “${old?.read ?? ""}” to` : "Added"} ${next.map((n) => n.read).join(", ")}. ${
+                  next.some((n) => n.choice === "") ? "Choose the product you mean below." : "Please check it in the list."
+                }`,
+                undo: v.replace ? before : undefined,
+              }
             : { text: "I couldn't find a medicine name in that. Try just the name, for example “Azithral 500”." },
         );
       } else setReply(null);
@@ -201,6 +225,10 @@ export default function AiHelper() {
     run(q, null);
   }, [params, run]);
 
+  const draftsRef = useRef<Draft[]>([]);
+  useEffect(() => {
+    draftsRef.current = drafts;
+  }, [drafts]);
   const update = (key: string, patch: Partial<Draft>) => setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   const remove = (key: string) => setDrafts((ds) => ds.filter((d) => d.key !== key));
 
@@ -223,6 +251,11 @@ export default function AiHelper() {
     const d = drafts.find((x) => x.key === cmd.key);
     if (!d) return false;
     const before = drafts;
+    if (cmd.kind === "correct") {
+      setReply({ text: `Looking up “${cmd.text}” in place of ${labelOf(d)}…` });
+      ask.mutate({ text: cmd.text, file: null, append: true, replace: d.key });
+      return true;
+    }
     if (cmd.kind === "remove") {
       remove(d.key);
       setReply({ text: `Removed ${labelOf(d)}.`, undo: before });
@@ -242,11 +275,11 @@ export default function AiHelper() {
     for (const d of drafts) {
       const p = d.options.find((o) => o.slug === d.choice);
       if (p) {
-        if (!quoteList.add(p)) ok = false;
+        if (!quoteList.add(p, { asWritten: d.asWritten || d.read, method: d.method ?? "selected", history: d.history })) ok = false;
         else quoteList.setQty(p.slug, unitsFor(p, d.qty, d.unit));
       } else if (d.choice === AS_WRITTEN) {
         const label = d.unit === "box" ? " (boxes)" : d.unit === "unit" ? " (tablets)" : "";
-        if (!quoteRequests.add(`${d.read}${label}`, d.qty)) ok = false;
+        if (!quoteRequests.add(`${d.read}${label}`, d.qty, { asWritten: d.asWritten, history: d.history })) ok = false;
       }
     }
     quoteSource.set(file ? "ai_photo" : source);
@@ -498,19 +531,41 @@ export default function AiHelper() {
           ) : (
             <>
               <h2 className="pt-2 text-lg font-semibold text-ink-900">Check your list</h2>
-              {drafts.map((d) => (
-                <DraftCard
-                  key={d.key}
-                  d={d}
-                  busy={ask.isPending}
-                  onChange={(p) => update(d.key, p)}
-                  onRemove={() => remove(d.key)}
-                  onEdit={(t) => {
-                    setReply({ text: `Looking up “${t}” in place of “${d.read}”.` });
-                    ask.mutate({ text: t, file: null, append: true, replace: d.key });
-                  }}
-                />
-              ))}
+              {(
+                [
+                  ["choose", "Needs clarification", "Possible matches only. Nothing here is selected until you choose."],
+                  ["confirmed", "Your medicine list", "Medicines you selected, or that match exactly what you wrote."],
+                  ["manual", "Not found in catalogue", "Kept exactly as you wrote them, for the supplier to check. Nothing is substituted."],
+                ] as const
+              ).map(([group, title, hint]) => {
+                const inGroup = drafts.filter((d) => groupOf(d) === group);
+                if (!inGroup.length) return null;
+                return (
+                  <section key={group} aria-label={title} className="space-y-3">
+                    <h3 className={`pt-1 text-sm font-semibold uppercase tracking-wide ${STATUS[group].text}`}>
+                      {title} <span className="font-normal text-ink-500">· {inGroup.length}</span>
+                    </h3>
+                    <p className="-mt-2 text-xs text-ink-500">{hint}</p>
+                    {inGroup.map((d) => (
+                      <DraftCard
+                        key={d.key}
+                        d={d}
+                        busy={ask.isPending}
+                        onChange={(p) => update(d.key, p)}
+                        onRemove={() => {
+                          const before = drafts;
+                          remove(d.key);
+                          setReply({ text: `Removed ${labelOf(d)}.`, undo: before });
+                        }}
+                        onEdit={(t) => {
+                          setReply({ text: `Looking up “${t}” in place of “${d.read}”…` });
+                          ask.mutate({ text: t, file: null, append: true, replace: d.key });
+                        }}
+                      />
+                    ))}
+                  </section>
+                );
+              })}
             </>
           )}
 
@@ -548,6 +603,10 @@ export default function AiHelper() {
           )}
           <AddAnother
             busy={ask.isPending}
+            onSelect={(p, typed) => {
+              setDrafts((ds) => [...ds, selectedDraft(p, typed)]);
+              setReply({ text: `Added ${titleCase(p.name)} to your list, as you selected.` });
+            }}
             onAdd={(t) => {
               if (instruct(t)) return;
               setReply({ text: `Looking up “${t.trim()}”. Check it in the list when it appears.` });
@@ -581,17 +640,46 @@ function mergeNotes(a: Note[], b: Note[]): Note[] {
   return out;
 }
 
-// Status colours: green = a catalogue product is chosen; amber = the buyer
-// must choose; grey = not in the catalogue, sent as written for the supplier.
+// The three groups of the list. "confirmed": a catalogue product the buyer
+// selected or that matches exactly what they wrote; "choose": possible
+// matches, nothing selected; "manual": not in the catalogue, kept as written.
+type Group = "confirmed" | "choose" | "manual";
+function groupOf(d: Draft): Group {
+  if (d.options.some((o) => o.slug === d.choice)) return "confirmed";
+  return d.choice === AS_WRITTEN ? "manual" : "choose";
+}
+
 const STATUS = {
-  confirmed: { label: "Confirmed match", dot: "bg-save-600", text: "text-save-700", edge: "border-l-save-600" },
-  choose: { label: "Needs your choice", dot: "bg-amber-500", text: "text-amber-800", edge: "border-l-amber-400" },
-  manual: { label: "Not in catalogue · sent as written", dot: "bg-ink-400", text: "text-ink-600", edge: "border-l-ink-300" },
+  confirmed: { label: "In your list", dot: "bg-save-600", text: "text-save-700", edge: "border-l-save-600" },
+  choose: { label: "Needs clarification", dot: "bg-amber-500", text: "text-amber-800", edge: "border-l-amber-400" },
+  manual: { label: "Not found in catalogue", dot: "bg-ink-400", text: "text-ink-600", edge: "border-l-ink-300" },
 } as const;
+
+/** A product the buyer picked from the suggestions box: selected by them. */
+function selectedDraft(p: Product, typed: string): Draft {
+  return {
+    key: `d${++seq}`,
+    read: titleCase(p.name),
+    asWritten: typed,
+    confident: true,
+    match: "brand",
+    options: [p],
+    choice: p.slug,
+    qty: 1,
+    unit: "strip",
+    didYouMean: [],
+    confirm: "choose",
+    method: "selected",
+    history: [],
+  };
+}
+
+const productMeta = (p: Product) => [p.strength, p.dosageForm?.toLowerCase(), p.manufacturer].filter(Boolean).join(" · ");
 
 function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: boolean; onChange: (p: Partial<Draft>) => void; onRemove: () => void; onEdit: (text: string) => void }) {
   const chosen = d.options.find((o) => o.slug === d.choice);
-  const status = chosen ? STATUS.confirmed : d.choice === "" && d.options.length > 0 ? STATUS.choose : STATUS.manual;
+  const group = groupOf(d);
+  const status = STATUS[group];
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(d.read);
   const pill = chosen ? isPill(chosen) : d.options.length ? isPill(d.options[0]) : true;
@@ -599,10 +687,10 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
     mutationFn: (slug: string) => api.get<Envelope<Product[]>>(`/api/v1/products?slugs=${encodeURIComponent(slug)}`),
     onSuccess: (res) => {
       const p = res.data[0];
-      if (p) onChange({ options: [p], choice: p.slug, match: "brand", unclear: undefined, didYouMean: [] });
+      if (p) onChange({ options: [p], choice: p.slug, match: "brand", unclear: undefined, didYouMean: [], method: "selected" });
     },
   });
-  const name = `med-${d.key}`;
+  const title = chosen ? titleCase(chosen.name) : d.read;
   return (
     <div className={`card border-l-4 p-4 sm:p-5 ${status.edge}`}>
       <div className="flex items-start gap-2">
@@ -628,142 +716,188 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
               <button type="submit" className="btn btn-primary btn-sm h-10" disabled={busy || !draftName.trim()}>
                 Look up
               </button>
-              <button type="button" className="btn btn-ghost btn-sm h-10" onClick={() => { setEditing(false); setDraftName(d.read); }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm h-10"
+                onClick={() => {
+                  setEditing(false);
+                  setDraftName(d.read);
+                }}
+              >
                 Cancel
               </button>
             </form>
           ) : (
-            <p className="text-base font-semibold text-ink-900">{d.read}</p>
+            <p className="text-base font-semibold text-ink-900">{title}</p>
           )}
-          {d.asWritten && d.asWritten.toLowerCase() !== d.read.toLowerCase() && <p className="text-xs text-ink-500">Heard / written as “{d.asWritten}”</p>}
+          {chosen && !editing && (
+            <p className="text-xs text-ink-500">
+              {productMeta(chosen)}
+              {chosen.requiresPrescription && <span className="ml-1.5 whitespace-nowrap font-medium text-rx-700">{RX_TAG}</span>}
+            </p>
+          )}
+          {d.asWritten && (
+            <p className="mt-0.5 text-xs text-ink-500">
+              {chosen ? (d.method === "exact" ? "Matches exactly what you wrote: " : "You selected this for ") : "You wrote: "}“{d.asWritten}”
+            </p>
+          )}
+          {d.history.length > 0 && <p className="text-xs text-ink-400">Changed from: {d.history.map((h) => `“${h}”`).join(" → ")}</p>}
         </div>
         {!editing && (
-          <button type="button" onClick={() => setEditing(true)} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-ink-800" aria-label={`Edit name or strength of ${d.read}`}>
+          <button type="button" onClick={() => setEditing(true)} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-ink-800" aria-label={`Edit name or strength of ${title}`}>
             <Pencil size={16} aria-hidden />
           </button>
         )}
-        <button type="button" onClick={onRemove} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-red-700" aria-label={`Remove ${d.read}`}>
+        <button type="button" onClick={onRemove} className="icon-btn h-9 w-9 shrink-0 text-ink-500 hover:text-red-700" aria-label={`Remove ${title}`}>
           <Trash2 size={17} aria-hidden />
         </button>
       </div>
 
-      {!d.confident && d.match !== "none" && (
-        <p className="mt-2 flex gap-1.5 text-sm text-amber-800">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
-          Please check this one{d.unclear ? `: ${d.unclear}` : "."}
-        </p>
+      {group === "choose" && d.confirm === "incomplete" && (
+        <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+          <p>{d.unclear || `“${d.read}” is too short to look up.`}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEditing(true)}>
+              Type the full name
+            </button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange({ choice: AS_WRITTEN })}>
+              Keep “{d.read}” as written
+            </button>
+          </div>
+        </div>
       )}
 
-      {d.options.length > 0 && (
-        <fieldset className="mt-3">
-          <legend className="mb-1 text-sm text-ink-600">
-            {d.options.length === 1 ? "Found in the catalogue:" : d.match === "brand" ? "Which one do you need?" : "Products with this composition and strength. Which one?"}
-          </legend>
-          <div className="space-y-1.5">
+      {group === "choose" && d.confirm !== "incomplete" && (
+        <div className="mt-3">
+          {(d.unclear || !d.confident) && (
+            <p className="mb-2 flex gap-1.5 text-sm text-amber-800">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
+              {d.unclear || "This was hard to read. Check it against your prescription or pack."}
+            </p>
+          )}
+          <p className="mb-1.5 text-sm text-ink-600">
+            {d.options.length === 1 ? "Possible match. Select it only if it's the one you need:" : "Possible matches. Select the one you need:"}
+          </p>
+          <ul className="space-y-1.5">
             {d.options.map((p) => (
-              <label
-                key={p.slug}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 ${d.choice === p.slug ? "border-brand-500 bg-brand-50/60" : "border-ink-200 hover:bg-ink-50"}`}
-              >
-                <input type="radio" name={name} checked={d.choice === p.slug} onChange={() => onChange({ choice: p.slug })} className="h-4 w-4 accent-brand-600" />
+              <li key={p.slug} className="flex items-center gap-3 rounded-xl border border-ink-200 px-3 py-2.5">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-ink-900">{titleCase(p.name)}</span>
                   <span className="block text-xs text-ink-500">
-                    {[p.genericName, p.strength, p.dosageForm?.toLowerCase(), p.manufacturer].filter(Boolean).join(" · ")}
+                    {productMeta(p)}
                     {p.requiresPrescription && <span className="ml-1.5 whitespace-nowrap font-medium text-rx-700">{RX_TAG}</span>}
                   </span>
+                  <Link to={productPath(p.slug)} className="text-xs text-brand-700 underline">
+                    Details
+                  </Link>
                 </span>
-                <Link to={productPath(p.slug)} className="shrink-0 text-xs text-brand-700 underline" onClick={(e) => e.stopPropagation()}>
-                  Details
-                </Link>
-              </label>
+                <button type="button" className="btn btn-sm btn-secondary shrink-0" onClick={() => onChange({ choice: p.slug, method: "selected" })} aria-label={`Select ${titleCase(p.name)}`}>
+                  Select
+                </button>
+              </li>
             ))}
-            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm ${d.choice === AS_WRITTEN ? "border-brand-500 bg-brand-50/60" : "border-ink-200 hover:bg-ink-50"}`}>
-              <input type="radio" name={name} checked={d.choice === AS_WRITTEN} onChange={() => onChange({ choice: AS_WRITTEN })} className="h-4 w-4 accent-brand-600" />
-              <span className="text-ink-700">None of these: send “{d.read}” as written</span>
-            </label>
-          </div>
-        </fieldset>
+          </ul>
+          <button type="button" className="mt-2 text-sm font-medium text-ink-700 underline decoration-ink-300 underline-offset-2 hover:text-ink-900" onClick={() => onChange({ choice: AS_WRITTEN, method: undefined })}>
+            None of these: keep “{d.read}” as written
+          </button>
+        </div>
       )}
 
-      {d.options.length === 0 && (
-        <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-          <p className="flex items-center gap-1.5">
-            <SearchX size={16} className="shrink-0" aria-hidden />
-            {d.unclear && d.confident ? d.unclear : "Not found in the catalogue under this name."} It will be sent as written, for the supplier to check.
+      {group === "manual" && (
+        <div className="mt-3 rounded-xl bg-ink-50 px-3 py-2.5 text-sm text-ink-700">
+          <p className="flex items-start gap-1.5">
+            <SearchX size={16} className="mt-0.5 shrink-0" aria-hidden />
+            <span>
+              {d.unclear && d.options.length === 0 ? `${d.unclear} ` : d.options.length ? "You chose to keep your own words. " : "Not found in the catalogue under this name. "}
+              It will be sent as “{d.read}” for the supplier to check.
+            </span>
           </p>
           {d.didYouMean.length > 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-1.5">
-              Did you mean
-              {d.didYouMean.map((s) => (
-                <button
-                  key={s.slug}
-                  type="button"
-                  disabled={pick.isPending}
-                  onClick={() => pick.mutate(s.slug)}
-                  className="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-sm font-medium text-ink-900 hover:bg-amber-100"
-                >
-                  {titleCase(s.name)}
-                </button>
-              ))}
-              ?
-            </p>
+            <div className="mt-2">
+              <p className="text-xs text-ink-500">Possible match{d.didYouMean.length > 1 ? "es" : ""} (not selected):</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {d.didYouMean.map((s) => (
+                  <button
+                    key={s.slug}
+                    type="button"
+                    disabled={pick.isPending}
+                    onClick={() => pick.mutate(s.slug)}
+                    className="rounded-full border border-ink-300 bg-white px-2.5 py-1 text-sm font-medium text-ink-900 hover:bg-ink-100"
+                    aria-label={`Select ${titleCase(s.name)} instead`}
+                  >
+                    {titleCase(s.name)} · Select
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {d.options.length > 0 && (
+            <button type="button" className="mt-2 text-sm font-medium text-brand-700 hover:underline" onClick={() => onChange({ choice: "" })}>
+              Choose from the possible matches instead
+            </button>
           )}
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-700">
-        <span>Quantity</span>
-        <div className="flex items-center rounded-xl border border-ink-200">
-          <button type="button" className="h-9 w-9 text-lg text-ink-700 disabled:opacity-40" aria-label="Less" disabled={d.qty <= 1} onClick={() => onChange({ qty: Math.max(1, d.qty - 1) })}>
-            −
-          </button>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={1000}
-            aria-label={`Quantity of ${d.read}`}
-            className="h-9 w-14 border-x border-ink-200 text-center tabular outline-none"
-            value={d.qty}
-            onChange={(e) => onChange({ qty: Math.min(1000, Math.max(1, Math.floor(Number(e.target.value)) || 1)) })}
-          />
-          <button type="button" className="h-9 w-9 text-lg text-ink-700" aria-label="More" onClick={() => onChange({ qty: Math.min(1000, d.qty + 1) })}>
-            +
-          </button>
+      {d.confirm !== "incomplete" && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-700">
+          <span>Quantity</span>
+          <div className="flex items-center rounded-xl border border-ink-200">
+            <button type="button" className="h-9 w-9 text-lg text-ink-700 disabled:opacity-40" aria-label="Less" disabled={d.qty <= 1} onClick={() => onChange({ qty: Math.max(1, d.qty - 1) })}>
+              −
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1000}
+              aria-label={`Quantity of ${d.read}`}
+              className="h-9 w-14 border-x border-ink-200 text-center tabular outline-none"
+              value={d.qty}
+              onChange={(e) => onChange({ qty: Math.min(1000, Math.max(1, Math.floor(Number(e.target.value)) || 1)) })}
+            />
+            <button type="button" className="h-9 w-9 text-lg text-ink-700" aria-label="More" onClick={() => onChange({ qty: Math.min(1000, d.qty + 1) })}>
+              +
+            </button>
+          </div>
+          {pill ? (
+            <select className="h-9 rounded-xl border border-ink-200 bg-white px-2" aria-label="Unit" value={d.unit} onChange={(e) => onChange({ unit: e.target.value as Unit })}>
+              <option value="strip">{d.qty === 1 ? "strip (10)" : "strips (10 each)"}</option>
+              <option value="box">{d.qty === 1 ? "box (100)" : "boxes (100 each)"}</option>
+              <option value="unit">{d.qty === 1 ? "tablet" : "tablets"}</option>
+            </select>
+          ) : (
+            <span>{d.qty === 1 ? "pack" : "packs"}</span>
+          )}
+          {chosen && (
+            <button type="button" className="ml-auto text-sm font-medium text-brand-700 hover:underline" onClick={() => onChange({ choice: "", method: undefined })}>
+              Change product
+            </button>
+          )}
         </div>
-        {pill ? (
-          <select className="h-9 rounded-xl border border-ink-200 bg-white px-2" aria-label="Unit" value={d.unit} onChange={(e) => onChange({ unit: e.target.value as Unit })}>
-            <option value="strip">{d.qty === 1 ? "strip (10)" : "strips (10 each)"}</option>
-            <option value="box">{d.qty === 1 ? "box (100)" : "boxes (100 each)"}</option>
-            <option value="unit">{d.qty === 1 ? "tablet" : "tablets"}</option>
-          </select>
-        ) : (
-          <span>{d.qty === 1 ? "pack" : "packs"}</span>
-        )}
-      </div>
+      )}
     </div>
   );
 }
 
-function AddAnother({ busy, onAdd }: { busy: boolean; onAdd: (t: string) => void }) {
-  const [t, setT] = useState("");
+// "Add a medicine or a change": catalogue suggestions while typing (select
+// one to add it), or press Add to look up / apply exactly what was typed.
+const COMMAND_START = /^\s*(make|change|set|update|put|remove|delete|drop|cancel|take|no\b|not\b|i meant|meant|sorry|\d+\s+more|add\s+\w+\s+more)/i;
+function AddAnother({ busy, onAdd, onSelect }: { busy: boolean; onAdd: (t: string) => void; onSelect: (p: Product, typed: string) => void }) {
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!t.trim()) return;
-        onAdd(t);
-        setT("");
-      }}
-    >
-      <input className="input h-11 flex-1" maxLength={300} placeholder="Add a medicine or a change, e.g. Azithral 500 · make Pan 40 five strips" value={t} onChange={(e) => setT(e.target.value)} aria-label="Add a medicine or change the list" />
-      <button type="submit" className="btn btn-secondary h-11" disabled={busy || !t.trim()}>
-        <Plus size={16} aria-hidden /> Add
-      </button>
-    </form>
+    <MedicineAutocomplete
+      placeholder="Add a medicine or a change, e.g. Azithral 500 · make Pan 40 five strips"
+      ariaLabel="Add a medicine or change the list"
+      busy={busy}
+      suggestFor={suggestPart}
+      onSelect={onSelect}
+      onSubmit={onAdd}
+    />
   );
+}
+function suggestPart(t: string): string {
+  if (COMMAND_START.test(t) || /\b(hatao|hata do|nikalo|kar do|kardo)\b/i.test(t)) return "";
+  return t.replace(/^\s*add\s+/i, "");
 }
 
 function NoteBox({ note }: { note: Note }) {
