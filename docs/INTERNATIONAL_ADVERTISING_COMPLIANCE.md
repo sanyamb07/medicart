@@ -72,7 +72,7 @@ All three: objective is qualified B2B enquiries, not consumer sales.
 
 ## 6. Decisions and documents needed from the owner
 
-1. Will OneTrueDose ever sell to consumers in US, UK or AU, or only serve licensed businesses there? This decides the whole international strategy. Recommended: businesses only.
+1. ~~Consumers or businesses in US, UK and AU?~~ **Decided by the owner on 23 December 2026: licensed businesses only, not consumers.** Country pages, ads and social content address businesses (pharmacies, wholesalers, importers, procurement companies) and never invite consumers to obtain medicines.
 2. A lawyer in each target country to review section 4 before any spend.
 3. Whether indication text ("What it is used for") should be hidden on prescription product pages for visitors outside India.
 4. Company documents for trust pages: legal entity, registration, address, any Indian drug licences (wholesale or export) and their numbers.
