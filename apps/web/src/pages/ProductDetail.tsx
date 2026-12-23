@@ -901,6 +901,7 @@ function AltRow({ p, current, reference }: { p: Product; current?: boolean; refe
         {!current && !comparable && <span className="block text-xs text-ink-500">Different strength</span>}
       </span>
       )}
+      {!canOrder(p) && !current && <ChevronRight size={18} className="shrink-0 text-ink-300" aria-hidden />}
     </>
   );
 }
