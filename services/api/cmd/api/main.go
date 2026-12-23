@@ -285,8 +285,8 @@ func run() error {
 	// Uptime monitors often probe with HEAD; answer it instead of 404.
 	router.HEAD("/healthz", healthz)
 	seoHandlers := seo.NewHandlers(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID)
-	if !cfg.OrderingEnabled { // quotes-only storefront (OneTrueDose): the Trust & safety page
-		seoHandlers.WithPages("/trust")
+	if !cfg.OrderingEnabled { // quotes-only storefront (OneTrueDose): Trust & safety, and the US/UK/AU business pages
+		seoHandlers.WithPages("/trust", "/us", "/uk", "/au")
 	}
 	seoHandlers.Register(router)
 	registerFileServing(router, store)

@@ -51,6 +51,14 @@ export default function About() {
           <li>Add it to your quote list, or tap Enquire on WhatsApp.</li>
           <li>A supplier replies with price and stock.</li>
         </ol>
+        <h2 className="pt-2 text-lg font-semibold text-ink-900">Businesses outside India</h2>
+        <p>
+          In the United States, the United Kingdom and Australia {BRAND_NAME} works only with licensed businesses, not individuals. What we
+          can and can't do there:{" "}
+          <Link to="/us" className="text-brand-700 underline">United States</Link>,{" "}
+          <Link to="/uk" className="text-brand-700 underline">United Kingdom</Link> and{" "}
+          <Link to="/au" className="text-brand-700 underline">Australia</Link>.
+        </p>
         <h2 className="pt-2 text-lg font-semibold text-ink-900">Contact {BRAND_NAME}</h2>
         <p>
           Send us a message through the <Link to="/enquiry" className="text-brand-700 underline">enquiry form</Link>, or use the

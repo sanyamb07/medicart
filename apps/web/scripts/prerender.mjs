@@ -40,6 +40,7 @@ const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice
 // Which source file draws an address, to preload its chunk with the page.
 const pageSource = (path) =>
   path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
+  : ["/us", "/uk", "/au"].includes(path) ? "CountryPage"
   : /^\/products\/(?!page\/)/.test(path) ? "ProductDetail" : "ProductListing";
 
 /** The page's chunk and the chunks it imports, minus what every page loads. */
@@ -138,6 +139,9 @@ async function main() {
     "/about",
     "/enquiry", // the contact page
     "/trust",
+    "/us", // business pages for the US, UK and Australia (pages/CountryPage.tsx)
+    "/uk",
+    "/au",
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),

@@ -32,6 +32,7 @@ const About = page(() => import("./pages/About"));
 const Cart = page(() => import("./pages/Cart"));
 const Quote = page(() => import("./pages/Quote"));
 const Trust = page(() => import("./pages/Trust"));
+const CountryPage = page(() => import("./pages/CountryPage"));
 const EnquiryStatus = page(() => import("./pages/EnquiryStatus"));
 const SupportChat = page(() => import("./components/support/SupportChat"));
 const Enquiry = page(() => import("./pages/Enquiry"));
@@ -164,6 +165,9 @@ export default function App() {
           {QUOTES_ONLY && (
             <>
               <Route path="/trust" element={<Trust />} />
+              {["/us", "/uk", "/au"].map((path) => (
+                <Route key={path} path={path} element={<CountryPage />} />
+              ))}
               <Route path="/enquiry-status" element={<EnquiryStatus />} />
             </>
           )}
