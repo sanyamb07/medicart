@@ -151,13 +151,14 @@ export default function Quote() {
 
       {/* Where the buyer is: the list and details are one screen, then a
           review before anything is sent. */}
-      <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label="Steps">
+      <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] sm:text-sm" aria-label="Steps">
         {["Your list", "Your details", "Review and send"].map((label, i) => {
           const on = review ? i === 2 : i < 2;
           const done = !!review && i < 2;
           return (
             <li key={label} className="flex items-center gap-3">
-              {i > 0 && <span className="h-px w-6 bg-ink-300" aria-hidden />}
+              {/* Phones: no connectors, so all three steps fit on one line. */}
+              {i > 0 && <span className="h-px w-6 bg-ink-300 max-sm:hidden" aria-hidden />}
               <span className={`flex items-center gap-2 font-medium ${on ? "text-ink-900" : done ? "text-brand-700" : "text-ink-500"}`} aria-current={on ? "step" : undefined}>
                 <span
                   className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular ${

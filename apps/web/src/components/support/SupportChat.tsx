@@ -22,6 +22,8 @@ function load(): Msg[] {
 }
 
 /** Pages with their own bar along the bottom of a phone screen: the floating button would cover it. */
+// Form pages: the button stays round at every size so it covers no fields.
+const FORM_PAGE = (path: string) => path === "/quote" || path === "/business-enquiry" || path === "/enquiry";
 const BUSY_BOTTOM = (path: string) => path === "/ai" || path === "/quote" || path.startsWith("/products/");
 
 export default function SupportChat() {
@@ -124,6 +126,7 @@ export default function SupportChat() {
   if (!config.data?.enabled) return null;
   const channels = config.data.channels;
   const hideButtonOnPhone = BUSY_BOTTOM(location.pathname);
+  const round = FORM_PAGE(location.pathname);
 
   return (
     <>
@@ -132,14 +135,15 @@ export default function SupportChat() {
           ref={buttonRef}
           type="button"
           onClick={() => setOpen(true)}
-          className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm md:w-auto md:px-4 font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
+          className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm ${round ? "" : "md:w-auto md:px-4"} font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
           style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
           aria-haspopup="dialog"
+          title={round ? "Ask OneTrueDose AI" : undefined}
         >
           <MessageCircle size={18} aria-hidden />
           {/* Phones: a round button that leaves the products visible; the
               name stays for screen readers. */}
-          <span className="sr-only md:not-sr-only">Ask OneTrueDose AI</span>
+          <span className={round ? "sr-only" : "sr-only md:not-sr-only"}>Ask OneTrueDose AI</span>
         </button>
       )}
       {open && (

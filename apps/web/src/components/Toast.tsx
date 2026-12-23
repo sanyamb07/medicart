@@ -24,7 +24,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = useCallback(
     (t: Omit<Toast, "id">) => {
       const id = nextId.current++;
-      setToasts((ts) => [...ts.slice(-2), { ...t, id }]);
+      // The same message again replaces the one showing instead of stacking
+      // ("Added to quote list" twice in a row is one toast, shown afresh).
+      setToasts((ts) => [...ts.filter((o) => o.title !== t.title || o.tone !== t.tone).slice(-2), { ...t, id }]);
       setTimeout(() => dismiss(id), 3200);
     },
     [dismiss],
