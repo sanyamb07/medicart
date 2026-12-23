@@ -308,6 +308,8 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
         <div role="status" className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop">
           {speech.state === "asking" ? (
             <p className="font-medium text-ink-900">Allow the microphone when your browser asks.</p>
+          ) : speech.state === "starting" ? (
+            <p className="font-medium text-ink-900">Starting the microphone…</p>
           ) : speech.listening ? (
             <>
               <p className="font-medium text-ink-900">{speech.interim || "Listening… say your medicines"}</p>

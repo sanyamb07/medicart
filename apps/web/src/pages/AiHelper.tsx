@@ -313,7 +313,7 @@ export default function AiHelper() {
 
   const busy = ask.isPending;
   const hasDrafts = drafts.length > 0;
-  const micBusy = speech.state === "asking" || speech.state === "listening";
+  const micBusy = speech.listening;
   return (
     <div className="page max-w-3xl py-6 sm:py-10">
       <header className="text-center sm:text-left">
@@ -359,6 +359,10 @@ export default function AiHelper() {
                   Your browser will ask to use the microphone. Choose <strong>Allow</strong>: it's used only while you speak.
                 </p>
               </>
+            ) : speech.state === "starting" ? (
+              <p className="flex items-center gap-2 text-base font-semibold text-ink-900">
+                <Loader2 size={18} className="animate-spin" aria-hidden /> Starting the microphone…
+              </p>
             ) : (
               <>
                 <span className="flex items-end gap-1 text-red-600" aria-hidden>

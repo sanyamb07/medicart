@@ -22,6 +22,7 @@ interface Recognition {
   start(): void;
   stop(): void;
   abort(): void;
+  onstart: (() => void) | null;
   onresult: ((e: RecognitionEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -46,16 +47,23 @@ export const SPEECH_LANGS = [
   { code: "en-SG", label: "English (Singapore)" },
 ] as const;
 
-/** The browser's own language when offered, else English for its region, else English (US). */
+/**
+ * The browser's own language when offered, else English for its region, else
+ * English (US). Most phones sold in India are set to US English, which hears
+ * Indian speakers and brand names badly, so there the clock decides.
+ */
 export function defaultSpeechLang(): string {
   const nav = typeof navigator !== "undefined" ? navigator.language : "";
+  const zone = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  if (/^hi\b/i.test(nav)) return "hi-IN";
+  if (/^en(-US)?$/i.test(nav) && /^Asia\/(Kolkata|Calcutta)$/.test(zone)) return "en-IN";
   if (SPEECH_LANGS.some((l) => l.code === nav)) return nav;
   const region = nav.split("-")[1]?.toUpperCase();
   const byRegion = SPEECH_LANGS.find((l) => l.code === `en-${region}`);
   return byRegion?.code ?? "en-US";
 }
 
-export type MicState = "idle" | "asking" | "listening" | "processing" | "blocked" | "error";
+export type MicState = "idle" | "asking" | "starting" | "listening" | "processing" | "blocked" | "error";
 
 /** How to switch the microphone back on, for the browser in use. */
 export function micHelp(): string[] {
@@ -115,29 +123,95 @@ async function askMicrophone(): Promise<"granted" | "blocked" | "missing" | "unk
   }
 }
 
+/** Already allowed? Then there is no prompt to show, and no need to open the microphone twice. */
+async function microphoneAllowed(): Promise<boolean> {
+  try {
+    return (await navigator.permissions.query({ name: "microphone" as PermissionName })).state === "granted";
+  } catch {
+    return false; // older browsers can't say
+  }
+}
+
+const isAndroid = () => typeof navigator !== "undefined" && /Android/.test(navigator.userAgent);
+const plain = (s: string) => s.trim().toLowerCase();
+
+/**
+ * Everything heard in one recognition session, read afresh from all its
+ * results. Chrome on Android sends "Dolo", "Dolo 650", "Dolo 650 two strips"
+ * as three finished results: there, a result that repeats the one before it
+ * and goes on replaces it.
+ */
+function transcript(results: ArrayLike<RecognitionResult>): string {
+  const parts: string[] = [];
+  const android = isAndroid();
+  for (let i = 0; i < results.length; i++) {
+    const t = results[i][0].transcript.trim();
+    if (!t) continue;
+    const last = parts[parts.length - 1];
+    if (android && last && `${plain(t)} `.startsWith(`${plain(last)} `)) parts[parts.length - 1] = t;
+    else parts.push(t);
+  }
+  return parts.join(" ");
+}
+
+const PAUSE_MS = 5_000; // silence after some words: the buyer has finished
+const NOTHING_MS = 15_000; // nothing said at all
+const LIMIT_MS = 120_000;
+const RESTART_MS = 150;
+const MAX_RETRIES = 3; // microphone busy or snatched away, in a row
+
+/** One tap of the microphone. The browser may need several recognition sessions to cover it. */
+interface Run {
+  rec: Recognition | null;
+  /** Words from sessions that have ended, and from the current one. */
+  before: string;
+  now: string;
+  retries: number;
+  stopping: boolean;
+  quiet?: number;
+  limit?: number;
+  restart?: number;
+  finish(): void;
+}
+
 /**
  * useSpeech: tap to start; the browser asks for the microphone if it hasn't
- * yet; words appear while the buyer speaks; it stops after a pause or on tap
- * and hands over the whole transcript. Nothing is recorded or kept here.
+ * yet; words appear while the buyer speaks; it stops after a longer silence or
+ * on tap and hands over the whole transcript. Browsers end recognition at
+ * short pauses (phones after every phrase), so it is started again until then.
+ * Nothing is recorded or kept here.
  */
 export function useSpeech(onFinal: (text: string) => void) {
   const [state, setState] = useState<MicState>("idle");
   const [interim, setInterim] = useState("");
   const [error, setError] = useState("");
-  const rec = useRef<Recognition | null>(null);
-  const finalText = useRef("");
-  const failed = useRef(false);
+  const run = useRef<Run | null>(null);
   const cb = useRef(onFinal);
   useEffect(() => {
     cb.current = onFinal;
   }, [onFinal]);
-  useEffect(() => () => rec.current?.abort(), []);
 
-  const fail = useCallback((s: MicState, msg: string) => {
-    failed.current = true;
-    setError(msg);
-    setState(s);
+  /** Ends the current run, if any; its late events are then ignored. */
+  const drop = useCallback(() => {
+    const r = run.current;
+    run.current = null;
+    if (!r) return;
+    window.clearTimeout(r.quiet);
+    window.clearTimeout(r.limit);
+    window.clearTimeout(r.restart);
+    r.rec?.abort();
   }, []);
+  useEffect(() => drop, [drop]);
+
+  const fail = useCallback(
+    (s: MicState, msg: string) => {
+      drop();
+      setInterim("");
+      setError(msg);
+      setState(s);
+    },
+    [drop],
+  );
 
   const start = useCallback(
     async (lang: string) => {
@@ -150,67 +224,131 @@ export function useSpeech(onFinal: (text: string) => void) {
         fail("error", "The microphone only works on a secure (https) page. Type your medicines instead.");
         return;
       }
-      rec.current?.abort();
-      failed.current = false;
-      setError("");
-      setInterim("");
-      setState("asking");
-      const perm = await askMicrophone();
-      if (perm === "blocked") return fail("blocked", "Microphone access is blocked for this site.");
-      if (perm === "missing") return fail("error", "No microphone was found. Check it's connected, or type your medicines instead.");
-
-      const r = new C();
-      r.lang = lang;
-      r.continuous = true; // a list takes a while to say; it stops after a pause or on tap
-      r.interimResults = true;
-      r.maxAlternatives = 1;
-      finalText.current = "";
-      r.onresult = (e) => {
-        let live = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const res = e.results[i];
-          if (res.isFinal) finalText.current += `${res[0].transcript} `;
-          else live += res[0].transcript;
-        }
-        setInterim(`${finalText.current}${live}`.trim());
-      };
-      r.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") fail("blocked", "Microphone access is blocked for this site.");
-        else {
-          const msg = errorText(e.error);
-          if (msg) fail("error", msg);
-        }
-      };
-      r.onend = () => {
-        rec.current = null;
-        const t = finalText.current.trim();
-        setInterim("");
-        if (t) {
+      drop();
+      const words = () => `${me.before} ${me.now}`.trim();
+      const me: Run = {
+        rec: null,
+        before: "",
+        now: "",
+        retries: 0,
+        stopping: false,
+        finish: () => {
+          if (run.current !== me) return;
+          const t = words();
+          if (!t) return fail("error", errorText("no-speech"));
+          drop();
+          setInterim("");
           setState("processing");
           cb.current(t);
-        } else if (!failed.current) {
-          fail("error", errorText("no-speech"));
+        },
+      };
+      run.current = me;
+      const mine = () => run.current === me;
+      setError("");
+      setInterim("");
+      setState("starting");
+      if (!(await microphoneAllowed())) {
+        if (!mine()) return;
+        setState("asking");
+        const perm = await askMicrophone();
+        if (!mine()) return; // stopped, or left the page, while the browser was asking
+        if (perm === "blocked") return fail("blocked", "Microphone access is blocked for this site.");
+        if (perm === "missing") return fail("error", "No microphone was found. Check it's connected, or type your medicines instead.");
+        setState("starting");
+      }
+      if (!mine()) return;
+
+      const waitForQuiet = () => {
+        window.clearTimeout(me.quiet);
+        me.quiet = window.setTimeout(me.finish, words() ? PAUSE_MS : NOTHING_MS);
+      };
+
+      const listen = () => {
+        const r = new C();
+        let problem = "";
+        r.lang = lang;
+        r.continuous = true;
+        r.interimResults = true;
+        r.maxAlternatives = 1;
+        r.onstart = () => {
+          if (mine()) setState("listening"); // only now is anything heard
+        };
+        r.onresult = (e) => {
+          if (!mine() || me.rec !== r) return;
+          setState("listening");
+          me.retries = 0;
+          me.now = transcript(e.results);
+          setInterim(words());
+          if (!me.stopping) waitForQuiet();
+        };
+        r.onerror = (e) => {
+          if (mine() && me.rec === r) problem = e.error;
+        };
+        r.onend = () => {
+          if (!mine() || me.rec !== r) return;
+          me.rec = null;
+          // Words never marked final still count: the buyer saw them.
+          me.before = words();
+          me.now = "";
+          if (problem === "not-allowed" || problem === "service-not-allowed") return fail("blocked", "Microphone access is blocked for this site.");
+          if (me.stopping) return me.finish();
+          if (problem && problem !== "no-speech") {
+            const passing = problem === "aborted" || problem === "audio-capture";
+            if (!passing || ++me.retries > MAX_RETRIES) {
+              if (me.before) return me.finish();
+              return fail("error", errorText(problem) || errorText("unknown"));
+            }
+          }
+          me.restart = window.setTimeout(listen, RESTART_MS * (1 + me.retries));
+        };
+        me.rec = r;
+        try {
+          r.start();
+        } catch {
+          me.rec = null;
+          if (words()) return me.finish();
+          fail("error", "Couldn't start the microphone. Try again, or type instead.");
         }
       };
-      rec.current = r;
-      try {
-        r.start();
-        setState("listening");
-      } catch {
-        fail("error", "Couldn't start the microphone. Try again, or type instead.");
-      }
+      waitForQuiet();
+      me.limit = window.setTimeout(me.finish, LIMIT_MS);
+      listen();
     },
-    [fail],
+    [drop, fail],
   );
 
-  const stop = useCallback(() => rec.current?.stop(), []);
+  const stop = useCallback(() => {
+    const me = run.current;
+    if (!me) return;
+    if (!me.rec) {
+      // Between sessions: use what was heard. Before the first one: just cancel.
+      if (me.before) return me.finish();
+      drop();
+      setState("idle");
+      return;
+    }
+    if (me.stopping) return me.finish();
+    me.stopping = true;
+    window.clearTimeout(me.quiet);
+    me.quiet = window.setTimeout(me.finish, 1_500); // some browsers never say they ended
+    me.rec.stop(); // the last words arrive before it ends
+  }, [drop]);
   /** Back to idle (after the transcript has been handled, or to dismiss an error). */
   const reset = useCallback(() => {
     setState("idle");
     setError("");
   }, []);
 
-  return { state, listening: state === "listening" || state === "asking", interim, error, start, stop, reset, supported: speechSupported() };
+  return {
+    state,
+    listening: state === "listening" || state === "asking" || state === "starting",
+    interim,
+    error,
+    start,
+    stop,
+    reset,
+    supported: speechSupported(),
+  };
 }
 
 /** True when the text has Devanagari letters (Hindi recognition output). */
