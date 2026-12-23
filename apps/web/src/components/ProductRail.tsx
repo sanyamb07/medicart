@@ -40,7 +40,7 @@ export default function ProductRail({ id, title, subtitle, seeAllTo, products, l
   const headingId = id ? `${id}-title` : undefined;
 
   return (
-    <section aria-labelledby={headingId} className="relative">
+    <section aria-labelledby={headingId} className="rail-lazy relative">
       <div className="mb-4 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 id={headingId} className="section-title">
