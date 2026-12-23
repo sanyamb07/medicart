@@ -10,7 +10,7 @@ import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
-import { canOrder, RX_TAG } from "../lib/features";
+import { CATALOGUE_ONLY, canOrder, RX_TAG } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -457,7 +457,7 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-medium text-ink-800">{titleCase(o.label)}</span>
-            <span className="block text-xs text-ink-500">See every brand with this salt and compare prices</span>
+            <span className="block text-xs text-ink-500">{CATALOGUE_ONLY ? "See every brand with this salt, side by side" : "See every brand with this salt and compare prices"}</span>
           </span>
         </>
       );

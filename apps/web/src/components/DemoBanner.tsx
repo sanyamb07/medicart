@@ -9,12 +9,12 @@ import { CATALOGUE_NOTICE_SHORT, CATALOGUE_ONLY, ENQUIRY_PITCH, QUOTES_ONLY } fr
 export default function DemoBanner() {
   if (CATALOGUE_ONLY) {
     return (
-      <div className="bg-ink-900 text-ink-200 text-xs">
-        <div className="page flex items-center justify-center gap-2 py-1.5 text-center">
-          <Info size={13} className="shrink-0 text-rx-200" aria-hidden />
+      <div className="border-b border-ink-200 bg-ink-100 text-xs text-ink-600">
+        <div className="page flex items-center justify-center gap-2 py-2 text-center">
+          <Info size={13} className="shrink-0 text-ink-500" aria-hidden />
           <p>
-            <strong className="font-semibold text-white">{CATALOGUE_NOTICE_SHORT}</strong>{" "}
-            <Link to="/enquiry" className="underline underline-offset-2 hover:text-white">
+            <strong className="font-semibold text-ink-800">{CATALOGUE_NOTICE_SHORT}</strong>{" "}
+            <Link to="/enquiry" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">
               {QUOTES_ONLY ? ENQUIRY_PITCH : "Questions? Send an enquiry."}
             </Link>
           </p>

@@ -12,7 +12,6 @@ import { isBulk, packStep, unitWord } from "../lib/bulk";
 import { marketerShort } from "../lib/catalog";
 import { productAlt } from "../lib/seoText";
 import QuoteButton from "./QuoteButton";
-import { illustrationTint } from "../lib/tint";
 import WhatsAppButton from "./WhatsAppButton";
 
 // The storefront's one product card. Information order follows how people
@@ -30,67 +29,68 @@ export default function ProductCard({ product, eager = false, priority = false }
   const squash = (v: string) => v.toLowerCase().replace(/\s+/g, "");
   const strength = product.strength && !squash(product.name).includes(squash(product.strength)) ? product.strength : null;
   const maker = product.brandName ?? marketerShort(product.manufacturerInfo);
-  const meta = [product.dosageForm && titleCase(product.dosageForm), strength, product.packSize, maker].filter(Boolean).join(" · ");
+  const form = [product.dosageForm && titleCase(product.dosageForm), strength, product.packSize].filter(Boolean).join(" · ");
   // The drawn form illustration is a stand-in, not the pack: it sits on a
   // tint and says so, while real pack photos fill a white frame.
   const isIllustration = !product.imageUrl || product.imageUrl.startsWith("/img/");
 
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-200/70 bg-white p-2.5 shadow-card transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-cardHover">
+    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] duration-200 hover:border-ink-300 hover:shadow-cardHover">
       <div className="relative">
-        <Link
-          to={href}
-          tabIndex={-1}
-          aria-hidden
-          className={`block aspect-square overflow-hidden rounded-xl ${
-            isIllustration ? illustrationTint(product.genericName ?? product.name) : "bg-white ring-1 ring-inset ring-ink-100"
-          }`}
-        >
+        {/* One frame for every product: a soft neutral tile. Pack photos
+            blend into it (multiply), illustrations sit on it and say so. */}
+        <Link to={href} tabIndex={-1} aria-hidden className="block aspect-square overflow-hidden rounded-xl bg-ink-100">
           <ProductImage
             src={productImage(product)}
             alt={isIllustration ? "" : productAlt(product)}
             eager={eager}
             priority={priority}
-            pad={isIllustration ? "px-6 pb-7 pt-5" : "p-1.5"}
-            className="transition-transform duration-300 group-hover:scale-[1.04]"
+            pad={isIllustration ? "px-7 pb-8 pt-6" : "p-4"}
+            className="transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </Link>
         {product.requiresPrescription && (
-          <span className="badge badge-rx absolute left-2 top-2" title="Prescription required">
+          <span
+            className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-white/95 px-1.5 py-0.5 text-xs font-semibold text-rx-700 ring-1 ring-inset ring-rx-200"
+            title="Prescription required"
+          >
             <FileText size={12} aria-hidden /> {SHOW_RX_LABEL ? "Rx" : RX_TAG}
           </span>
         )}
         {isIllustration && (
-          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-2xs font-medium text-ink-500">
-            Illustration
+          <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-2xs font-medium text-ink-500">
+            Illustration, not the pack
           </span>
         )}
         <WishlistButton slug={product.slug} name={name} className="absolute right-2 top-2 z-10" />
       </div>
 
-      <div className="flex flex-1 flex-col px-1 pb-0.5 pt-3">
-        <p className="truncate text-xs font-medium text-ink-500" title={meta || undefined}>{meta || "\u00a0"}</p>
-        <h3 className="mt-0.5 min-h-[2.5rem] text-[15px] font-semibold leading-5 text-ink-900 line-clamp-2 font-sans tracking-normal">
+      <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
+        {/* Who makes it, then what it is: the order people check a pack in. */}
+        <p className="truncate text-xs font-medium text-ink-500" title={maker ?? undefined}>{maker || "\u00a0"}</p>
+        <h3 className="mt-0.5 min-h-[2.5rem] font-sans text-[15px] font-semibold leading-5 tracking-normal text-ink-900 line-clamp-2">
           <Link to={href} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">
             {name}
           </Link>
         </h3>
+        <p className="mt-1 truncate text-xs text-ink-500 tabular" title={form || undefined}>{form || "\u00a0"}</p>
         {/* The salt is what a pharmacy shopper compares on; always show it. */}
-        <p className="mt-1 truncate text-xs text-ink-700" title={product.genericName ?? undefined}>
+        <p className="mt-2 truncate rounded-md bg-ink-50 px-2 py-1 text-xs text-ink-700" title={product.genericName ?? undefined}>
           {product.genericName ? (
             <>
-              <span className="text-ink-400">Contains </span>
+              <span className="text-ink-500">Contains </span>
               {titleCase(product.genericName)}
             </>
           ) : (
-            "\u00a0"
+            <span className="text-ink-500">Composition not listed</span>
           )}
         </p>
 
         {!canOrder(product) ? (
           <div className="relative z-10 mt-auto flex gap-2 pt-3">
             <QuoteButton product={product} className="btn-sm min-w-0 flex-1" />
-            <WhatsAppButton product={product} iconOnly className="btn-sm shrink-0 px-2.5" />
+            {/* Phones: one clear action per card; WhatsApp is on the product page. */}
+            <WhatsAppButton product={product} iconOnly className="btn-sm hidden shrink-0 px-2.5 sm:inline-flex" />
           </div>
         ) : (
         <div className="mt-auto pt-3">
@@ -162,7 +162,7 @@ export default function ProductCard({ product, eager = false, priority = false }
 
 export function ProductCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-ink-200/70 bg-white p-2.5" aria-hidden>
+    <div className="rounded-2xl border border-ink-200 bg-white p-2" aria-hidden>
       <div className="skeleton aspect-square rounded-xl" />
       <div className="skeleton mt-3 h-3 w-1/3" />
       <div className="skeleton mt-2 h-4 w-full" />

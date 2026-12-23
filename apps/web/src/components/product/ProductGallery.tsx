@@ -27,7 +27,7 @@ export default function ProductGallery({ photos, alt, children }: { photos: Prod
 
   return (
     <div>
-      <div className="relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 bg-white shadow-card lg:aspect-square">
+      <div className="relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200 bg-ink-100 lg:aspect-square">
         <div
           ref={track}
           className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -46,7 +46,7 @@ export default function ProductGallery({ photos, alt, children }: { photos: Prod
               aria-label={`Enlarge photo: ${LABEL[p.type]}`}
               className="h-full w-full shrink-0 cursor-zoom-in snap-center"
             >
-              <ProductImage src={p.url} alt={altOf(p)} pad="p-4 sm:p-6" priority={i === 0} sizes="(min-width: 1024px) 560px, calc(100vw - 64px)" />
+              <ProductImage src={p.url} alt={altOf(p)} pad="p-5 sm:p-12" priority={i === 0} sizes="(min-width: 1024px) 560px, calc(100vw - 64px)" />
             </button>
           ))}
         </div>
@@ -71,7 +71,7 @@ export default function ProductGallery({ photos, alt, children }: { photos: Prod
               aria-current={i === active}
               aria-label={`Show photo: ${LABEL[p.type]}`}
               onClick={() => show(i)}
-              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white sm:h-20 sm:w-20 ${i === active ? "border-brand-600" : "border-ink-200 hover:border-ink-300"}`}
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-ink-100 sm:h-20 sm:w-20 ${i === active ? "border-brand-600" : "border-ink-200 hover:border-ink-300"}`}
             >
               <ProductImage src={p.url} alt="" pad="p-1.5" sizes="80px" />
             </button>

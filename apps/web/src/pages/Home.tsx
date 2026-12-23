@@ -1,4 +1,4 @@
-import { categoryPath } from "../lib/paths";
+import { categoryPath, makerPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
@@ -20,7 +20,7 @@ import {
   Truck,
 } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
-import type { Category, Product } from "../types";
+import type { Category, MakerSummary, Product } from "../types";
 import { rankEssentials } from "../lib/catalog";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
@@ -222,6 +222,8 @@ export default function Home() {
 
         {MARKETPLACE && <HowItWorks />}
 
+        {CATALOGUE_ONLY && <MakerGrid />}
+
         {wishlist.slugs.length > 0 && (
           <ProductRail
             id="wishlist"
@@ -238,6 +240,8 @@ export default function Home() {
         {/* The guides open help articles; hidden while the site has no ordering at all. */}
         {(!CATALOGUE_ONLY || LIMITED_ORDERING) && <HealthGuides />}
 
+        {QUOTES_ONLY && <WhyUs />}
+
         {CATALOGUE_ONLY ? <CatalogueFAQ /> : <FAQ />}
       </div>
     </div>
@@ -253,47 +257,40 @@ function Hero() {
   const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 5);
 
   return (
-    <section className="relative bg-brand-950 text-white">
-      {/* Deep green backdrop: one soft glow + a faint cross grid, no stock photo.
-          The clip sits here, not on the section, so search results can overflow. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700">
-        <div className="absolute -right-40 -top-56 h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(closest-side,rgba(118,204,185,0.35),transparent)]" />
-        <svg className="absolute inset-0 h-full w-full opacity-[0.05]" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern id="crosses" width="44" height="44" patternUnits="userSpaceOnUse">
-              <path d="M20 17h4v3h3v4h-3v3h-4v-3h-3v-4h3z" fill="#d4f1e9" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#crosses)" />
-        </svg>
+    <section className="relative border-b border-ink-200 bg-white">
+      {/* Calm, light backdrop: a faint grid fading out, no stock photo and no
+          big colour field. The clip sits here so search results can overflow. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(23,37,33,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(23,37,33,0.045)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_80%_at_20%_0%,#000_40%,transparent_100%)]" />
+        <div className="absolute -right-32 -top-40 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,rgba(87,162,135,0.14),transparent)]" />
       </div>
 
-      <div className="page relative grid items-center gap-8 py-7 sm:py-10 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:py-14">
+      <div className="page relative grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16 lg:py-16">
         {/* min-w-0: the side-scrolling chip row must not widen the grid column. */}
         <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-2 !text-brand-200">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#f2c879]" aria-hidden />
+          <p className="eyebrow flex items-center gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
             {MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
-          <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.08] text-white [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.25rem]">
+          <h1 className="mt-4 text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.4rem]">
             {MARKETPLACE ? (
               <>
                 Medicine quotes,
-                <span className="block text-[#f2c879]">in one list.</span>
+                <span className="block text-brand-700">in one list.</span>
               </>
             ) : CATALOGUE_ONLY ? (
               <>
                 Know your medicine.
-                <span className="block text-[#f2c879]">Brand by brand.</span>
+                <span className="block text-brand-700">Brand by brand.</span>
               </>
             ) : (
               <>
                 Genuine medicines.
-                <span className="block text-[#f2c879]">Honest prices.</span>
+                <span className="block text-brand-700">Honest prices.</span>
               </>
             )}
           </h1>
-          <p className="mt-4 hidden max-w-xl text-lg leading-relaxed text-brand-100 sm:block">
+          <p className="mt-5 hidden max-w-xl text-lg leading-relaxed text-ink-600 sm:block">
             {CATALOGUE_ONLY
               ? QUOTES_ONLY
                 ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock from licensed suppliers on WhatsApp."
@@ -303,19 +300,19 @@ function Hero() {
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
 
-          <div className="mt-5 max-w-2xl sm:mt-7">
+          <div className="mt-6 max-w-2xl sm:mt-8">
             {/* Desktop: the hero owns the search (the header copy hides while
                 this is visible). Phones and tablets use the header search. */}
-            <div id="hero-search" className="hidden text-ink-900 lg:block">
+            <div id="hero-search" className="hidden lg:block">
               <SearchBox variant="hero" />
             </div>
-            <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3 lg:flex-wrap lg:px-0">
-              <span className="shrink-0 text-sm text-brand-200">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+            <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
+              <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
               {quick.map((s) => (
                 <button
                   key={s}
                   onClick={() => navigate(`/products?q=${encodeURIComponent(s)}`)}
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-3 text-[13px] font-medium text-white ring-1 ring-inset ring-white/20 transition-colors hover:bg-white/20"
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white px-3 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
                 >
                   {s}
                 </button>
@@ -325,11 +322,11 @@ function Hero() {
 
           {MARKETPLACE && (
             // Shares one row on phones, whatever the font measures.
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link to="/products" className="btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 bg-[#f2c879] text-ink-900 hover:bg-[#f6d694]">
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/products" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
                 <ClipboardList size={18} aria-hidden /> Browse medicines
               </Link>
-              <a href="#how-it-works" className="btn btn-lg flex-1 border border-white/30 px-3 text-white hover:bg-white/10 sm:flex-none sm:px-6">
+              <a href="#how-it-works" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
                 How it works
               </a>
             </div>
@@ -352,7 +349,7 @@ function Hero() {
           </Link>
           )}
 
-          <ul className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-brand-50 sm:mt-8 sm:grid-cols-4 sm:text-sm">
+          <ul className="mt-7 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-3 border-t border-ink-200 pt-5 text-[13px] text-ink-700 sm:mt-9 sm:grid-cols-4 sm:text-sm">
             {QUOTES_ONLY ? (
               <>
                 <HeroPoint icon={MessageCircle}>Quotes on WhatsApp</HeroPoint>
@@ -407,9 +404,10 @@ function HowItWorks() {
       : { icon: PackageCheck, title: "Get your price", body: "We reply with price, stock and delivery time, and you decide." },
   ];
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-40 rounded-3xl bg-brand-900 p-6 text-white sm:p-8">
-      <h2 id="how-title" className="font-display text-xl font-bold sm:text-2xl">
-        How it works
+    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-40 rounded-3xl border border-ink-200 bg-white p-6 sm:p-10">
+      <p className="eyebrow">How it works</p>
+      <h2 id="how-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
+        From a list of medicines to a quote
       </h2>
       <HowSteps title={QUOTES_ONLY ? "Ask licensed suppliers for a quote" : "Medicines: ask for a quote"} steps={quoteSteps} />
       {LIMITED_ORDERING && <HowSteps title="Health products: order online" steps={steps} />}
@@ -420,18 +418,17 @@ function HowItWorks() {
 function HowSteps({ title, steps }: { title: string; steps: { icon: typeof ShoppingCart; title: string; body: string }[] }) {
   return (
     <div className="mt-6">
-      <h3 className="font-sans text-sm font-semibold text-brand-200">{title}</h3>
-      <ol className="mt-3 grid gap-5 sm:grid-cols-3 sm:gap-8">
+      <h3 className="font-sans text-sm font-medium text-ink-500">{title}</h3>
+      <ol className="mt-4 grid gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-ink-200">
         {steps.map(({ icon: Icon, title: step, body }, i) => (
-          <li key={step} className="flex gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-200">
-              <Icon size={21} aria-hidden />
+          <li key={step} className="flex gap-4 sm:flex-col sm:gap-3 sm:px-6 sm:first:pl-0 sm:last:pr-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <Icon size={20} aria-hidden />
             </span>
             <span>
-              <span className="block font-semibold">
-                {i + 1}. {step}
-              </span>
-              <span className="mt-1 block text-sm leading-relaxed text-brand-100">{body}</span>
+              <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-500 tabular">Step {i + 1}</span>
+              <span className="mt-1 block font-semibold text-ink-900">{step}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-ink-600">{body}</span>
             </span>
           </li>
         ))}
@@ -443,7 +440,7 @@ function HowSteps({ title, steps }: { title: string; steps: { icon: typeof Shopp
 function HeroPoint({ icon: Icon, children }: { icon: React.ComponentType<{ size?: number; className?: string }>; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-2">
-      <Icon size={18} className="shrink-0 text-brand-300" />
+      <Icon size={17} className="shrink-0 text-brand-600" />
       <span className="font-medium leading-tight">{children}</span>
     </li>
   );
@@ -460,7 +457,7 @@ function PackShowcase() {
   const items = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(0, 4);
   const isLoading = picks.loading;
   return (
-    <div className="rounded-3xl bg-white p-5 text-ink-900 shadow-pop">
+    <div className="rounded-3xl border border-ink-200 bg-ink-50 p-4 text-ink-900 shadow-[0_30px_60px_-30px_rgba(23,37,33,0.25)]">
       {(isLoading || items.length > 0) && (
         <>
           <div className="flex items-baseline justify-between gap-3 px-1">
@@ -478,10 +475,10 @@ function PackShowcase() {
               <li key={p.id}>
                 <Link
                   to={`/products/${p.slug}`}
-                  className="group block rounded-2xl border border-ink-100 bg-white p-2 transition-[box-shadow,border-color] hover:border-ink-200 hover:shadow-cardHover"
+                  className="group block rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] hover:border-ink-300 hover:shadow-cardHover"
                 >
-                  <span className="block aspect-[5/4]">
-                    <ProductImage src={productImage(p)} alt={titleCase(p.name)} pad="p-1" eager />
+                  <span className="block aspect-[5/4] overflow-hidden rounded-xl bg-ink-100">
+                    <ProductImage src={productImage(p)} alt={titleCase(p.name)} pad="p-3" eager />
                   </span>
                   <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
                     <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
@@ -522,9 +519,9 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <h2 id="cats-title" className="section-title">
-            Shop by health need
+            Browse by category
           </h2>
-          <p className="section-sub">Browse the full range in each category</p>
+          <p className="section-sub">Every product with its composition, form and maker</p>
         </div>
         <Link to="/categories" className="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">
           All categories
@@ -544,20 +541,104 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
             <li key={c.id} className="w-[8.5rem] shrink-0 snap-start sm:w-auto">
               <Link
                 to={categoryPath(c.slug)}
-                className={`group flex h-full flex-col rounded-2xl p-4 ring-1 ring-inset ring-black/[0.04] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-cardHover ${look.tile}`}
+                className="group flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-4 transition-[box-shadow,border-color] duration-200 hover:border-ink-300 hover:shadow-cardHover"
               >
-                <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 shadow-sm ${look.icon_fg} transition-transform group-hover:scale-105`}>
+                <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${look.tile} ${look.icon_fg} transition-colors group-hover:bg-brand-50`}>
                   <Icon size={22} strokeWidth={1.75} />
                 </span>
                 <span className="mt-4 text-[15px] font-semibold leading-snug text-ink-900">{c.name}</span>
                 <span className="mt-1 hidden text-xs leading-snug text-ink-600 sm:block">{look.blurb}</span>
-                <span className="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-ink-600 group-hover:text-ink-900">
-                  {c.productCount.toLocaleString("en-IN")} items <ArrowRight size={13} />
+                <span className="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-ink-500 tabular group-hover:text-brand-700">
+                  {c.productCount.toLocaleString("en-IN")} products <ArrowRight size={13} />
                 </span>
               </Link>
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- manufacturers
+
+// The companies behind the most products in the catalogue, by live count.
+// Names only: no logos are shown until we hold the right to use them.
+function MakerGrid() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
+  });
+  const makers = (data?.data ?? []).slice(0, 12);
+  if (!isLoading && makers.length === 0) return null;
+  return (
+    <section aria-labelledby="makers-title">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <h2 id="makers-title" className="section-title">
+            Manufacturers in the catalogue
+          </h2>
+          <p className="section-sub">Browse every product listed under a company</p>
+        </div>
+        <Link to="/manufacturers" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
+          All manufacturers
+        </Link>
+      </div>
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 sm:grid-cols-3 lg:grid-cols-4">
+        {isLoading &&
+          Array.from({ length: 8 }).map((_, i) => (
+            <li key={i} className="bg-white p-4">
+              <div className="skeleton h-4 w-2/3" />
+              <div className="skeleton mt-2 h-3 w-1/3" />
+            </li>
+          ))}
+        {makers.map((m) => (
+          <li key={m.slug} className="bg-white">
+            <Link to={makerPath(m.slug)} className="group flex h-full items-center justify-between gap-3 p-4 transition-colors hover:bg-ink-50">
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-semibold text-ink-900">{m.name}</span>
+                <span className="mt-0.5 block text-xs text-ink-500 tabular">{m.products.toLocaleString("en-IN")} products</span>
+              </span>
+              <ArrowRight size={16} className="shrink-0 text-ink-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- why us
+
+// What the site actually does, in plain words. Every line is true of the
+// product today; nothing here is a certification, a count or a guarantee.
+function WhyUs() {
+  const points = [
+    { icon: FlaskConical, title: "Composition first", body: "Every listing shows the active ingredient, form and maker, so you can compare brands of the same medicine side by side." },
+    { icon: ClipboardCheck, title: "Pack photos, labelled honestly", body: "Where we hold the manufacturer's pack photo, we show it. Where we don't, you see a drawing that says it is one." },
+    { icon: Lock, title: "An enquiry, not an order", body: "Nothing is bought or charged on this site. A supplier replies with the actual price and availability, and you decide." },
+    { icon: ShieldCheck, title: "Clear about what we check", body: "Our Trust & safety page says what is checked, what isn't, and how to report a concern." },
+  ];
+  return (
+    <section aria-labelledby="why-title" className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+      <div>
+        <p className="eyebrow">Why {BRAND_NAME}</p>
+        <h2 id="why-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
+          Medicine information you can check, then a quote you control
+        </h2>
+        <Link to="/trust" className="btn btn-secondary mt-6">
+          Read Trust &amp; safety <ArrowRight size={16} aria-hidden />
+        </Link>
+      </div>
+      <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+        {points.map(({ icon: Icon, title, body }) => (
+          <li key={title} className="border-t border-ink-200 pt-5">
+            <Icon size={20} className="text-brand-700" aria-hidden />
+            <h3 className="mt-3 font-sans text-base font-semibold tracking-normal text-ink-900">{title}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{body}</p>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -616,9 +697,9 @@ function SeasonalCollection() {
   // Curated entry points into real catalogue searches/categories for the
   // current season (winter in most of India from November).
   const items = [
-    { title: "Cough, cold & flu", body: "Relief for seasonal sniffles", to: "/category/cold-immunity", icon: Thermometer, tone: "bg-[#ebf4fd] text-[#1d5fa8]" },
-    { title: "Immunity boosters", body: "Vitamin C, zinc & multivitamins", to: "/products?q=vitamin%20c", icon: ShieldCheck, tone: "bg-[#fdf6e3] text-[#9a6700]" },
-    { title: "Dry winter skin", body: "Moisturisers & skin repair", to: "/category/skin-care", icon: PackageCheck, tone: "bg-[#fbeff4] text-[#a23767]" },
+    { title: "Cough, cold & flu", body: "Relief for seasonal sniffles", to: "/category/cold-immunity", icon: Thermometer, tone: "bg-ink-100 text-brand-700" },
+    { title: "Immunity boosters", body: "Vitamin C, zinc & multivitamins", to: "/products?q=vitamin%20c", icon: ShieldCheck, tone: "bg-ink-100 text-brand-700" },
+    { title: "Dry winter skin", body: "Moisturisers & skin repair", to: "/category/skin-care", icon: PackageCheck, tone: "bg-ink-100 text-brand-700" },
   ];
   return (
     <section aria-labelledby="season-title">

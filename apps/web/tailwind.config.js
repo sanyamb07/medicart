@@ -2,7 +2,8 @@
 //
 // MediCart design tokens.
 //
-// brand   — deep clinical teal: primary actions, links, focus rings.
+// brand   — deep healthcare emerald: primary actions, links, focus rings.
+//           Used as an accent (about a tenth of any screen), never as a backdrop.
 // ink     — warm-cool neutral used for text and surfaces (slate is kept for
 //           existing admin/platform screens, which still reference it).
 // save    — reserved for savings and "in stock" only; never decorative.
@@ -11,17 +12,17 @@
 // `teal` is aliased to brand so older screens that still say `teal-600`
 // render in the same hue instead of a near-duplicate.
 const brand = {
-  50: "#eefaf7",
-  100: "#d4f1e9",
-  200: "#abe3d4",
-  300: "#76ccb9",
-  400: "#40ad99",
-  500: "#1f917f",
-  600: "#127567",
-  700: "#105f55",
-  800: "#114d46",
-  900: "#11403b",
-  950: "#062521",
+  50: "#f0f7f4",
+  100: "#dcede6",
+  200: "#badbcd",
+  300: "#8cc2ad",
+  400: "#57a287",
+  500: "#2f8569",
+  600: "#176b55",
+  700: "#135845",
+  800: "#124739",
+  900: "#103b30",
+  950: "#07221b",
 };
 
 export default {
@@ -38,20 +39,22 @@ export default {
         brand,
         teal: brand,
         ink: {
-          50: "#f7f8f9",
-          100: "#eef0f2",
-          200: "#dfe3e7",
-          300: "#c4cbd2",
-          400: "#646f7b", // was #97a1ab; darkened for WCAG AA text contrast (≥4.5:1 on white, canvas, ink-100)
-          500: "#5a6571", // was #6a7682; ≥5:1 on every light surface
-          600: "#4d5864",
-          700: "#38424d",
-          800: "#232c35",
-          900: "#141b22",
+          // Neutrals with a faint green cast, so surfaces sit with the brand
+          // instead of against it. 400 and up pass WCAG AA on white and canvas.
+          50: "#f8faf9",
+          100: "#f0f3f1",
+          200: "#e3e9e6",
+          300: "#c9d2ce",
+          400: "#5f6e68",
+          500: "#56645e",
+          600: "#46534e",
+          700: "#33403b",
+          800: "#22302b",
+          900: "#172521",
         },
         save: { 50: "#ecfdf3", 100: "#d1fadf", 600: "#079455", 700: "#067647" },
         rx: { 50: "#fffaeb", 100: "#fef0c7", 200: "#fedf89", 600: "#b54708", 700: "#93370d", 800: "#7a2e0e" },
-        canvas: "#f6f7f5",
+        canvas: "#f8faf9",
       },
       fontFamily: {
         sans: ["Inter", "Inter Fallback", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],

@@ -17,10 +17,12 @@ export interface ListingState {
   min: string;
   max: string;
   sort: string;
+  /** "1": only products with an approved pack photo. */
+  photo: string;
   page: number;
 }
 
-const FILTERS = ["q", "brand", "rx", "order", "min", "max", "sort"] as const;
+const FILTERS = ["q", "brand", "rx", "order", "min", "max", "sort", "photo"] as const;
 
 export function listingPath(s: Partial<ListingState>): string {
   const base = s.category ? categoryPath(s.category) : s.maker ? makerPath(s.maker) : "/products";

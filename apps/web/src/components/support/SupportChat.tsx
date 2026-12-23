@@ -131,12 +131,14 @@ export default function SupportChat() {
           ref={buttonRef}
           type="button"
           onClick={() => setOpen(true)}
-          className={`fixed bottom-20 right-4 z-40 h-12 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
+          className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm md:w-auto md:px-4 font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
           style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
           aria-haspopup="dialog"
         >
           <MessageCircle size={18} aria-hidden />
-          <span>Ask OneTrueDose AI</span>
+          {/* Phones: a round button that leaves the products visible; the
+              name stays for screen readers. */}
+          <span className="sr-only md:not-sr-only">Ask OneTrueDose AI</span>
         </button>
       )}
       {open && (

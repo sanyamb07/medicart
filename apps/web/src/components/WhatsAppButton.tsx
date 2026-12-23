@@ -34,12 +34,12 @@ export default function WhatsAppButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`btn bg-[#15803d] text-white hover:bg-[#166534] ${className}`}
+        className={`btn btn-secondary ${className}`}
         aria-label={`${iconOnly ? "Enquire on WhatsApp" : label}: ${titleCase(product.name)}`}
         aria-haspopup="dialog"
         title={iconOnly ? "Enquire on WhatsApp" : undefined}
       >
-        <MessageCircle size={iconOnly ? 17 : 15} aria-hidden />
+        <MessageCircle size={iconOnly ? 17 : 15} className="text-[#15803d]" aria-hidden />
         {!iconOnly && label}
       </button>
       {open && createPortal(<EnquiryDialog product={product} onClose={() => setOpen(false)} />, document.body)}

@@ -44,8 +44,16 @@ const LOOKS: Record<string, CategoryLook> = {
 
 const FALLBACK: CategoryLook = { icon: Pill, tile: "bg-brand-50", icon_fg: "text-brand-700", blurb: "Browse the range" };
 
+// One restrained identity for every category: a soft neutral tile and the
+// brand colour on the icon. The per-category tints above are kept for
+// reference but no longer shown; many competing pastels read as a discount
+// shop, not a healthcare brand.
+const TILE = "bg-ink-100";
+const ICON_FG = "text-brand-700";
+
 export function categoryLook(slug: string): CategoryLook {
-  return LOOKS[slug] ?? FALLBACK;
+  const look = LOOKS[slug] ?? FALLBACK;
+  return { ...look, tile: TILE, icon_fg: ICON_FG };
 }
 
 /**

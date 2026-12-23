@@ -59,8 +59,8 @@ export function WishlistButton({ slug, name, className = "" }: { slug: string; n
         );
       }}
       onAnimationEnd={() => setBump(false)}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-ink-200/70 transition-colors hover:ring-pink-200 ${
-        active ? "text-pink-600" : "text-ink-400 hover:text-pink-600"
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 ring-1 ring-ink-200/80 transition-colors hover:ring-brand-200 ${
+        active ? "text-brand-700" : "text-ink-400 hover:text-brand-700"
       } ${className}`}
     >
       <Heart size={17} fill={active ? "currentColor" : "none"} className={bump ? "animate-bump" : ""} />
@@ -195,7 +195,9 @@ export function ProductImage({
         }}
         onLoad={() => setState({ src, status: "loaded", direct: state.direct })}
         onError={fail}
-        className={`h-full w-full object-contain transition-opacity duration-300 ${status === "loaded" || eager || priority ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
+        // multiply: a pack shot on white takes the tile's tone, so photos
+        // from different sources sit in one consistent frame.
+        className={`h-full w-full object-contain mix-blend-multiply transition-opacity duration-300 ${status === "loaded" || eager || priority ? "opacity-100" : "opacity-0"} ${pad} ${className}`}
       />
     </div>
   );

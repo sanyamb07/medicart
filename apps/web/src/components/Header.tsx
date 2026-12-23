@@ -3,9 +3,10 @@ import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, ClipboardList, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { OPEN_SUPPORT } from "../lib/support";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
-import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING } from "../lib/features";
+import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { useAuth } from "../hooks/useAuth";
@@ -95,8 +96,8 @@ export default function Header() {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 transition-shadow ${
-        scrolled ? "border-ink-200 shadow-[0_4px_16px_-8px_rgba(20,27,34,0.15)]" : "border-ink-200/70"
+      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90 transition-shadow ${
+        scrolled ? "border-ink-200 shadow-[0_4px_16px_-10px_rgba(23,37,33,0.18)]" : "border-ink-200"
       }`}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 btn btn-primary">
@@ -134,10 +135,17 @@ export default function Header() {
                 )}
                 {CATALOGUE_ONLY ? (
                   <>
-                  <Link to="/quote" className="hidden sm:inline-flex btn btn-sm btn-soft mr-1" aria-label={`Quote list, ${quoteCount} products`}>
-                    <ClipboardList size={16} aria-hidden /> Quote list
+                  <Link
+                    to="/quote"
+                    className="relative order-last ml-1 inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-ink-800 hover:bg-ink-100 sm:bg-brand-600 sm:px-3.5 sm:text-white sm:hover:bg-brand-700"
+                    aria-label={`Quote list, ${quoteCount} products`}
+                  >
+                    <ClipboardList size={18} aria-hidden />
+                    <span className="hidden text-sm font-semibold sm:inline">Quote list</span>
                     {quoteCount > 0 && (
-                      <span className="rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white tabular">{quoteCount}</span>
+                      <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white tabular ring-2 ring-white sm:static sm:bg-white sm:text-brand-800 sm:ring-0">
+                        {quoteCount}
+                      </span>
                     )}
                   </Link>
                   {CAN_ORDER && (
@@ -171,7 +179,7 @@ export default function Header() {
                 <Link to="/wishlist" className="icon-btn relative" aria-label={`Wishlist, ${wishlist.slugs.length} items`}>
                   <Heart size={20} aria-hidden />
                   {wishlist.slugs.length > 0 && (
-                    <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-white" aria-hidden />
+                    <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" aria-hidden />
                   )}
                 </Link>
                 {CAN_ORDER && (
@@ -228,7 +236,8 @@ export default function Header() {
               </div>
             )}
 
-            <nav aria-label="Shop by category" className="hidden md:block -mb-px">
+            <div className="hidden md:flex -mb-px items-center gap-2">
+            <nav aria-label="Shop by category" className="min-w-0 flex-1">
               <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto">
                 {LIMITED_ORDERING && (
                   <li>
@@ -259,7 +268,7 @@ export default function Header() {
                   return (
                     <li key={c.id}>
                       <Link to={categoryPath(c.slug)} className={navClass(active)}>
-                        <Icon size={15} className="text-ink-400" aria-hidden />
+                        <Icon size={15} className="hidden text-ink-400 xl:block" aria-hidden />
                         {c.name}
                       </Link>
                     </li>
@@ -267,6 +276,30 @@ export default function Header() {
                 })}
               </ul>
             </nav>
+            {CATALOGUE_ONLY && (
+              <nav aria-label="About and help" className="shrink-0">
+                <ul className="flex items-center gap-1 border-l border-ink-200 pl-2">
+                  <li>
+                    <NavLink to="/manufacturers" className={({ isActive }) => navClass(isActive)}>
+                      Manufacturers
+                    </NavLink>
+                  </li>
+                  {QUOTES_ONLY && (
+                    <li className="hidden lg:block">
+                      <NavLink to="/trust" className={({ isActive }) => navClass(isActive)}>
+                        Trust &amp; safety
+                      </NavLink>
+                    </li>
+                  )}
+                  <li>
+                    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT))} className={navClass(false)}>
+                      <LifeBuoy size={15} className="text-ink-400" aria-hidden /> Help
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+            )}
+            </div>
           </>
         )}
       </div>

@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <Icon
                 size={18}
                 className={
-                  t.tone === "error" ? "text-red-300 shrink-0" : t.tone === "wishlist" ? "text-pink-300 shrink-0" : "text-brand-300 shrink-0"
+                  t.tone === "error" ? "text-red-300 shrink-0" : t.tone === "wishlist" ? "text-brand-300 shrink-0" : "text-brand-300 shrink-0"
                 }
                 fill={t.tone === "wishlist" ? "currentColor" : "none"}
               />

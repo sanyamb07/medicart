@@ -1,3 +1,7 @@
+import { useProductsBySlug } from "../components/ProductRail";
+import { ProductImage } from "../components/product/bits";
+import { productImage } from "../lib/illustration";
+import { marketerShort } from "../lib/catalog";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -43,6 +47,8 @@ export default function Quote() {
   const [notes, setNotes] = useState("");
   // Pressing a send button first shows what will be sent.
   const [review, setReview] = useState<Channel | null>(null);
+  // Pack photo, composition and maker for each line (one request for all).
+  const details = useProductsBySlug(lines.map((l) => l.slug));
   // One key per list: a double tap or a retry can't create a second enquiry.
   const idemKey = useRef(newKey());
   const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "", address: "", website: "" });
@@ -121,6 +127,31 @@ export default function Quote() {
           : "Set how much you need and tell us who you are. Send it on WhatsApp, by email or by text message, and we reply with price, stock and delivery time. Nothing is charged here."}
       </p>
 
+      {/* Where the buyer is: the list and details are one screen, then a
+          review before anything is sent. */}
+      <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label="Steps">
+        {["Your list", "Your details", "Review and send"].map((label, i) => {
+          const on = review ? i === 2 : i < 2;
+          const done = !!review && i < 2;
+          return (
+            <li key={label} className="flex items-center gap-3">
+              {i > 0 && <span className="h-px w-6 bg-ink-300" aria-hidden />}
+              <span className={`flex items-center gap-2 font-medium ${on ? "text-ink-900" : done ? "text-brand-700" : "text-ink-500"}`} aria-current={on ? "step" : undefined}>
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular ${
+                    on ? "bg-brand-600 text-white" : done ? "bg-brand-50 text-brand-700" : "bg-ink-100 text-ink-500"
+                  }`}
+                  aria-hidden
+                >
+                  {i + 1}
+                </span>
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
       <form
         className="mt-6 grid gap-6 lg:grid-cols-[1fr_26rem] lg:items-start"
         onSubmit={(e) => {
@@ -138,12 +169,19 @@ export default function Quote() {
           <ul className="mt-2 divide-y divide-ink-100">
             {lines.map((l) => {
               const name = titleCase(l.name);
+              const p = details.products.find((x) => x.slug === l.slug);
+              const sub = p ? [p.genericName && titleCase(p.genericName), p.brandName ?? marketerShort(p.manufacturerInfo)].filter(Boolean).join(" · ") : "";
               return (
                 <li key={l.slug} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  {/* Thumbnail: the buyer checks the pack they mean. */}
+                  <Link to={`/products/${l.slug}`} tabIndex={-1} aria-hidden className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink-100">
+                    {p ? <ProductImage src={productImage(p)} alt="" pad="p-1.5" /> : <span className="skeleton block h-full w-full" />}
+                  </Link>
                   <div className="min-w-0 flex-1 basis-40">
                     <Link to={`/products/${l.slug}`} className="font-medium text-ink-900 hover:underline">
                       {name}
                     </Link>
+                    {sub && <p className="truncate text-xs text-ink-500">{sub}</p>}
                     {l.controlled ? (
                       <p className="text-xs font-medium text-rx-700">Controlled medicine · licensed buyers in India only</p>
                     ) : (
@@ -213,7 +251,7 @@ export default function Quote() {
           </div>
         </section>
 
-        <section className="card space-y-4 p-5 sm:p-6" aria-labelledby="quote-buyer">
+        <section className="card space-y-4 p-5 sm:p-6 lg:sticky lg:top-36" aria-labelledby="quote-buyer">
           <h2 id="quote-buyer" className="font-sans text-lg font-semibold text-ink-900">
             Buyer details
           </h2>

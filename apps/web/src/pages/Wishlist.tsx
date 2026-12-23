@@ -27,7 +27,7 @@ export default function Wishlist() {
 
       {wishlist.slugs.length === 0 ? (
         <div className="mx-auto mt-10 max-w-md rounded-2xl border border-ink-200/80 bg-white p-10 text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-pink-50 text-pink-600">
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-ink-100 text-brand-700">
             <Heart size={28} />
           </span>
           <h2 className="mt-4 text-xl font-bold text-ink-900">Nothing saved yet</h2>

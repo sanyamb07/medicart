@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X 
 import { api, ApiError, type Envelope } from "../lib/api";
 import { listingPath, type ListingState } from "../lib/paths";
 import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoText";
-import type { Category, GroupSummary, Product } from "../types";
+import type { Category, GroupSummary, MakerSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { quoteRequests, useQuoteRequests } from "../lib/quote";
@@ -52,17 +52,23 @@ export default function ProductListing() {
   const min = params.get("min") ?? "";
   const max = params.get("max") ?? "";
   const sort = params.get("sort") ?? "relevance";
+  const photo = params.get("photo") === "1" ? "1" : "";
   const page = Math.max(1, Number(route.page ?? params.get("page") ?? "1") || 1);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const state: ListingState = { category, maker, q, brand, rx, order, min, max, sort, page };
-  const filtered = !!(q || brand || rx || order || min || max || sort !== "relevance");
+  const state: ListingState = { category, maker, q, brand, rx, order, min, max, sort, photo, page };
+  const filtered = !!(q || brand || rx || order || min || max || photo || sort !== "relevance");
   const group = category ? "category" : maker ? "maker" : null;
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
     staleTime: 5 * 60_000,
+  });
+  const { data: makers } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
   });
   const { data: brands } = useQuery({
     queryKey: ["brands"],
@@ -83,7 +89,7 @@ export default function ProductListing() {
   const groupMissing = !!group && groupError instanceof ApiError && groupError.status === 404;
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, page }],
+    queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, photo, page }],
     queryFn: ({ signal }) => {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
@@ -92,6 +98,7 @@ export default function ProductListing() {
       if (brand) qs.set("brand", brand);
       if (rx) qs.set("rxOnly", rx === "rx" ? "true" : "false");
       if (order) qs.set("orderable", "true");
+      if (photo) qs.set("photo", "1");
       if (min) qs.set("minPrice", min);
       if (max) qs.set("maxPrice", max);
       qs.set("sort", sort);
@@ -154,6 +161,7 @@ export default function ProductListing() {
     maker && { key: "maker", label: summary?.name ?? maker },
     brand && { key: "brand", label: brandName ?? brand },
     rx && { key: "rx", label: rx === "otc" ? "No prescription needed" : "Prescription only" },
+    photo && { key: "photo", label: "With pack photo" },
     (min || max) && { key: "price", label: PRICE_BANDS.find((b) => b.min === min && b.max === max)?.label ?? `$${(Number(min) || 0) / 50} – ${max ? "$" + Number(max) / 50 : "∞"}` },
   ].filter(Boolean) as { key: string; label: string }[];
 
@@ -164,7 +172,10 @@ export default function ProductListing() {
       // listed by product name without a brand record, so a full brand list
       // would offer filters that match almost nothing.
       brands={(brands?.data ?? []).filter((b) => b.slug === brand || products.some((p) => p.brandSlug === b.slug))}
+      makers={makers?.data ?? []}
       category={category}
+      maker={maker}
+      photo={photo}
       brand={brand}
       rx={rx}
       min={min}
@@ -283,7 +294,7 @@ export default function ProductListing() {
       <div className={`mt-6 grid gap-8 ${order ? "" : "lg:grid-cols-[15.5rem_1fr]"}`}>
         {/* The online range is one short page: filters would only empty it. */}
         <aside className={order ? "hidden" : "hidden lg:block"} aria-label="Filters">
-          <div className="sticky top-36">{filters}</div>
+          <div className="no-scrollbar sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto pb-6">{filters}</div>
         </aside>
 
         <div className="min-w-0">
@@ -309,7 +320,7 @@ export default function ProductListing() {
                 </button>
               ))}
               {activeChips.length > 1 && (
-                <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
+                <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
                   Clear all
                 </button>
               )}
@@ -350,7 +361,7 @@ export default function ProductListing() {
           )}
 
           {!isLoading && data && products.length === 0 && (
-            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} categories={categories?.data ?? []} />
+            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} categories={categories?.data ?? []} />
           )}
 
           {!isLoading && data && products.length > 0 && (
@@ -381,7 +392,7 @@ export default function ProductListing() {
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">{filters}</div>
             <div className="flex gap-3 border-t border-ink-200 px-5 py-3 pb-safe">
-              <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "" })} className="btn btn-secondary flex-1">
+              <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} className="btn btn-secondary flex-1">
                 Clear all
               </button>
               <button onClick={() => setSheetOpen(false)} className="btn btn-primary flex-[2]">
@@ -397,8 +408,11 @@ export default function ProductListing() {
 
 function Filters({
   categories,
+  makers,
   brands,
   category,
+  maker,
+  photo,
   brand,
   rx,
   min,
@@ -406,8 +420,11 @@ function Filters({
   update,
 }: {
   categories: Category[];
+  makers: MakerSummary[];
   brands: Brand[];
   category: string;
+  maker: string;
+  photo: string;
   brand: string;
   rx: string;
   min: string;
@@ -436,6 +453,15 @@ function Filters({
           );
         })}
       </FilterGroup>
+
+      <FilterGroup title="Product photo">
+        <label className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-ink-100 ${photo ? "font-semibold text-ink-900" : "text-ink-700"}`}>
+          <input type="checkbox" checked={!!photo} onChange={() => update({ photo: photo ? "" : "1" })} className="h-4 w-4 rounded accent-brand-600" />
+          Only with the manufacturer's pack photo
+        </label>
+      </FilterGroup>
+
+      {makers.length > 0 && <MakerFilter makers={makers} maker={maker} update={update} />}
 
       {SHOW_RX_LABEL && (
         <FilterGroup title="Prescription">
@@ -466,9 +492,59 @@ function Filters({
   );
 }
 
+// Manufacturers with the most products first; the rest behind "Show all".
+// Choosing one opens its own page (/manufacturer/…), as a category does.
+function MakerFilter({ makers, maker, update }: { makers: MakerSummary[]; maker: string; update: (patch: Partial<ListingState>) => void }) {
+  const [all, setAll] = useState(false);
+  const [find, setFind] = useState("");
+  const shown = find
+    ? makers.filter((m) => m.name.toLowerCase().includes(find.toLowerCase()))
+    : all
+      ? makers
+      : makers.filter((m, i) => i < 8 || m.slug === maker);
+  return (
+    <FilterGroup title="Manufacturer">
+      {makers.length > 8 && (
+        <input
+          type="search"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="Find a manufacturer"
+          aria-label="Find a manufacturer"
+          className="input mb-1.5 h-9 text-sm"
+        />
+      )}
+      <Radio name="maker" checked={!maker} onChange={() => update({ maker: "" })} label="All manufacturers" />
+      <div className={all || find ? "max-h-72 overflow-y-auto" : ""}>
+        {shown.map((m) => (
+          <Radio
+            key={m.slug}
+            name="maker"
+            checked={maker === m.slug}
+            onChange={() => update({ maker: m.slug, category: "" })}
+            label={
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="truncate">{m.name}</span>
+                <span className="ml-auto text-xs text-ink-400 tabular">{m.products}</span>
+              </span>
+            }
+          />
+        ))}
+        {find && shown.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-500">No manufacturer by that name</p>}
+      </div>
+      {!find && makers.length > 8 && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-1 px-2 text-sm font-semibold text-brand-700 hover:text-brand-800">
+          {all ? "Show fewer" : `Show all ${makers.length}`}
+        </button>
+      )}
+    </FilterGroup>
+  );
+}
+
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset>
+    // min-w-0: a fieldset is as wide as its longest line by default.
+    <fieldset className="min-w-0">
       <legend className="mb-2 font-sans text-sm font-semibold text-ink-900">{title}</legend>
       <div className="space-y-0.5">{children}</div>
     </fieldset>

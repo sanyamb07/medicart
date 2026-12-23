@@ -164,7 +164,7 @@ export default function ProductDetail() {
                 {onPhoto}
               </ProductGallery>
             ) : (
-              <div className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200/70 shadow-card lg:aspect-square ${illustrationTint(product.genericName ?? product.name)}`}>
+              <div className={`relative aspect-[5/4] overflow-hidden rounded-3xl border border-ink-200 lg:aspect-square ${illustrationTint(product.genericName ?? product.name)}`}>
                 <ProductImage src={illustration} alt={`Illustration of a ${form || "medicine"} pack`} pad="p-10 sm:p-16" priority />
                 {onPhoto}
               </div>
@@ -213,18 +213,20 @@ export default function ProductDetail() {
               </p>
             )}
 
-            <dl className="mt-4 flex flex-wrap gap-2 text-sm">
+            {/* Key facts as a specification table: the details a buyer
+                checks against a prescription, in one scannable block. */}
+            <dl className="mt-5 flex flex-wrap overflow-hidden rounded-2xl border border-ink-200 bg-white text-sm [&>div]:-mt-px">
               {[
                 ["Strength", product.strength ? titleCase(product.strength) : null],
                 ["Form", product.dosageForm ? titleCase(product.dosageForm) : null],
                 ["Pack", product.packSize],
-                ["Manufacturer", product.manufacturer],
+                ["Manufacturer", product.manufacturer ?? product.maker?.name ?? null],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-ink-100 px-2.5 py-1">
-                    <dt className="inline text-ink-500">{k}: </dt>
-                    <dd className="inline font-medium text-ink-800">{v}</dd>
+                  <div key={k} className={`min-w-0 flex-1 border-r border-t border-ink-100 px-4 py-3 last:border-r-0 ${k === "Manufacturer" ? "basis-[12rem]" : "basis-[7rem]"}`}>
+                    <dt className="text-xs font-medium uppercase tracking-[0.06em] text-ink-500">{k}</dt>
+                    <dd className="mt-1 break-words font-semibold text-ink-900">{v}</dd>
                   </div>
                 ))}
             </dl>
@@ -494,9 +496,11 @@ function EnquiryBox({ product }: { product: Product }) {
           <p className="text-sm font-semibold text-rx-800">Prescription-only medicine</p>
         </div>
       )}
-      <p className="text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
-      <QuoteButton product={product} className="btn-lg mt-5 w-full" />
-      <WhatsAppButton product={product} className="btn-lg mt-3 w-full" />
+      <div className={canWhatsApp(product) ? "grid gap-3 sm:grid-cols-[1.4fr_1fr]" : undefined}>
+        <QuoteButton product={product} className="btn-lg w-full" />
+        <WhatsAppButton product={product} className="btn-lg w-full" />
+      </div>
+      <p className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
       {product.quotable && (
         <p className="mt-3 text-center text-sm text-ink-500">
           Add more products, then send one list. Or{" "}
