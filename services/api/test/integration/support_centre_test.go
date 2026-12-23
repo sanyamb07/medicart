@@ -20,6 +20,7 @@ func supportRouter(enabled bool) (*gin.Engine, *support.Repo) {
 	repo := support.NewRepo(pool)
 	h := support.NewHandlers(repo, support.Facts{Brand: "OneTrueDose", WhatsApp: "919800000001", Email: "quotes@example.com"}, enabled, nil)
 	api := r.Group("/api/v1", tenancy.ResolveStorefrontBusiness(bizRepo))
+	h.RegisterConfig(api)
 	h.RegisterPublic(api, func(c *gin.Context) {})
 	admin := r.Group("/admin", func(c *gin.Context) { httpx.SetBusinessID(c, tenancy.DefaultBusinessID) })
 	h.RegisterAdmin(admin)

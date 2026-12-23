@@ -347,6 +347,7 @@ func run() error {
 		medaiHandlers.RegisterStatus(v1)
 		medaiHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		medaiHandlers.RegisterMatch(v1.Group("", httpx.RateLimit(matchLimiter, httpx.ByUserOrIP)))
+		supportHandlers.RegisterConfig(v1)
 		supportHandlers.RegisterPublic(v1.Group("", httpx.RateLimit(supportLimiter, httpx.ByIP)), httpx.RateLimit(authLimiter, httpx.ByIP))
 		marketHandlers.Register(v1, publicCache)
 		privacyHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))

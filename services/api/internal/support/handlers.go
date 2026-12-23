@@ -61,10 +61,18 @@ func (h *Handlers) articles(c *gin.Context, businessID string, activeOnly bool) 
 	return h.repo.Articles(c.Request.Context(), businessID, activeOnly)
 }
 
-// RegisterPublic: the chat, configuration, requests and status check. The
-// caller wraps them in a per-IP limit.
-func (h *Handlers) RegisterPublic(r gin.IRouter, strict gin.HandlerFunc) {
+// RegisterConfig: the assistant's settings (welcome, quick actions,
+// channels), the same for every visitor and loaded on every page. It is not
+// counted against the per-IP chat limit: an office of buyers sharing one
+// address would otherwise lose the assistant button after ~120 page views
+// an hour. Browsers cache it for five minutes (see config).
+func (h *Handlers) RegisterConfig(r gin.IRouter) {
 	r.GET("/support/config", h.config)
+}
+
+// RegisterPublic: the chat, requests and status check. The caller wraps
+// them in a per-IP limit.
+func (h *Handlers) RegisterPublic(r gin.IRouter, strict gin.HandlerFunc) {
 	r.POST("/support/chat", h.chat)
 	r.POST("/support/events", h.event)
 	r.POST("/support/requests", strict, h.createRequest)
