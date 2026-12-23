@@ -92,7 +92,7 @@ const GUIDES: Record<GuideSlug, Guide> = {
   "sourcing-checklist-for-licensed-buyers": {
     title: "Sourcing medicines from India: a checklist for licensed buyers",
     description:
-      "A step-by-step checklist for licensed wholesalers, importers and pharmacies looking at medicines made in India: your licence, your regulator, the supplier and the documents.",
+      "A checklist for licensed wholesalers, importers and pharmacies sourcing medicines made in India: your licence, your regulator, the supplier, the documents.",
     summary:
       "Before you ask for a quotation, check that your licence covers the activity, what your regulator requires for the product, who the supplier is, and which documents you will need.",
     published: "2026-12-23",
