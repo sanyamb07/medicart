@@ -125,7 +125,11 @@ if (gsc?.connected) {
   if (gsc.lowCtr.length) md.push(`Pages with impressions but few clicks: ${gsc.lowCtr.slice(0, 10).map((r) => `${r.page} (${r.impressions} impr., CTR ${(r.ctr * 100).toFixed(1)}%)`).join("; ")}`, ``);
   if (gsc.nearFirstPage.length) md.push(`Near the first page (position 11–20): ${gsc.nearFirstPage.slice(0, 10).map((r) => `${r.page} (${r.position.toFixed(1)})`).join("; ")}`, ``);
   if (gsc.declining.length) md.push(`Declining: ${gsc.declining.slice(0, 10).map((r) => `${r.page} (${r.before} → ${r.clicks} clicks)`).join("; ")}`, ``);
-} else md.push(`Not included. Search Console data is private and this repository is public, so it is never written here. Connect it as described in docs/CONTINUOUS_SEO_SYSTEM.md and read it locally or after making the repository private.`, ``);
+} else {
+  const gp = load("gsc-public.json");
+  if (gp?.connected) md.push(`Connected. Parts: ${Object.entries(gp.parts).map(([k, v]) => `${k} ${v}`).join(", ")}. The numbers are private and are not written here while the repository is public; with SEO_PRIVATE_REPORT_KEY set they are in this run's encrypted "search-console-private" artifact (docs/SEO_GROWTH_ENGINE.md explains how to open it).`, ``);
+  else md.push(`Not connected${gp?.reason ? ` (${gp.reason})` : ""}. Setup: docs/SEO_GROWTH_ENGINE.md. Search Console numbers are never written here while the repository is public.`, ``);
+}
 md.push(`## Outstanding blockers`, ``, blockers.length ? blockers.map((b) => `- **${b.title}** (${b.count}): ${b.examples.slice(0, 3).join("; ")}`).join("\n") : "None.", ``);
 md.push(`Top of the backlog: see docs/SEO_BACKLOG.md.`, ``);
 writeFileSync(join(OUT, "SEO_NIGHTLY_REPORT.md"), md.join("\n"));

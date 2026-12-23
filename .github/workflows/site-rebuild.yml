@@ -22,8 +22,10 @@ name: Nightly site rebuild
 # Secrets (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  required (Pages › Edit only)
 #   PSI_API_KEY               optional: own PageSpeed Insights quota
-#   GSC_SERVICE_ACCOUNT_JSON  optional: Search Console (used only while the
-#                             repository is private: its data is private)
+#   GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL, GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY,
+#   GOOGLE_SEARCH_CONSOLE_PROPERTY  optional: Search Console (read-only)
+#   SEO_PRIVATE_REPORT_KEY    optional: passphrase for the encrypted private
+#                             Search Console report (artifact, 30 days)
 
 on:
   schedule:
@@ -205,20 +207,40 @@ jobs:
           slug=$(curl -fsS https://api.onetruedose.com/api/v1/seo/urls | python3 -c 'import json,sys; d=json.load(sys.stdin); d=d.get("data",d); print(next(p["slug"] for p in d["products"] if p["status"]=="index"))')
           node "$TOOLS/seo/vitals.mjs" --out "$OUT" --urls "/,/products,/products/$slug"
 
-      # Search Console data is private: only while the repository is private.
+      # Search Console data is private. The public report gets only which
+      # parts worked. The full report is published only while the repository
+      # is private; otherwise it is kept as an encrypted artifact (30 days)
+      # when SEO_PRIVATE_REPORT_KEY is set. Never stops the run.
       - name: Search Console
         id: gsc
         if: always() && steps.live.outcome == 'success'
         continue-on-error: true
         env:
+          GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL: ${{ secrets.GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL }}
+          GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY: ${{ secrets.GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY }}
+          GOOGLE_SEARCH_CONSOLE_PROPERTY: ${{ secrets.GOOGLE_SEARCH_CONSOLE_PROPERTY }}
           GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          SEO_PRIVATE_REPORT_KEY: ${{ secrets.SEO_PRIVATE_REPORT_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          changed=(); [ -f "$OUT/audit.json" ] && changed=(--changed "$OUT/audit.json")
+          node "$TOOLS/seo/search-console.mjs" --out "$OUT" "${changed[@]}"
+          [ -f "$OUT/gsc-private.md" ] || exit 0
           private=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["private"]).lower())')
-          if [ -z "$GSC_SERVICE_ACCOUNT_JSON" ]; then echo "Search Console not connected"; exit 0; fi
-          if [ "$private" != true ]; then echo "Repository is public: Search Console data is not collected here (run infra/seo/search-console.mjs locally)"; exit 0; fi
-          node "$TOOLS/seo/search-console.mjs" --out "$OUT" > /dev/null
-          echo "include=yes" >> "$GITHUB_OUTPUT"
+          if [ "$private" = true ]; then echo "include=yes" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$SEO_PRIVATE_REPORT_KEY" ]; then
+            tar -C "$OUT" -czf - gsc.json gsc-private.md | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SEO_PRIVATE_REPORT_KEY -out "$OUT/search-console-private.tgz.enc"
+            echo "encrypted=yes" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f "$OUT/gsc-private.md"; [ "$private" = true ] || rm -f "$OUT/gsc.json"
+
+      - name: Keep the encrypted Search Console report
+        if: always() && steps.gsc.outputs.encrypted == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-console-private
+          path: ${{ env.OUT }}/search-console-private.tgz.enc
+          retention-days: 30
 
       - name: Nightly report
         if: always() && steps.live.outcome == 'success'
