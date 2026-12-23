@@ -1,14 +1,14 @@
-import { categoryPath } from "../lib/paths";
+import { categoryPath, makerPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { meaningful } from "../lib/meaningful";
-import { ArrowUpLeft, Clock, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
+import { ArrowUpLeft, Clock, Factory, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
 import { defaultSpeechLang, micHelp, useSpeech } from "../lib/speech";
 import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
-import type { Category, Product } from "../types";
+import type { Category, MakerSummary, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { CATALOGUE_ONLY, canOrder, RX_TAG } from "../lib/features";
 import { track } from "../lib/analytics";
@@ -21,6 +21,7 @@ type Option =
   | { kind: "recent"; label: string }
   | { kind: "suggest"; label: string }
   | { kind: "category"; label: string; slug: string }
+  | { kind: "maker"; label: string; slug: string; count: number }
   | { kind: "product"; product: Product }
   | { kind: "generic"; label: string; count: number }
   | { kind: "all"; label: string };
@@ -90,6 +91,15 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
     staleTime: 5 * 60_000,
   });
 
+  // Manufacturers are matched here, by word prefixes ("sun pharma" finds
+  // "Sun Pharmaceutical Industries"): product search looks at names and
+  // compositions only.
+  const { data: makers } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
+  });
+
   // Product suggestions only once the input says something: three letters,
   // a number, or two Devanagari letters. Fewer shows examples, not guesses.
   const typing = meaningful(debounced);
@@ -116,6 +126,16 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
       .filter((c) => c.name.toLowerCase().includes(needle))
       .slice(0, 2)
       .map((c) => ({ kind: "category" as const, label: c.name, slug: c.slug }));
+    const words = needle.split(/[^a-z0-9]+/).filter(Boolean);
+    const makerOpts = words.length
+      ? (makers?.data ?? [])
+          .filter((m) => {
+            const name = m.name.toLowerCase().split(/[^a-z0-9]+/);
+            return words.every((w) => name.some((n) => n.startsWith(w)));
+          })
+          .slice(0, 2)
+          .map((m) => ({ kind: "maker" as const, label: m.name, slug: m.slug, count: m.products }))
+      : [];
     const prods = (results?.data ?? []).slice(0, 6).map((product) => ({ kind: "product" as const, product }));
 
     // Group the result set by salt. Several brands sharing one salt is
@@ -129,8 +149,8 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
       .slice(0, 2)
       .map(([label, count]) => ({ kind: "generic" as const, label, count }));
 
-    return [...cats, ...prods, ...generics, { kind: "all" as const, label: debounced }];
-  }, [typing, debounced, results, categories, history.items]);
+    return [...cats, ...makerOpts, ...prods, ...generics, { kind: "all" as const, label: debounced }];
+  }, [typing, debounced, results, categories, makers, history.items]);
 
   function finish() {
     setOpen(false);
@@ -169,6 +189,10 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
         return;
       case "category":
         navigate(categoryPath(o.slug));
+        finish();
+        return;
+      case "maker":
+        navigate(makerPath(o.slug));
         finish();
         return;
       case "product":
@@ -368,6 +392,8 @@ function groupHeader(o: Option, prev: Option | undefined, _hasHistory: boolean, 
       return "Try searching for";
     case "category":
       return "Categories";
+    case "maker":
+      return "Manufacturers";
     case "product":
       return exact ? "Possible matches" : "Closest possible matches";
     case "generic":
@@ -423,6 +449,21 @@ function OptionBody({ o, query, onRemoveRecent }: { o: Option; query: string; on
         </>
       );
     }
+    case "maker":
+      return (
+        <>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-brand-700">
+            <Factory size={17} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-medium text-ink-800">
+              <Highlight text={o.label} query={query} />
+            </span>
+            <span className="block text-xs text-ink-500">{o.count} products in the catalogue</span>
+          </span>
+          <ArrowUpLeft size={15} className="rotate-90 text-ink-300" aria-hidden />
+        </>
+      );
     case "product": {
       const p = o.product;
       return (

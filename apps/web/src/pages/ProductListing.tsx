@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
-import { listingPath, type ListingState } from "../lib/paths";
+import { listingPath, makerPath, type ListingState } from "../lib/paths";
 import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoText";
 import type { Category, GroupSummary, MakerSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
@@ -533,7 +533,7 @@ function MakerFilter({ makers, maker, update }: { makers: MakerSummary[]; maker:
         {find && shown.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-500">No manufacturer by that name</p>}
       </div>
       {!find && makers.length > 8 && (
-        <button type="button" onClick={() => setAll(!all)} className="mt-1 px-2 text-sm font-semibold text-brand-700 hover:text-brand-800">
+        <button type="button" onClick={() => setAll(!all)} className="tap mt-1 px-2 text-sm font-semibold text-brand-700 hover:text-brand-800">
           {all ? "Show fewer" : `Show all ${makers.length}`}
         </button>
       )}
@@ -655,19 +655,23 @@ function AskByName({ q }: { q: string }) {
 }
 
 function EmptyResults({ q, hasFilters, clear, categories }: { q: string; hasFilters: boolean; clear: () => void; categories: Category[] }) {
+  const makerHits = useMakerMatches(q);
   return (
     <div className="panel px-6 py-12 text-center">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
         <SearchX size={26} />
       </span>
       <h2 className="mt-4 text-xl font-bold text-ink-900">{q ? `No matches for “${q}”` : "No products match these filters"}</h2>
-      {q && !hasFilters && <DidYouMean q={q} />}
-      <p className="mx-auto mt-2 max-w-md text-ink-600">
-        {hasFilters
-          ? "Try removing a filter to see more results."
-          : "Check the spelling, or search by the salt name printed on your prescription (for example “paracetamol”)."}
-      </p>
-      {q && !hasFilters && CATALOGUE_ONLY && <AskByName q={q} />}
+      {q && !hasFilters && <MakerMatch q={q} hits={makerHits} />}
+      {q && !hasFilters && !makerHits.length && <DidYouMean q={q} />}
+      {!makerHits.length && (
+        <p className="mx-auto mt-2 max-w-md text-ink-600">
+          {hasFilters
+            ? "Try removing a filter to see more results."
+            : "Check the spelling, or search by the salt name printed on your prescription (for example “paracetamol”)."}
+        </p>
+      )}
+      {q && !hasFilters && CATALOGUE_ONLY && !makerHits.length && <AskByName q={q} />}
       {hasFilters && (
         <button onClick={clear} className="btn btn-primary mt-5">
           Clear filters
@@ -688,6 +692,44 @@ function EmptyResults({ q, hasFilters, clear, categories }: { q: string; hasFilt
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// A search for a company name ("sun pharma") finds no product names; offer
+// the manufacturer's page instead, matched by word prefixes.
+function useMakerMatches(q: string): MakerSummary[] {
+  const { data } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
+    enabled: !!q,
+  });
+  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!words.length) return [];
+  return (data?.data ?? [])
+    .filter((m) => {
+      const name = m.name.toLowerCase().split(/[^a-z0-9]+/);
+      return words.every((w) => name.some((n) => n.startsWith(w)));
+    })
+    .slice(0, 3);
+}
+
+function MakerMatch({ q, hits }: { q: string; hits: MakerSummary[] }) {
+  if (!hits.length) return null;
+  return (
+    <div className="mx-auto mt-4 max-w-md rounded-xl border border-ink-200 bg-white p-3 text-left">
+      <p className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-500">Manufacturers matching “{q}”</p>
+      <ul className="mt-1">
+        {hits.map((m) => (
+          <li key={m.slug}>
+            <Link to={makerPath(m.slug)} className="flex items-center justify-between rounded-lg px-2 py-2.5 hover:bg-ink-50">
+              <span className="font-medium text-ink-900">{m.name}</span>
+              <span className="text-sm text-ink-500">{m.products} products</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

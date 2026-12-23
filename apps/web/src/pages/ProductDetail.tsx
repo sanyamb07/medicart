@@ -592,7 +592,7 @@ function Expandable({ text }: { text: string }) {
         {long && !open && <div aria-hidden className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white" />}
       </div>
       {long && (
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-2 text-sm font-semibold text-brand-700 hover:underline">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tap mt-2 text-sm font-semibold text-brand-700 hover:underline">
           {open ? "Show less" : "Read more"}
         </button>
       )}

@@ -51,7 +51,7 @@ export default function ProductRail({ id, title, subtitle, seeAllTo, products, l
         <div className="flex shrink-0 items-center gap-2">
           {action}
           {seeAllTo && (
-            <Link to={seeAllTo} className="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">
+            <Link to={seeAllTo} className="tap text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">
               See all
             </Link>
           )}

@@ -518,7 +518,7 @@ function PackShowcase() {
         <>
           <div className="flex items-baseline justify-between gap-3 px-1">
             <p className="text-sm font-semibold text-ink-900">Real packs, from the manufacturer</p>
-            <Link to="/products" className="text-xs font-semibold text-brand-700 hover:text-brand-800">
+            <Link to="/products" className="tap text-xs font-semibold text-brand-700 hover:text-brand-800">
               Browse
             </Link>
           </div>
@@ -579,7 +579,7 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
           </h2>
           <p className="section-sub">Every product with its composition, form and maker</p>
         </div>
-        <Link to="/categories" className="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">
+        <Link to="/categories" className="tap text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">
           All categories
         </Link>
       </div>
@@ -637,7 +637,7 @@ function MakerGrid() {
           </h2>
           <p className="section-sub">Browse every product listed under a company</p>
         </div>
-        <Link to="/manufacturers" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
+        <Link to="/manufacturers" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
           All manufacturers
         </Link>
       </div>

@@ -35,7 +35,7 @@ export default function ProductCard({ product, eager = false, priority = false }
   const isIllustration = !product.imageUrl || product.imageUrl.startsWith("/img/");
 
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] duration-200 hover:border-ink-300 hover:shadow-cardHover">
+    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] duration-200 hover:border-ink-300 hover:shadow-cardHover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-600 has-[a:focus-visible]:ring-offset-2">
       <div className="relative">
         {/* One frame for every product: a soft neutral tile. Pack photos
             blend into it (multiply), illustrations sit on it and say so. */}

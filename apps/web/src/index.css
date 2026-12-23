@@ -87,6 +87,17 @@
 }
 
 @layer components {
+  /* Small text links and buttons: an invisible hit area around them so they
+     are easy to tap (about 40px tall) without moving anything on the page. */
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+
   /* Product rails below the fold: the browser skips their style, layout and
      paint until they come near the screen (measured on the home page: main
      thread blocked 746 → 454 ms, same LCP, no layout shift). The sizes are
