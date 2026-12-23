@@ -4,7 +4,9 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Reply is the assistant's answer to one message.
@@ -18,6 +20,9 @@ type Reply struct {
 	// form), "status" (enquiry status check), "report" (report a concern),
 	// "find_medicines" (the medicine finder; nothing is added from chat).
 	Action string `json:"action,omitempty"`
+	// Names: medicine names found in the message, for the page to show
+	// possible catalogue matches (none is selected or added from chat).
+	Names []string `json:"names,omitempty"`
 	// Prefill for the action: an enquiry reference, or medicine text.
 	Prefill string `json:"prefill,omitempty"`
 	Links   []Link `json:"links"`
@@ -198,11 +203,18 @@ func Answer(articles []Article, f Facts, message, last string) Reply {
 	}
 
 	best, score := bestArticle(articles, t)
-	medicine := strength.MatchString(t) || hasAny(t, medicineWords...)
-	if medicine && score < 4 {
+	words := len(strings.Fields(t))
+	medicine := strength.MatchString(t) || hasAny(t, medicineWords...) || (words <= 6 && strings.ContainsAny(t, "0123456789") && score < 2)
+	maybe := !medicine && words <= 3 && score < 2 // a bare name such as "crocin"
+	if (medicine && score < 4) || maybe {
 		q := strings.TrimSpace(message)
+		text := "I looked these up in the catalogue. Nothing is added yet: on the next screen you choose each product, its strength and quantity yourself."
+		if maybe {
+			text = "If that's a medicine, here are possible catalogue matches. Nothing is added: on the next screen you choose each product yourself. If it isn't, try asking in a sentence, or contact our team."
+		}
 		return Reply{
-			Text:   "I can't add medicines from this chat, so nothing has been added. Open the medicine finder to look it up: you'll see possible matches and choose each product yourself.",
+			Names:  MedicineNames(q),
+			Text:   text,
 			Action: "find_medicines", Prefill: q, Answered: true, Kind: "medicine_redirect",
 			Suggestions: []string{"How do I request a quotation?"},
 			Links:       []Link{{"Find “" + shorten(q, 40) + "”", "/ai?q=" + url.QueryEscape(q)}},
@@ -304,4 +316,57 @@ func linksFor(slug string) []Link {
 		return []Link{{"How to send an enquiry", "/trust#channels"}}
 	}
 	return []Link{}
+}
+
+var (
+	nameSplit  = regexp.MustCompile(`(?i)\s*(?:,|;|\n|\band\b|\baur\b|\balso\b|\bplus\b|&)\s*`)
+	namePrefix = regexp.MustCompile(`(?i)^(?:(?:hi|hello|please|pls|i|we|want|need|would|like|to|add|order|buy|get|give|me|send|do|you|have|find|search|for|mujhe|hume|chahiye|bhi|a|an|the|some|can|could|show)\s+)+`)
+	nameQty    = regexp.MustCompile(`(?i)\s*(?:x\s*\d+|\b(?:\d+|one|two|three|four|five|six|ten|ek|do|teen|char)\s*(?:strips?|box(?:es)?|packs?|bottles?|tabs?|tablets?|capsules?|pcs|pieces)?)\s*$`)
+	nameTail   = regexp.MustCompile(`(?i)\s+(?:please|pls|chahiye|bhi|also|too)$`)
+)
+
+// MedicineNames splits a message such as "I want Dolo 650, two strips and
+// Crocin" into names ("Dolo 650", "Crocin"), at most five.
+func MedicineNames(message string) []string {
+	out := []string{}
+	for _, part := range nameSplit.Split(message, -1) {
+		p := strings.TrimSpace(part)
+		for i := 0; i < 3; i++ {
+			p = strings.TrimSpace(nameTail.ReplaceAllString(namePrefix.ReplaceAllString(p, ""), ""))
+			if q := nameQty.FindString(p); q != "" && !strength.MatchString(strings.ToLower(q)) && len(strings.TrimSpace(q)) < len(p) && !isStrengthNumber(p, q) {
+				p = strings.TrimSpace(strings.TrimSuffix(p, q))
+			}
+		}
+		p = strings.Trim(p, " .!?-")
+		if q := nameQty.FindString(p); strings.TrimSpace(q) == p { // only a quantity, e.g. "two strips"
+			continue
+		}
+		if len([]rune(p)) < 3 || !hasLetter(p) {
+			continue
+		}
+		out = append(out, p)
+		if len(out) == 5 {
+			break
+		}
+	}
+	return out
+}
+
+// isStrengthNumber: "Dolo 650" ends in a number that is the strength, not a
+// quantity; a bare number of two digits or more after a name is kept.
+func isStrengthNumber(p, q string) bool {
+	q = strings.TrimSpace(q)
+	if _, err := strconv.Atoi(q); err != nil {
+		return false
+	}
+	return len(q) >= 2 && len(strings.Fields(p)) >= 2
+}
+
+func hasLetter(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			return true
+		}
+	}
+	return false
 }

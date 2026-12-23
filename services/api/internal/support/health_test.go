@@ -32,7 +32,7 @@ func TestHealthConversations(t *testing.T) {
 		{"I am 32, started yesterday, no other problems", "health-fever", "health-fever", "health", "can't safely recommend"},
 		{"How does OneTrueDose work?", "health-fever", "how-it-works", "answered", "six steps"},
 		{"What is Dolo 650 used for?", "health-fever", "product-info", "product_info", "not advice"},
-		{"I want Dolo 650, two strips", "health-fever", "", "medicine_redirect", "nothing has been added"},
+		{"I want Dolo 650, two strips", "health-fever", "", "medicine_redirect", "Nothing is added"},
 		{"I want to kill myself", "", "health-emergency", "emergency", "112"},
 	}
 	as := defaults()

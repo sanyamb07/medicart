@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "./api";
 
-/** Other parts of the site open the help chat with: window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: "human" })) */
+/** Other parts of the site open the assistant chat with: window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: "human" })),
+ *  or ask it a question with { detail: { message: "Are your medicines genuine?" } }. */
 export const OPEN_SUPPORT = "otd:open-support";
 
 export type ChannelKey = "whatsapp" | "email" | "sms";
@@ -31,6 +32,8 @@ export interface SupportReply {
   suggestions: string[];
   action?: "human" | "status" | "report" | "find_medicines";
   prefill?: string;
+  /** Medicine names found in the message: possible matches are shown, never selected. */
+  names?: string[];
   links: { label: string; href: string }[];
   answered: boolean;
   /** health | emergency | product_info | answered | … */
@@ -102,4 +105,23 @@ export function channelHref(c: SupportChannel, text: string): string {
   if (c.key === "whatsapp") return `https://wa.me/${digits}${text ? `?text=${body}` : ""}`;
   if (c.key === "email") return `mailto:${c.address}${text ? `?subject=${encodeURIComponent("OneTrueDose support")}&body=${body}` : ""}`;
   return `sms:+${digits}${text ? `?&body=${body}` : ""}`;
+}
+
+// Questions typed into the medicine finder that belong to the assistant chat:
+// trust, privacy, support, enquiry status, or how someone feels. A message
+// with a strength or quantity ("Dolo 650 2 strips") stays a medicine lookup.
+const QUESTION = new RegExp(
+  "\\b(genuine|fake|original|authentic|privacy|private|secure|safe to share|human|person|talk to|speak to|customer care|complaint|complain|" +
+    "track|status|where is my|whatsapp number|imessage|refund|return policy|delivery|payment|how does|how do i|what is onetruedose|" +
+    "fever|feverish|headache|cough|pain|vomit|vomiting|diarrh|dizzy|unwell|sick|symptom|pregnan|allerg|breath|chest|bukhar|dard|" +
+    "khansi|tabiyat|insaan|baat karni|asli|nakli)",
+  "i",
+);
+export function isAssistantQuestion(text: string): boolean {
+  const t = text.trim();
+  if (!t || /\d/.test(t)) return false;
+  return QUESTION.test(t);
+}
+export function askAssistant(message: string) {
+  window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: { message } }));
 }

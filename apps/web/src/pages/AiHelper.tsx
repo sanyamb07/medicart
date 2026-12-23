@@ -11,7 +11,8 @@ import { quoteList, quoteOriginal, quoteRequests, quoteSource, type QuoteSource 
 import { useSeo } from "../lib/seo";
 import { defaultSpeechLang, hasDevanagari, micHelp, SPEECH_LANGS, useSpeech } from "../lib/speech";
 import { parseCommand, unitLabel } from "../lib/listCommands";
-import { RX_TAG } from "../lib/features";
+import { QUOTES_ONLY, RX_TAG } from "../lib/features";
+import { OPEN_SUPPORT, askAssistant, isAssistantQuestion } from "../lib/support";
 import { MedicineAutocomplete } from "../components/MedicineAutocomplete";
 import type { Product } from "../types";
 
@@ -337,6 +338,11 @@ export default function AiHelper() {
         className="mt-6 overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm focus-within:border-brand-300 focus-within:shadow-md transition-shadow"
         onSubmit={(e) => {
           e.preventDefault();
+          // A question, not a medicine list: the assistant chat answers it.
+          if (QUOTES_ONLY && !file && isAssistantQuestion(text)) {
+            askAssistant(text.trim());
+            return;
+          }
           run(text, file);
         }}
         aria-label="Your medicines"
@@ -496,6 +502,14 @@ export default function AiHelper() {
           </button>
         </div>
       </form>
+      {QUOTES_ONLY && !hasDrafts && (
+        <p className="mt-2 text-center text-xs text-ink-500 sm:text-left">
+          A question about genuine medicines, privacy, your enquiry or how you feel?{" "}
+          <button type="button" className="font-medium text-brand-700 underline underline-offset-2" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT))}>
+            Ask OneTrueDose AI
+          </button>
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -629,6 +643,10 @@ export default function AiHelper() {
             }}
             onAdd={(t) => {
               if (instruct(t)) return;
+              if (QUOTES_ONLY && isAssistantQuestion(t)) {
+                askAssistant(t.trim());
+                return;
+              }
               setReply({ text: `Looking up “${t.trim()}”. Check it in the list when it appears.` });
               run(t, null, true);
             }}

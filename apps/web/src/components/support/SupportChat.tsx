@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, MessageCircle, RotateCcw, Send, UserRound, X } from
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { OPEN_SUPPORT, channelHref, chatSession, useSupportConfig, type SupportReply } from "../../lib/support";
 import { EnquiryStatusForm, SupportRequestForm } from "./SupportForms";
+import { MatchPreview } from "./MatchPreview";
 
 type Msg = { id: number; role: "user" | "assistant"; text: string; reply?: SupportReply };
 type View = "chat" | "human" | "status" | "report";
@@ -35,6 +36,8 @@ export default function SupportChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const pending = useRef("");
+  const [askSoon, setAskSoon] = useState(0);
   const nextId = useRef(messages.reduce((m, x) => Math.max(m, x.id), 0) + 1);
 
   useEffect(() => {
@@ -49,9 +52,12 @@ export default function SupportChat() {
   }, [messages, open, view]);
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const v = (e as CustomEvent).detail as View | undefined;
+      const d = (e as CustomEvent).detail as View | { message?: string } | undefined;
+      const v = typeof d === "string" ? d : undefined;
       setView(v && ["chat", "human", "status", "report"].includes(v) ? v : "chat");
       setOpen(true);
+      if (d && typeof d === "object" && d.message) pending.current = d.message;
+      setAskSoon((n) => n + 1);
     };
     window.addEventListener(OPEN_SUPPORT, onOpen);
     return () => window.removeEventListener(OPEN_SUPPORT, onOpen);
@@ -92,6 +98,15 @@ export default function SupportChat() {
     }
   }
 
+  // A question passed from another page (OPEN_SUPPORT with { message }).
+  useEffect(() => {
+    if (!pending.current) return;
+    const m = pending.current;
+    pending.current = "";
+    void send(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askSoon]);
+
   function act(r: SupportReply) {
     if (r.action === "human" || r.action === "report" || r.action === "status") {
       setPrefill(r.prefill ?? "");
@@ -121,14 +136,14 @@ export default function SupportChat() {
           aria-haspopup="dialog"
         >
           <MessageCircle size={18} aria-hidden />
-          <span>Chat with OneTrueDose</span>
+          <span>Ask OneTrueDose AI</span>
         </button>
       )}
       {open && (
         <div
           role="dialog"
           aria-modal="false"
-          aria-label="OneTrueDose help"
+          aria-label="OneTrueDose AI assistant"
           className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-6 md:right-6 md:h-[min(80vh,620px)] md:w-[400px] md:rounded-2xl md:border md:border-ink-200 md:shadow-pop"
         >
           <div className="flex shrink-0 items-center gap-2 border-b border-ink-200 bg-brand-700 px-3 py-2.5 text-white md:rounded-t-2xl" style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
@@ -143,9 +158,9 @@ export default function SupportChat() {
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight">
-                {view === "human" ? "Talk to a human" : view === "status" ? "Check enquiry status" : view === "report" ? "Report a concern" : "OneTrueDose help"}
+                {view === "human" ? "Talk to a human" : view === "status" ? "Check enquiry status" : view === "report" ? "Report a concern" : "OneTrueDose AI"}
               </p>
-              <p className="text-[11px] leading-tight text-brand-100">Automatic answers from our help pages · nobody from our team is in this chat</p>
+              <p className="text-[11px] leading-tight text-brand-100">Automatic assistant, not a doctor · nobody from our team is in this chat</p>
             </div>
             {view === "chat" && messages.length > 0 && (
               <button type="button" onClick={() => setMessages([])} className="icon-btn h-9 w-9 text-white hover:bg-white/10 hover:text-white" aria-label="Clear this chat" title="Clear this chat">
@@ -184,6 +199,7 @@ export default function SupportChat() {
                   ) : (
                     <Bubble key={m.id} role="assistant" unanswered={m.reply ? !m.reply.answered : false} urgent={m.reply?.kind === "emergency"}>
                       <p className="whitespace-pre-line">{m.text}</p>
+                      {m.reply?.names && m.reply.names.length > 0 && <MatchPreview names={m.reply.names} text={m.reply.prefill || m.reply.names.join(", ")} onGo={close} />}
                       {m.reply?.kind === "emergency" && (
                         <a href="tel:112" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800">
                           Call 112 (India emergency)
@@ -194,7 +210,7 @@ export default function SupportChat() {
                       )}
                       {m.reply && (m.reply.links.length > 0 || m.reply.action) && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
-                          {m.reply.links.filter((l) => !(m.reply?.action === "status" && l.href === "/enquiry-status")).map((l) => (
+                          {m.reply.links.filter((l) => !(m.reply?.action === "status" && l.href === "/enquiry-status") && !(m.reply?.names?.length && l.href.startsWith("/ai?q="))).map((l) => (
                             <Link key={l.href} to={l.href} onClick={close} className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
                               {l.label}
                             </Link>
@@ -250,7 +266,7 @@ export default function SupportChat() {
                   </button>
                 </form>
                 <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-ink-500">
-                  <span>To look up medicines, use <Link to="/ai" onClick={close} className="font-medium text-brand-700 underline underline-offset-2">OneTrueDose AI</Link>.</span>
+                  <span>Type medicines, a question, or how you feel.</span>
                   <button type="button" onClick={() => setView("human")} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                     <UserRound size={12} aria-hidden /> Talk to a human
                   </button>
@@ -318,7 +334,7 @@ function Bubble({ role, unanswered, urgent, children }: { role: "user" | "assist
               : "rounded-bl-sm border border-ink-200 bg-white text-ink-800"
         }`}
       >
-        {role === "assistant" && <span className="sr-only">OneTrueDose help: </span>}
+        {role === "assistant" && <span className="sr-only">OneTrueDose AI: </span>}
         {children}
       </div>
     </div>

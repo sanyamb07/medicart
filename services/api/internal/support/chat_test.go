@@ -39,8 +39,8 @@ func TestSupportAnswers(t *testing.T) {
 		{"What is the status of QR-AB12CD34?", "track", "status", "status_check", true, "QR-AB12CD34"},
 		{"I received damaged packaging", "report-concern", "report", "answered", true, "Report a concern"},
 		{"what's the weather in Delhi", "", "human", "unanswered", false, Unknown},
-		{"Glycomet 500 mg 2 strips", "", "find_medicines", "medicine_redirect", true, "nothing has been added"},
-		{"Change Crocin to the 500 mg variant", "", "find_medicines", "medicine_redirect", true, "nothing has been added"},
+		{"Glycomet 500 mg 2 strips", "", "find_medicines", "medicine_redirect", true, "Nothing is added"},
+		{"Change Crocin to the 500 mg variant", "", "find_medicines", "medicine_redirect", true, "Nothing is added"},
 		{"Show me the medicines I have selected", "", "", "medicine_redirect", true, "can't change it from this chat"},
 		{"what dose of paracetamol should I take", "", "", "clinical", true, "can't give medical advice"},
 		{"what is the price of glycomet", "pricing", "", "answered", true, "come from the supplier"},
@@ -112,6 +112,29 @@ func TestScrub(t *testing.T) {
 	for _, bad := range []string{"a.b@x.com", "98765", "QR-AB12CD34"} {
 		if strings.Contains(got, bad) {
 			t.Errorf("scrub kept %q: %q", bad, got)
+		}
+	}
+}
+
+func TestMedicineNames(t *testing.T) {
+	cases := map[string][]string{
+		"I want Dolo 650, two strips":            {"Dolo 650"},
+		"Dolo 650 2 strips and Crocin":           {"Dolo 650", "Crocin"},
+		"add glycomet 500 mg, pan 40 x2":         {"glycomet 500 mg", "pan 40"},
+		"mujhe crocin advance aur dolo chahiye":  {"crocin advance", "dolo"},
+		"Glycomet 500 mg 2 strips":               {"Glycomet 500 mg"},
+		"please send zudena 100 three boxes too": {"zudena 100"},
+	}
+	for in, want := range cases {
+		got := MedicineNames(in)
+		if strings.Join(got, "|") != strings.Join(want, "|") {
+			t.Errorf("%q: got %q want %q", in, got, want)
+		}
+	}
+	as := defaults()
+	for _, m := range []string{"Dolo 650", "crocin"} {
+		if r := Answer(as, facts, m, ""); r.Kind != "medicine_redirect" || len(r.Names) != 1 {
+			t.Errorf("%q: %+v", m, r)
 		}
 	}
 }
