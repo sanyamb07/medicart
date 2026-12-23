@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { findProduct, ordersAllowed, watchErrors } from "./helpers";
+import { addToCart, findProduct, ordersAllowed, quoteOnly, watchErrors } from "./helpers";
 
 // These place real orders, so they only run against a disposable database.
 test.skip(!ordersAllowed, "set E2E_ALLOW_ORDERS=1 against a disposable database");
+test.beforeEach(async ({ page }) => test.skip(await quoteOnly(page), "ordering is off"));
 
 async function fillDelivery(page: import("@playwright/test").Page) {
   await page.getByLabel("Full name").fill("E2E Test Customer");
@@ -19,7 +20,7 @@ test("guest checkout places an order and shows its reference", async ({ page }) 
   await page.goto(`/products/${p.slug}`);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/v1/cart/items") && r.request().method() === "POST" && r.ok()),
-    page.locator("button:visible", { hasText: /^Add to cart$/ }).first().click(),
+    addToCart(page).click(),
   ]);
   await page.goto("/checkout");
   await fillDelivery(page);
@@ -34,7 +35,7 @@ test("a prescription-only medicine cannot be bought while Rx sales are off", asy
   await page.goto(`/products/${p.slug}`);
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/v1/cart/items") && r.request().method() === "POST" && r.ok()),
-    page.locator("button:visible", { hasText: /^Add to cart$/ }).first().click(),
+    addToCart(page).click(),
   ]);
   await page.goto("/checkout");
   await fillDelivery(page);

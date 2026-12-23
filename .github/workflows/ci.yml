@@ -168,6 +168,30 @@ jobs:
           E2E_BASE_URL: http://localhost:5173
           E2E_API_URL: http://localhost:8080
         run: npx playwright test
+      # The same tests against the site as customers see it: ordering off,
+      # every product quoted (the settings infra/scripts/deploy-frontend.sh uses).
+      - name: Playwright, quote-only site
+        working-directory: apps/web
+        env:
+          API_PORT: "8082"
+          FEATURE_ORDERING_ENABLED: "false"
+          PAYMENT_DRIVER: none
+          CORS_ALLOWED_ORIGINS: http://localhost:5174
+          VITE_API_BASE_URL: http://localhost:8082
+          VITE_SITE_URL: http://localhost:5174
+          VITE_BRAND_NAME: OneTrueDose
+          VITE_CATALOGUE_ONLY: "true"
+          VITE_LIMITED_ORDERING: "false"
+          VITE_MARKETPLACE: "true"
+          E2E_BASE_URL: http://localhost:5174
+          E2E_API_URL: http://localhost:8082
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/quote-only
+        run: |
+          nohup /tmp/api > /tmp/api-quote.log 2>&1 &
+          npx vite build --outDir /tmp/dist-quote
+          nohup npx vite preview --outDir /tmp/dist-quote --host 127.0.0.1 --port 5174 --strictPort > /tmp/web-quote.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8082/healthz > /dev/null && curl -sf http://127.0.0.1:5174/ > /dev/null && break; sleep 1; done
+          npx playwright test
       # After Playwright, which tests the plain app: this rewrites dist/.
       - name: Prerender and SEO check
         working-directory: apps/web
@@ -188,3 +212,5 @@ jobs:
             apps/web/playwright-report
             /tmp/api.log
             /tmp/web.log
+            /tmp/api-quote.log
+            /tmp/web-quote.log

@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { API, findProduct, noHorizontalScroll, watchErrors } from "./helpers";
+import { addToCart, API, findProduct, noHorizontalScroll, quoteOnly, watchErrors } from "./helpers";
 
 test.describe("storefront (India, the only live market)", () => {
-  test("home renders with rupee prices and no errors", async ({ page }) => {
+  test("home renders with products and no errors", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/");
-    await expect(page.locator("text=/₹\\s?[0-9]/ >> visible=true").first()).toBeVisible();
+    const main = page.locator("main");
+    await expect(main.locator("a[href^='/products/']:visible").first()).toBeVisible();
+    // Prices are in dollars where products are sold, and absent where they are quoted.
+    if (await quoteOnly(page)) await expect(main.getByText(/[$₹]\s?\d/)).toHaveCount(0);
+    else await expect(main.locator("text=/\\$[0-9]/ >> visible=true").first()).toBeVisible();
     await noHorizontalScroll(page);
     expect(errors).toEqual([]);
   });
@@ -21,6 +25,7 @@ test.describe("storefront (India, the only live market)", () => {
   });
 
   test("product page: details, structured data, add to cart, remove with minus at qty 1", async ({ page }) => {
+    test.skip(await quoteOnly(page), "ordering is off");
     const errors = watchErrors(page);
     const p = await findProduct(page, { rx: false });
     await page.goto(`/products/${p.slug}`);
@@ -31,7 +36,7 @@ test.describe("storefront (India, the only live market)", () => {
 
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/v1/cart/items") && r.request().method() === "POST" && r.ok()),
-      page.locator("button:visible", { hasText: /^Add to cart$/ }).first().click(),
+      addToCart(page).click(),
     ]);
     await page.goto("/cart");
     await expect(page.locator("main >> text=/" + p.name.split(" ")[0] + "/i >> visible=true").first()).toBeVisible();
@@ -51,7 +56,7 @@ test.describe("storefront (India, the only live market)", () => {
   });
 
   test("private pages are not indexable; product pages are", async ({ page }) => {
-    for (const path of ["/cart", "/account", "/checkout"]) {
+    for (const path of (await quoteOnly(page)) ? ["/quote", "/wishlist"] : ["/cart", "/account", "/checkout"]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     }
@@ -65,7 +70,7 @@ test.describe("storefront (India, the only live market)", () => {
 
   test("no serious accessibility violations on key pages", async ({ page }) => {
     const p = await findProduct(page, { rx: false });
-    for (const path of ["/", `/products/${p.slug}`, "/cart", "/privacy"]) {
+    for (const path of ["/", `/products/${p.slug}`, (await quoteOnly(page)) ? "/quote" : "/cart", "/privacy"]) {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -75,7 +80,8 @@ test.describe("storefront (India, the only live market)", () => {
 });
 
 test.describe("country and privacy", () => {
-  test("selector lists only live markets; suggestion banner is dismissible", async ({ browser }) => {
+  test("selector lists only live markets; suggestion banner is dismissible", async ({ browser, page: probe }) => {
+    test.skip(await quoteOnly(probe), "the quote-only site has no country banner");
     const ctx = await browser.newContext({ locale: "en-GB" });
     const page = await ctx.newPage();
     await page.goto("/");
