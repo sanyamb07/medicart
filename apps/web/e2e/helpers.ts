@@ -12,13 +12,26 @@ interface ApiProduct {
   genericName: string | null;
 }
 
-/** Finds a sellable, in-stock product from the live catalogue. */
+/** True when ordering is off and every product is quoted (as in production):
+ *  the API then refuses the cart. */
+export async function quoteOnly(page: Page): Promise<boolean> {
+  const status = (await page.request.get(`${API}/api/v1/cart`)).status();
+  expect([200, 403], "GET /cart tells whether ordering is on").toContain(status);
+  return status === 403;
+}
+
+/** The product page's buy button: "Add 10 tablets · $3.60" or "Add to cart". */
+export const addToCart = (page: Page) =>
+  page.locator("main button:visible", { hasText: /^\s*Add (to cart|\d+ .+\$[\d,.]+)\s*$/ }).first();
+
+/** Finds a product from the live catalogue; a sellable, in-stock one when ordering is on. */
 export async function findProduct(page: Page, opts: { rx: boolean }): Promise<ApiProduct> {
   const res = await page.request.get(`${API}/api/v1/products?pageSize=100&rxOnly=${opts.rx ? "true" : "false"}`);
   expect(res.ok()).toBeTruthy();
   const body = (await res.json()) as { data: ApiProduct[] };
-  const p = body.data.find((x) => x.inStock && x.availableQty >= 3 && x.requiresPrescription === opts.rx);
-  if (!p) throw new Error(`no in-stock ${opts.rx ? "Rx" : "OTC"} product in the catalogue`);
+  const quoted = await quoteOnly(page);
+  const p = body.data.find((x) => (quoted || (x.inStock && x.availableQty >= 3)) && x.requiresPrescription === opts.rx);
+  if (!p) throw new Error(`no ${quoted ? "listed" : "in-stock"} ${opts.rx ? "Rx" : "OTC"} product in the catalogue`);
   return p;
 }
 

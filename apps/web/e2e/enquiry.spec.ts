@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { quoteOnly } from "./helpers";
+
+// Quote buttons replace the cart when ordering is off, as in production.
+test.beforeEach(async ({ page }) => test.skip(!(await quoteOnly(page)), "ordering is on"));
 
 // Every enquiry must say who wants what: a name and a phone number, with the
 // country code filled in from where the visitor is.
