@@ -69,13 +69,21 @@ test("quote form starts with the visitor's country code", async ({ page }) => {
   await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
   await page.goto("/quote");
   await expect(page.getByTestId("dial-code")).toHaveText("+61");
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Ben Buyer");
+  // Outside India the quotes site deals with licensed businesses and asks who they are.
+  const business = await page.getByLabel("Contact person").isVisible();
+  await (business ? page.getByLabel("Contact person") : page.getByRole("textbox", { name: "Name", exact: true })).fill("Ben Buyer");
+  if (business) {
+    await page.getByLabel("Company name").fill("Synthetic Pharmacy Pty");
+    await page.getByLabel("Type of business").selectOption("Pharmacy");
+    await page.getByLabel("Licence or registration number").fill("TEST-123");
+  }
   await page.getByLabel("Email").fill("ben@example.com");
   await page.getByLabel("Phone number").fill("0412 345 678");
   await page.getByRole("button", { name: "Send on WhatsApp" }).click();
   await page.getByRole("button", { name: "Send enquiry" }).click(); // the check-and-send step
   await page.waitForURL("https://wa.me/**");
   expect(sent[0]).toMatchObject({ countryCode: "AU", mobile: "+61412345678" });
+  if (business) expect(JSON.stringify(sent[0])).toContain("Synthetic Pharmacy Pty (Pharmacy) · Licence or registration: TEST-123");
 });
 
 // The first send can reach the server although the buyer sees an error. An

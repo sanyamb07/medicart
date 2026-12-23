@@ -7,10 +7,14 @@ test.describe("storefront (India, the only live market)", () => {
     const errors = watchErrors(page);
     await page.goto("/");
     const main = page.locator("main");
-    await expect(main.locator("a[href^='/products/']:visible").first()).toBeVisible();
-    // Prices are in dollars where products are sold, and absent where they are quoted.
-    if (await quoteOnly(page)) await expect(main.getByText(/[$₹]\s?\d/)).toHaveCount(0);
-    else await expect(main.locator("text=/\\$[0-9]/ >> visible=true").first()).toBeVisible();
+    // The quotes site's home leads to the catalogue and shows no products or prices.
+    if (await quoteOnly(page)) {
+      await expect(main.locator("a[href='/products']:visible").first()).toBeVisible();
+      await expect(main.getByText(/[$₹]\s?\d/)).toHaveCount(0);
+    } else {
+      await expect(main.locator("a[href^='/products/']:visible").first()).toBeVisible();
+      await expect(main.locator("text=/\\$[0-9]/ >> visible=true").first()).toBeVisible();
+    }
     await noHorizontalScroll(page);
     expect(errors).toEqual([]);
   });
