@@ -87,14 +87,14 @@ export default function Trust() {
 
       <section aria-labelledby="topics" className="card p-5">
         <h2 id="topics" className="text-base font-semibold text-ink-900">Trust topics in detail</h2>
-        <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+        <ul className="mt-1 grid gap-x-4 text-sm sm:grid-cols-2">
           {TOPIC_LINKS.map(([slug, label]) => (
             <li key={slug}>
-              <Link to={`/trust/${slug}`} className="font-medium text-brand-700 underline-offset-2 hover:underline">{label}</Link>
+              <Link to={`/trust/${slug}`} className="inline-block py-2.5 font-medium text-brand-700 underline-offset-2 hover:underline">{label}</Link>
             </li>
           ))}
           <li>
-            <Link to="/business-enquiry" className="font-medium text-brand-700 underline-offset-2 hover:underline">Send a business enquiry</Link>
+            <Link to="/business-enquiry" className="inline-block py-2.5 font-medium text-brand-700 underline-offset-2 hover:underline">Send a business enquiry</Link>
           </li>
         </ul>
       </section>

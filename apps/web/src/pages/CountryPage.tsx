@@ -137,6 +137,8 @@ const COUNTRIES: Country[] = [
 ];
 
 const link = "text-brand-700 underline";
+// Links standing alone (lists, the country row): a 40px-tall tap target.
+const tapLink = `${link} inline-block py-2.5`;
 
 export default function CountryPage() {
   const { pathname } = useLocation();
@@ -208,10 +210,10 @@ export default function CountryPage() {
             </div>
           ))}
           <p className="mt-3 text-sm text-ink-500">From the regulators' own guidance:</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+          <ul className="mt-1 list-disc pl-5 text-sm">
             {c.sources.map((s) => (
               <li key={s.href}>
-                <a href={s.href} className={link} rel="noopener noreferrer" target="_blank">
+                <a href={s.href} className={tapLink} rel="noopener noreferrer" target="_blank">
                   {s.label}
                 </a>
               </li>
@@ -241,13 +243,13 @@ export default function CountryPage() {
           {COUNTRIES.filter((x) => x.path !== c.path).map((x, i) => (
             <span key={x.path}>
               {i > 0 && " · "}
-              <Link to={x.path} className={link}>
+              <Link to={x.path} className={tapLink}>
                 {x.name.replace(/^the /, "").replace(/^./, (m) => m.toUpperCase())}
               </Link>
             </span>
           ))}
           {" · "}
-          <Link to="/about" className={link}>
+          <Link to="/about" className={tapLink}>
             About {BRAND_NAME}
           </Link>
         </nav>

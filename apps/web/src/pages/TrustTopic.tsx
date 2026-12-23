@@ -279,18 +279,18 @@ export default function TrustTopic({ slug }: { slug: TrustTopicSlug }) {
 
       <section className="mt-10 border-t border-ink-100 pt-6">
         <h2 className="text-sm font-semibold text-ink-900">More about trust</h2>
-        <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+        <ul className="mt-1 grid gap-x-4 text-sm sm:grid-cols-2">
           {Object.entries(TRUST_TOPICS)
             .filter(([s]) => s !== slug)
             .map(([s, o]) => (
               <li key={s}>
-                <Link to={`/trust/${s}`} className="text-brand-700 underline-offset-2 hover:underline">{o.nav}</Link>
+                <Link to={`/trust/${s}`} className="inline-block py-2.5 text-brand-700 underline-offset-2 hover:underline">{o.nav}</Link>
               </li>
             ))}
-          <li><Link to="/about" className="text-brand-700 underline-offset-2 hover:underline">About {BRAND_NAME}</Link></li>
-          <li><Link to="/us" className="text-brand-700 underline-offset-2 hover:underline">Businesses in the US</Link></li>
-          <li><Link to="/uk" className="text-brand-700 underline-offset-2 hover:underline">Businesses in the UK</Link></li>
-          <li><Link to="/au" className="text-brand-700 underline-offset-2 hover:underline">Businesses in Australia</Link></li>
+          <li><Link to="/about" className="inline-block py-2.5 text-brand-700 underline-offset-2 hover:underline">About {BRAND_NAME}</Link></li>
+          <li><Link to="/us" className="inline-block py-2.5 text-brand-700 underline-offset-2 hover:underline">Businesses in the US</Link></li>
+          <li><Link to="/uk" className="inline-block py-2.5 text-brand-700 underline-offset-2 hover:underline">Businesses in the UK</Link></li>
+          <li><Link to="/au" className="inline-block py-2.5 text-brand-700 underline-offset-2 hover:underline">Businesses in Australia</Link></li>
         </ul>
       </section>
     </div>
