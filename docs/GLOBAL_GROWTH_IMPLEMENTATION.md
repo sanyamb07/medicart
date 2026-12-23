@@ -74,3 +74,32 @@ Deploy: approved by the owner and deployed on 23 December 2026 as site commit `9
 - No API deploy was needed.
 
 Owner decision (same day): in the US, UK and Australia OneTrueDose serves licensed businesses only, not consumers (compliance brief, section 6).
+
+## Batch 2: product and manufacturer SEO (built 23 December 2026; awaiting deploy approval)
+
+Inspected first; already in place, so not rebuilt:
+- Manufacturer pages already introduce the company with counted facts (products, forms, most common compositions) and list its products.
+- Product pages already link "Other brands with the same composition" (same salt and form) in the prerendered HTML.
+- The audit reports 0 orphan products and none deeper than 4 clicks.
+- The statement that listing does not mean approval or availability in the visitor's country is already on every page.
+
+Changed (branch `growth/batch2`, `a09c9fb`):
+- **Product titles fit 70 characters and keep the composition.**
+  - The title builder allowed 72 characters while the audit allows 70, so 142 titles were 71–72.
+  - The rule now drops "– Composition & Uses" first, then "| OneTrueDose", and never the medicine name or composition.
+  - 194 titles change:
+    - the 142 long ones;
+    - 52 short ones that had been leaving out their composition and now include it.
+  - Every title is listed before and after in `docs/seo-title-preview-batch2.md`.
+  - Nothing else on those pages changes.
+- **Manufacturer pages** name the company in their CollectionPage structured data. Only the name is used: no address, licence or logo we can't verify. This affects 42 pages plus 18 paginated ones.
+
+Not changed: URLs, slugs, descriptions, canonicals, hreflang, sitemaps, the API, and manufacturer API responses.
+
+Checks:
+- TypeScript and ESLint are clean.
+- The audit shows P1 0, P2 0 (was 142), P3 5,114 (catalogue data gaps, unchanged) and P4 0.
+- Tag-by-tag comparison with the live build:
+  - Only the 194 product titles (with their og/twitter titles) changed.
+  - Only the structured data on the 60 manufacturer pages changed.
+  - 0 pages were added or removed, and 0 sitemap changes.
