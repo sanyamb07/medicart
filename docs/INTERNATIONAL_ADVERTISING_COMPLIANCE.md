@@ -79,6 +79,28 @@ All three: objective is qualified B2B enquiries, not consumer sales.
 5. For any manufacturer we call "verified": the documents on file (licence, GMP certificate) and their dates.
 6. Indian export rules (CDSCO, export licences) for any business-to-business supply: not researched here; needs an Indian regulatory adviser.
 
+## 7. Wording rules for pages, posts and ads
+
+The SEO audit blocks publishing (P1 "claims") when a page says any of the first list. The patterns are in `infra/seo/audit.mjs` (`CLAIMS`).
+
+Never say (blocked automatically):
+- "ships worldwide", "ships / delivers to the USA, UK, Australia", "international delivery".
+- "FDA / MHRA / TGA / CDSCO approved, registered, certified or licensed" about us or a product. Quoted label text such as "an FDA-approved test" is allowed.
+- "legal to import / buy / order".
+- "GMP certified", "WHO-GMP certified" (until the certificate is on file and shown with its number and date).
+- "guaranteed delivery", "guaranteed customs clearance".
+- "licensed in the USA / UK / Australia".
+- On a prescription medicine: "no prescription needed", "without a prescription".
+
+Also never (checked by review, not by the audit): invented reviews or ratings, countdowns or scarcity, "cheapest", "best", cure or efficacy claims, and naming or showing prescription medicines in anything aimed at UK or Australian consumers.
+
+Approved phrasing:
+- "OneTrueDose helps you find product and manufacturer information and send an enquiry."
+- "Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country."
+- "Whether a medicine can be imported depends on your country's rules. Check with your regulator or a licensed pharmacist."
+- "We work with businesses that hold the licences their country requires."
+- "Manufacturer details come from the product pack and public records" (only where that is true for the page).
+
 ## Sources
 
 - Google Ads, [Healthcare and medicines](https://support.google.com/adspolicy/answer/176031?hl=en), [Prescription drug services](https://support.google.com/adspolicy/answer/15598647?hl=en), [Restricted drug terms](https://support.google.com/adspolicy/answer/15595717?hl=en), [Unapproved substances](https://support.google.com/adspolicy/answer/15595718?hl=en), [April 2026 update](https://support.google.com/adspolicy/answer/16990310?hl=en)

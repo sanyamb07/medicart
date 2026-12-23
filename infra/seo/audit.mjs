@@ -62,6 +62,9 @@ const RULES = {
   "private-shell": [1, "404 or app shell page is indexable"],
   "build-stamp": [1, "build-commit.txt missing or built from uncommitted changes"],
   "page-count-drop": [1, "Far fewer pages than the last published build (partial output?)"],
+  "hreflang": [1, "Invalid, duplicated, broken or one-way hreflang alternate"],
+  "claims": [1, "Unverified approval, licence, shipping or import claim (docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md)"],
+  "broken-link": [1, "Link to a product, category or manufacturer page that doesn't exist"],
   // P2
   "title": [2, "Missing or multiple <title>"],
   "title-duplicate": [2, "Title shared by several indexable pages"],
@@ -71,6 +74,8 @@ const RULES = {
   "description-length": [2, "Description longer than 160 characters"],
   "h1": [2, "Missing or multiple H1"],
   "og": [2, "Open Graph / Twitter tags missing"],
+  "link-unknown": [2, "Internal link to a path that is neither a built page, a file nor an app route"],
+  "duplicate-content": [2, "Indexable pages with the same visible text"],
   // P3
   "manufacturer": [3, "Indexable product without manufacturer (catalogue data)"],
   "strength": [3, "Indexable product without strength (catalogue data)"],
@@ -135,6 +140,7 @@ for (const f of files) {
     robots: meta("robots")[0] ?? "",
     og: meta("og:title").length && meta("og:url").length && meta("og:description").length && meta("twitter:card").length,
     canonicals: [...head.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map((m) => unesc(m[1])),
+    alternates: [...head.matchAll(/<link rel="alternate" hreflang="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], unesc(m[2])]),
     h1: [...main.matchAll(/<h1[^>]*>(.*?)<\/h1>/gs)].map((m) => unesc(m[1].replace(/<[^>]+>/g, "")).trim()),
     links: [...new Set([...main.matchAll(/<a [^>]*?href="([^"]*)"/g)].map((m) => unesc(m[1])))],
     imgs: [...main.matchAll(/<img [^>]*>/g)].map((m) => m[0]),
@@ -232,6 +238,82 @@ for (const c of indexableProducts) {
   if ((depth.get(path) ?? Infinity) > 4) flag("depth", `${c.slug} (${depth.get(path) ?? "unreachable"})`);
 }
 const depths = indexableProducts.map((c) => depth.get(`/products/${c.slug}`) ?? Infinity).sort((a, b) => a - b);
+
+// ---------------------------------------------------------------- hreflang
+
+// Each alternate: a valid code, at most once per page, an existing indexable
+// page on this site, and pointing back (Google ignores one-way pairs). The
+// page lists itself. x-default is allowed to point anywhere valid.
+const LANG = /^(x-default|[a-z]{2}(-[A-Z]{2})?)$/;
+for (const [path, p] of pages) {
+  if (!p.alternates.length || !indexable(path, p)) continue;
+  const self = p.canonicals[0];
+  const codes = p.alternates.map(([l]) => l);
+  if (new Set(codes).size !== codes.length) flag("hreflang", `${path}: a language listed twice`);
+  if (!p.alternates.some(([l, u]) => l !== "x-default" && u === self)) flag("hreflang", `${path}: does not list itself`);
+  for (const [lang, url] of p.alternates) {
+    if (!LANG.test(lang)) { flag("hreflang", `${path}: bad code "${lang}"`); continue; }
+    if (!url.startsWith(`${site}/`)) { flag("hreflang", `${path}: ${lang} → off-site ${url}`); continue; }
+    const to = url.slice(site.length) || "/";
+    const q = pages.get(to);
+    if (!q || !indexable(to, q)) { flag("hreflang", `${path}: ${lang} → ${to} missing or not indexable`); continue; }
+    if (lang !== "x-default" && url !== self && !q.alternates.some(([, u]) => u === self)) flag("hreflang", `${path}: ${lang} → ${to} doesn't link back`);
+  }
+}
+
+// ---------------------------------------------------------------- claims we can't back up
+
+// What the business has not verified must never be said (compliance brief,
+// section 3). Quoted FDA label text may mention "an FDA-approved test".
+const CLAIMS = [
+  ["shipping abroad", /\b(ships?|shipping|deliver(?:y|s|ed|ing)?)\s+(?:is\s+)?(?:available\s+)?(?:worldwide|internationally|globally|to\s+(?:the\s+)?(?:usa?|united states|uk|united kingdom|great britain|britain|england|australia))\b/i],
+  ["regulator approval", /\b(?:fda|mhra|tga|cdsco)[\s-]*(?:approved|registered|certified|licensed)\b(?!\s+(?:test|device|assay|companion|diagnostic|labeling|labelling))/i],
+  ["legal to import", /\b(?:legal(?:ly)?|lawful(?:ly)?)\s+(?:to\s+)?(?:import|buy|order|purchase|ship)\b/i],
+  ["GMP certification", /\b(?:who[\s-]*)?gmp[\s-]*(?:certified|approved)\b/i],
+  ["guaranteed delivery", /\bguaranteed?\s+(?:delivery|customs|clearance)\b/i],
+  ["licensed abroad", /\blicensed\s+(?:pharmacy\s+)?in\s+(?:the\s+)?(?:usa?|united states|uk|united kingdom|australia)\b/i],
+];
+const RX_ONLY = /\b(?:no prescription (?:needed|required)|without (?:a |any )?prescription)\b/i;
+for (const [path, p] of pages) {
+  const said = `${p.titles[0] ?? ""} ${p.descriptions[0] ?? ""} ${p.text}`;
+  for (const [what, re] of CLAIMS) {
+    const m = re.exec(said);
+    if (m) flag("claims", `${path}: ${what}: "…${said.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20).trim()}…"`);
+  }
+  const drug = p.ld.find((x) => ["Drug", "Product"].includes(x["@type"]));
+  if (drug?.prescriptionStatus && RX_ONLY.test(said)) flag("claims", `${path}: prescription medicine said to need no prescription`);
+}
+
+// ---------------------------------------------------------------- internal links
+
+// Catalogue links must reach a built page (P1). Other paths must be a built
+// page, a file in dist, or a route the app draws in the browser (P2).
+const appRoutesFile = join(DIST, "..", "src", "App.tsx");
+const appRoutes = existsSync(appRoutesFile)
+  ? [...readFileSync(appRoutesFile, "utf8").matchAll(/path="([^"*]+)"/g)].map((m) => new RegExp(`^${m[1].replace(/:[^/]+/g, "[^/]+")}/?$`))
+  : null;
+const brokenSeen = new Set();
+for (const [path, p] of pages)
+  for (const href of p.links) {
+    if (!href.startsWith("/") || href.startsWith("//")) continue;
+    const to = href.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
+    if (pages.has(to) || brokenSeen.has(to)) continue;
+    if (/^\/(products|category|manufacturer)\/[^/]+(\/page\/\d+)?$/.test(to)) { brokenSeen.add(to); flag("broken-link", `${path} → ${to}`); continue; }
+    if (existsSync(join(DIST, to)) || /^\/files\//.test(to)) continue;
+    if (appRoutes && !appRoutes.some((r) => r.test(to))) { brokenSeen.add(to); flag("link-unknown", `${path} → ${to}`); }
+  }
+
+// ---------------------------------------------------------------- duplicate content
+
+{
+  const seen = new Map();
+  for (const [path, p] of pages) {
+    if (!indexable(path, p) || p.words < 50) continue;
+    const k = sha(p.text);
+    seen.set(k, [...(seen.get(k) ?? []), path]);
+  }
+  for (const paths of seen.values()) if (paths.length > 1) flag("duplicate-content", `${paths.slice(0, 4).join(", ")}${paths.length > 4 ? ` +${paths.length - 4}` : ""}`);
+}
 
 // ---------------------------------------------------------------- sitemaps, robots, headers, shells, stamp
 
