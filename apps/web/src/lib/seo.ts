@@ -38,7 +38,10 @@ interface Head {
 }
 
 function buildHead(s: SeoInput, currentPath: string): Head {
-  const title = s.title.includes(BRAND_NAME) ? s.title : `${s.title} | ${BRAND_NAME}`;
+  // The site name is added when it fits in 70 characters; product titles
+  // that need the room for their composition go without it (seoText.ts).
+  const branded = `${s.title} | ${BRAND_NAME}`;
+  const title = s.title.includes(BRAND_NAME) || branded.length > 70 ? s.title : branded;
   const url = SITE_URL + (s.path ?? currentPath);
   const image = s.image ?? null;
   const text = s.description ?? null;

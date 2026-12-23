@@ -13,9 +13,9 @@ import { categoryPath, makerPath, productPath } from "./paths";
 import { absoluteUrl } from "./seo";
 import { usdUnit } from "./usdPrice";
 
-// Longer than the ~60 characters Google shows, so that when something is cut
-// off it is the brand name and not the composition.
-const TITLE_MAX = 72;
+// Google shows about 60 characters. Up to 70 is allowed so that, when a title
+// is cut off on screen, it is the site name that goes, not the composition.
+export const TITLE_MAX = 70;
 const DESCRIPTION_MAX = 160;
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9.%]/g, "");
@@ -23,9 +23,19 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9.%]/g, "");
 /** "Ampicillin +cloxacillin" → "Ampicillin + Cloxacillin". */
 const tidy = (s: string) => titleCase(s).replace(/\s*\+\s*/g, " + ").replace(/,(?=\S)/g, ", ").trim();
 
-function fitTitle(candidates: string[]): string {
-  const full = candidates.map((c) => `${c} | ${BRAND_NAME}`);
-  return full.find((t) => t.length <= TITLE_MAX) ?? full[full.length - 1];
+/**
+ * The first candidate that fits with " | OneTrueDose". A candidate marked
+ * `bare` may also be used without the site name, so that a product keeps its
+ * composition rather than the site name (Google shows the site name anyway).
+ */
+function fitTitle(candidates: (string | { bare: string })[]): string {
+  for (const c of candidates) {
+    const text = typeof c === "string" ? c : c.bare;
+    if (`${text} | ${BRAND_NAME}`.length <= TITLE_MAX) return `${text} | ${BRAND_NAME}`;
+    if (typeof c !== "string" && text.length <= TITLE_MAX) return text;
+  }
+  const last = candidates[candidates.length - 1];
+  return `${typeof last === "string" ? last : last.bare} | ${BRAND_NAME}`;
 }
 
 /** Adds sentences in order of importance while they fit. */
@@ -81,7 +91,7 @@ export function productSeo(p: Product, info: MedicineInfo | undefined, currency:
   const about = topics.length > 1 ? `${topics.slice(0, -1).join(", ")} & ${topics[topics.length - 1]}` : (topics[0] ?? "");
   const title =
     p.seo?.title ??
-    fitTitle([...(about ? [`${named} – ${about}`] : []), named, ...(about ? [`${name} – ${about}`] : []), name]);
+    fitTitle([...(about ? [`${named} – ${about}`] : []), { bare: named }, ...(about ? [`${name} – ${about}`] : []), name]);
 
   const strength = p.strength && !squash(p.name).includes(squash(p.strength)) ? ` ${p.strength.toLowerCase()}` : "";
   const facts = [form, p.packSize && !squash(p.name).includes(squash(p.packSize)) ? p.packSize : null].filter(Boolean).join(", ");
@@ -164,13 +174,14 @@ export function breadcrumbs(trail: { name: string; path?: string }[]) {
 }
 
 /** A listing page: a collection of products on this site. */
-export function collectionPage(name: string, path: string) {
+export function collectionPage(name: string, path: string, about?: object) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name,
     url: absoluteUrl(path),
     isPartOf: { "@type": "WebSite", name: BRAND_NAME, url: absoluteUrl("/") },
+    ...(about ? { about } : {}),
   };
 }
 
@@ -198,7 +209,13 @@ export function groupSeo(kind: GroupKind, g: GroupSummary, page: number) {
     ]),
     path: page > 1 ? `${base}/page/${page}` : base,
     jsonLd: [
-      collectionPage(kind === "category" ? `${g.name} – ${count}` : `${g.name} medicines – ${count}`, page > 1 ? `${base}/page/${page}` : base),
+      collectionPage(
+        kind === "category" ? `${g.name} – ${count}` : `${g.name} medicines – ${count}`,
+        page > 1 ? `${base}/page/${page}` : base,
+        // The company the products are marketed by: its name only, nothing
+        // we can't see in the catalogue (no address, licence or logo).
+        kind === "maker" ? { "@type": "Organization", name: g.name } : undefined,
+      ),
       breadcrumbs([
         kind === "category" ? { name: "Categories", path: "/categories" } : { name: "Manufacturers", path: "/manufacturers" },
         { name: g.name },
