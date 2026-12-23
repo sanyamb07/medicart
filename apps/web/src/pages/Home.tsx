@@ -1,11 +1,14 @@
 import { categoryPath, makerPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeIndianRupee,
+  Building2,
+  Globe2,
   ChevronRight,
   ClipboardCheck,
   FileUp,
@@ -30,7 +33,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, ENQUIRY_MARKETS, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -46,7 +49,7 @@ export default function Home() {
   useSeo({
     title: CATALOGUE_ONLY
       ? QUOTES_ONLY
-        ? `${BRAND_NAME} — Medicine Quotes from Licensed Suppliers`
+        ? `${BRAND_NAME} — Medicine Sourcing for Licensed Businesses`
         : LIMITED_ORDERING
         ? `${BRAND_NAME} — Health Products Online`
         : `${BRAND_NAME} — Medicine Information Catalogue`
@@ -55,7 +58,7 @@ export default function Home() {
         : `${BRAND_NAME} — Medicines & Health Products`,
     description: CATALOGUE_ONLY
       ? QUOTES_ONLY
-        ? "Search medicines by brand or salt, build a quote list and get price and stock from licensed suppliers on WhatsApp. OneTrueDose does not sell or ship medicines."
+        ? "Search more than 3,000 medicines marketed in India by brand or composition, build one list and get a quotation from a licensed supplier. Outside India, for licensed businesses only."
         : LIMITED_ORDERING
         ? "Order health devices, supplies and wellness products online, and look up medicines by brand or salt. Prescription medicines are shown for information only."
         : "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
@@ -127,6 +130,12 @@ export default function Home() {
 
   const returning = recentSlugs.length > 0;
 
+  // "/#enquire" (header link): bring the enquiry journeys into view.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#enquire") document.getElementById("enquire")?.scrollIntoView();
+  }, [hash]);
+
   // Monthly buyers: what this signed-in customer ordered before, with live
   // prices and stock (each product is loaded through the catalogue).
   const { user: me } = useAuth();
@@ -143,6 +152,7 @@ export default function Home() {
       <Hero />
 
       <div className="page space-y-14 py-10 sm:space-y-16 sm:py-14">
+        {QUOTES_ONLY && <EnquiryJourneys />}
 
         {(buyAgainSlugs?.data.length ?? 0) > 0 && (
           <ProductRail
@@ -270,10 +280,15 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
-            {MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {QUOTES_ONLY ? "For licensed pharmacies, distributors and importers" : MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-4 text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.4rem]">
-            {MARKETPLACE ? (
+            {QUOTES_ONLY ? (
+              <>
+                Source medicines from India,
+                <span className="block text-brand-700">with a quote you control.</span>
+              </>
+            ) : MARKETPLACE ? (
               <>
                 Medicine quotes,
                 <span className="block text-brand-700">in one list.</span>
@@ -293,7 +308,7 @@ function Hero() {
           <p className="mt-5 hidden max-w-xl text-lg leading-relaxed text-ink-600 sm:block">
             {CATALOGUE_ONLY
               ? QUOTES_ONLY
-                ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock from licensed suppliers on WhatsApp."
+                ? "Search more than 3,000 medicines marketed in India by brand or composition, build one list and receive a quotation from a licensed supplier. Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too."
                 : LIMITED_ORDERING
                 ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock on WhatsApp."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
@@ -323,10 +338,15 @@ function Hero() {
           {MARKETPLACE && (
             // Shares one row on phones, whatever the font measures.
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/products" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
+              {QUOTES_ONLY ? (
+                <a href="#enquire" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
+                  <Building2 size={18} aria-hidden /> Business enquiry
+                </a>
+              ) : null}
+              <Link to="/products" className={`btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 ${QUOTES_ONLY ? "btn-secondary" : "btn-primary"}`}>
                 <ClipboardList size={18} aria-hidden /> Browse medicines
               </Link>
-              <a href="#how-it-works" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
+              <a href="#how-it-works" className={`btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6 ${QUOTES_ONLY ? "hidden sm:inline-flex" : ""}`}>
                 How it works
               </a>
             </div>
@@ -352,10 +372,10 @@ function Hero() {
           <ul className="mt-7 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-3 border-t border-ink-200 pt-5 text-[13px] text-ink-700 sm:mt-9 sm:grid-cols-4 sm:text-sm">
             {QUOTES_ONLY ? (
               <>
-                <HeroPoint icon={MessageCircle}>Quotes on WhatsApp</HeroPoint>
-                <HeroPoint icon={ClipboardCheck}>Licensed suppliers</HeroPoint>
-                <HeroPoint icon={FlaskConical}>Search by salt</HeroPoint>
-                <HeroPoint icon={Lock}>No account needed</HeroPoint>
+                <HeroPoint icon={Globe2}>For licensed businesses</HeroPoint>
+                <HeroPoint icon={ClipboardCheck}>Licensed suppliers quote</HeroPoint>
+                <HeroPoint icon={FlaskConical}>Search by composition</HeroPoint>
+                <HeroPoint icon={Lock}>Nothing charged here</HeroPoint>
               </>
             ) : LIMITED_ORDERING ? (
               <>
@@ -557,6 +577,60 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
         })}
       </ul>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- enquiry journeys
+
+// Where the buyer is decides the journey: a licensed business abroad, or a
+// buyer in India. Each starts the quote form with the country chosen.
+function EnquiryJourneys() {
+  return (
+    <section id="enquire" aria-labelledby="enquire-title" className="scroll-mt-40">
+      <div className="mb-5">
+        <p className="eyebrow">Send an enquiry</p>
+        <h2 id="enquire-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
+          Where is your business?
+        </h2>
+        <p className="mt-2 max-w-3xl text-ink-600">{INTERNATIONAL_RULE}</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {ENQUIRY_MARKETS.map((m) => (
+          <li key={m.code}>
+            <JourneyCard
+              to={`/quote?country=${m.code}`}
+              title={m.name}
+              body={m.code === "US" ? "Licensed businesses only. Most medicines here are not FDA-approved for US import." : "Licensed businesses only: pharmacies, distributors, importers"}
+              code={m.code}
+            />
+          </li>
+        ))}
+        <li>
+          <JourneyCard to="/quote?country=other" title="Other markets" body="Licensed businesses, subject to local regulations" />
+        </li>
+        <li>
+          <JourneyCard to="/quote?country=IN" title="India" body="Pharmacies, businesses and individual buyers" code="IN" />
+        </li>
+      </ul>
+      <p className="mt-3 text-sm text-ink-500">{IMPORT_NOTE}</p>
+    </section>
+  );
+}
+
+function JourneyCard({ to, title, body, code }: { to: string; title: string; body: string; code?: string }) {
+  return (
+    <Link to={to} className="group flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-4 transition-[box-shadow,border-color] hover:border-ink-300 hover:shadow-cardHover">
+      <span className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-ink-900">{title}</span>
+        <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs font-semibold text-ink-600 tabular" aria-hidden>
+          {code ?? <Globe2 size={13} />}
+        </span>
+      </span>
+      <span className="mt-1.5 text-sm leading-snug text-ink-600">{body}</span>
+      <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">
+        Start enquiry <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </Link>
   );
 }
 
@@ -786,7 +860,12 @@ function CatalogueFAQ() {
           ["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."],
         ]
       : []),
-    ["Are these products approved in my country?", "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
+    QUOTES_ONLY
+      ? ["Who can send an enquiry?", INTERNATIONAL_RULE + " " + IMPORT_NOTE]
+      : null,
+    ["Are these products approved in my country?", QUOTES_ONLY
+      ? "Do not assume so. Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country."
+      : "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
     ["How do I compare brands of the same medicine?", "Search by the salt name (for example \"atorvastatin\"), or open any product to see other brands with the same composition."],
     ["How can I ask a question?", "Use the enquiry form. Tell us which product you are asking about and our team will reply by email."],
   ];
@@ -801,7 +880,7 @@ function CatalogueFAQ() {
         </Link>
       </div>
       <div className="divide-y divide-ink-200 rounded-2xl border border-ink-200/80 bg-white">
-        {faqs.map(([q, a]) => (
+        {faqs.filter((f): f is string[] => !!f).map(([q, a]) => (
           <details key={q} className="group px-5 py-1 sm:px-6">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
               {q}

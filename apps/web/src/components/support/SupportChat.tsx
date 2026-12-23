@@ -203,9 +203,14 @@ export default function SupportChat() {
                       <p className="whitespace-pre-line">{m.text}</p>
                       {m.reply?.names && m.reply.names.length > 0 && <MatchPreview names={m.reply.names} text={m.reply.prefill || m.reply.names.join(", ")} onGo={close} />}
                       {m.reply?.kind === "emergency" && (
-                        <a href="tel:112" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800">
-                          Call 112 (India emergency)
-                        </a>
+                        // One button per market's emergency number; the text above names them too.
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {[["911", "US"], ["999", "UK"], ["000", "Australia"], ["112", "India & Europe"]].map(([n, where]) => (
+                            <a key={n} href={`tel:${n}`} className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800">
+                              Call {n} <span className="font-medium text-red-100">({where})</span>
+                            </a>
+                          ))}
+                        </div>
                       )}
                       {m.reply?.kind === "health" && (
                         <p className="mt-2 border-t border-ink-100 pt-1.5 text-[11px] text-ink-500">General information only, not medical advice. I'm automatic, not a doctor or pharmacist.</p>

@@ -36,6 +36,26 @@ export const canOrder = (p: { orderable?: boolean }) => !CATALOGUE_ONLY || (LIMI
 /** What OneTrueDose deals in (owner's wording, 2026-12-22). Shown in the
  *  site banner, the footer and the enquiry page of the quotes-only site. */
 export const DEALS_STATEMENT = "OneTrueDose deals only in prescription (Rx) medicines. We do not deal in NRx or narcotic products.";
+/** Who OneTrueDose is for (owner's decisions, 23 December 2026): the primary
+ *  market is international licensed businesses; US, UK and AU are B2B only;
+ *  India stays welcome as a secondary market. One wording for the site, the
+ *  quote form and the assistant (services/api/internal/support/kb.go,
+ *  InternationalAnswer). Section 7 of docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md
+ *  applies: no shipping, approval or legality claims. */
+export const INTERNATIONAL_RULE =
+  "Outside India, OneTrueDose accepts enquiries only from licensed businesses (pharmacies, distributors, importers and healthcare " +
+  "businesses), subject to local regulations and to what each supplier can lawfully supply. Buyers in India are welcome too.";
+/** Import reality, stated plainly next to any international offer. */
+export const IMPORT_NOTE =
+  "Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country. " +
+  "In the United States, for example, prescription medicines generally need FDA approval and US labelling for commercial import, " +
+  "which medicines marketed in India usually do not have. Check with your regulator or a licensed pharmacist.";
+/** Countries a business enquiry can start from (quote form ?country=). */
+export const ENQUIRY_MARKETS = [
+  { code: "US", name: "United States" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "AU", name: "Australia" },
+] as const;
 /** Banner link text on the quotes-only site (owner's wording). */
 export const ENQUIRY_PITCH = "Send an enquiry to the seller 1-on-1 · 100% contact privacy";
 
@@ -55,7 +75,7 @@ export const CATALOGUE_NOTICE_LONG =
     : QUOTES_ONLY
     ? DEALS_STATEMENT + " OneTrueDose connects buyers with licensed suppliers. We do not sell, stock, dispense or deliver medicines and take no " +
       "payments: you request a quote here, and the supplier sets the price, invoices and delivers. For prescription medicines the " +
-      "supplier may ask for a valid prescription or drug licence before quoting. Medicines "
+      "supplier may ask for a valid prescription or drug licence before quoting. " + INTERNATIONAL_RULE + " Medicines "
     : LIMITED_ORDERING
     ? "OneTrueDose connects buyers with suppliers. Products with an Add to cart button can be ordered here for delivery in India. " +
       "For everything else you can request a quote: no sale is made on this website, and prescription medicines are quoted only to " +

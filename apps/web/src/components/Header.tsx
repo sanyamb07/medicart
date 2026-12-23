@@ -3,7 +3,7 @@ import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { Building2, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
 import { OPEN_SUPPORT } from "../lib/support";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
@@ -268,7 +268,7 @@ export default function Header() {
                   return (
                     <li key={c.id}>
                       <Link to={categoryPath(c.slug)} className={navClass(active)}>
-                        <Icon size={15} className="hidden text-ink-400 xl:block" aria-hidden />
+                        <Icon size={15} className="hidden" aria-hidden />
                         {c.name}
                       </Link>
                     </li>
@@ -279,7 +279,14 @@ export default function Header() {
             {CATALOGUE_ONLY && (
               <nav aria-label="About and help" className="shrink-0">
                 <ul className="flex items-center gap-1 border-l border-ink-200 pl-2">
-                  <li>
+                  {QUOTES_ONLY && (
+                    <li>
+                      <Link to="/#enquire" className={`${navClass(false)} font-semibold !text-brand-700`}>
+                        <Building2 size={15} aria-hidden /> Business enquiry
+                      </Link>
+                    </li>
+                  )}
+                  <li className={QUOTES_ONLY ? "hidden xl:block" : undefined}>
                     <NavLink to="/manufacturers" className={({ isActive }) => navClass(isActive)}>
                       Manufacturers
                     </NavLink>

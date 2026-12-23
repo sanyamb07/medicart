@@ -255,7 +255,7 @@ var Defaults = []Article{
 	{Slug: "international", Category: "policy", Position: 72,
 		Question: "Can I enquire from outside India?",
 		Answer:   InternationalAnswer,
-		Keywords: "outside india, abroad, usa, us, america, uk, united kingdom, britain, england, singapore, australia, international, my country, foreign, import, consumer, individual, wholesaler, importer",
+		Keywords: "outside india, abroad, usa, us, america, uk, united kingdom, britain, england, singapore, australia, canada, europe, uae, international, my country, foreign, import, consumer, individual, wholesaler, wholesalers, wholesale, importer, importers, distributor, distributors, b2b, business enquiry, licensed business, who can enquire",
 		Related:  []string{"delivery", "request-quote"}},
 	{Slug: "returns", Category: "policy", Position: 73, NeedsBusinessInput: true,
 		Question: "What is the returns and refunds policy?",
@@ -288,24 +288,33 @@ var Defaults = []Article{
 // previousKeywords: keyword lists of earlier versions of the default answers.
 // A stored answer still holding one of these (staff never edited it) is
 // brought up to date; an edited answer is left alone.
-// InternationalAnswer follows the owner's decision of 23 December 2026: in the
-// United States, United Kingdom and Australia OneTrueDose serves licensed
-// businesses only, not consumers (docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md).
-const InternationalAnswer = "In the United States, the United Kingdom and Australia, OneTrueDose works only with licensed businesses " +
-	"(pharmacies, wholesalers, importers and procurement companies), not with individual buyers. " +
-	"If you are a licensed business there, send an enquiry with your company details and the supplier will reply. " +
-	"From other countries you can send an enquiry in the usual way.\n" +
+// InternationalAnswer follows the owner's decisions of 23 December 2026: the
+// primary market is international licensed businesses; the United States,
+// United Kingdom and Australia are business-only; India stays welcome
+// (docs/INTERNATIONAL_ADVERTISING_COMPLIANCE.md). Same wording as the site's
+// INTERNATIONAL_RULE (apps/web/src/lib/features.ts).
+const InternationalAnswer = "Outside India, OneTrueDose accepts enquiries only from licensed businesses (pharmacies, distributors, " +
+	"importers and healthcare businesses), subject to local regulations and to what each supplier can lawfully supply. " +
+	"In the United States, the United Kingdom and Australia we do not take enquiries from individual buyers. Buyers in India are welcome too.\n" +
+	"To enquire from outside India, choose your country on the quote form and add your company name and licence or registration number: " +
+	"the supplier may ask for proof before quoting.\n" +
 	"Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country. " +
-	"Whether a medicine can be imported depends on your country's rules: check with your regulator or a licensed pharmacist."
+	"In the United States, for example, prescription medicines generally need FDA approval and US labelling for commercial import, " +
+	"which medicines marketed in India usually do not have. Check with your regulator or a licensed pharmacist."
 
 // previousAnswers: answer texts of earlier versions of the default answers,
 // updated the same way as previousKeywords.
 var previousAnswers = map[string][]string{
-	"international": {"Yes, you can send an enquiry from any country: choose your country on the quote form and the supplier will reply. Medicines listed here are not represented as approved or available in your country (including the United States, United Kingdom and Australia). Check your local rules and use a pharmacy licensed where you live."},
+	"international": {
+		"In the United States, the United Kingdom and Australia, OneTrueDose works only with licensed businesses (pharmacies, wholesalers, importers and procurement companies), not with individual buyers. If you are a licensed business there, send an enquiry with your company details and the supplier will reply. From other countries you can send an enquiry in the usual way.\nMedicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country. Whether a medicine can be imported depends on your country's rules: check with your regulator or a licensed pharmacist.",
+		"Yes, you can send an enquiry from any country: choose your country on the quote form and the supplier will reply. Medicines listed here are not represented as approved or available in your country (including the United States, United Kingdom and Australia). Check your local rules and use a pharmacy licensed where you live."},
 }
 
 var previousKeywords = map[string][]string{
-	"sms-imessage":        {"sms, text message, text, imessage, i message, iphone, messages app"},
-	"international":       {"outside india, abroad, usa, us, uk, united kingdom, singapore, australia, international, my country, foreign, import"},
+	"sms-imessage": {"sms, text message, text, imessage, i message, iphone, messages app"},
+	"international": {
+		"outside india, abroad, usa, us, uk, united kingdom, singapore, australia, international, my country, foreign, import",
+		"outside india, abroad, usa, us, america, uk, united kingdom, britain, england, singapore, australia, international, my country, foreign, import, consumer, individual, wholesaler, importer",
+	},
 	"prescription-safety": {"prescription safe, prescription images, images safe, prescription image, prescription photo safe, prescription privacy, upload safe, parchi safe, rx safe"},
 }

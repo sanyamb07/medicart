@@ -114,7 +114,8 @@ var medicineWords = []string{"add", "need", "want", "chahiye", "do you have", "s
 	"strip", "strips", "capsule", "syrup", "injection", "mujhe"}
 
 var countryWords = []string{"usa", "u s a", "united states", "america", "american", "uk", "u k", "united kingdom", "britain", "england",
-	"scotland", "wales", "australia", "australian", "singapore", "outside india", "abroad", "my country", "another country", "overseas", "import", "importer"}
+	"scotland", "wales", "ireland", "australia", "australian", "new zealand", "singapore", "canada", "germany", "europe", "uae", "dubai",
+	"saudi", "nigeria", "kenya", "south africa", "malaysia", "philippines", "outside india", "abroad", "my country", "another country", "overseas", "import", "importer"}
 
 var usedForWords = []string{"used for", "use of", "uses of", "what is it for", "kis liye", "kisliye", "kis kaam", "what does it treat", "what is this medicine"}
 

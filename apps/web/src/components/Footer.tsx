@@ -5,7 +5,7 @@ import type { Category } from "../types";
 import Logo from "./Logo";
 import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
-import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, ENQUIRY_MARKETS, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 import { categoryPath } from "../lib/paths";
 
@@ -19,11 +19,13 @@ export default function Footer() {
 
   return (
     <footer className="mt-16 bg-ink-900 text-ink-300 pb-20 md:pb-0">
-      <div className="page grid grid-cols-2 gap-8 py-12 text-sm sm:grid-cols-4 lg:grid-cols-5">
+      <div className={`page grid grid-cols-2 gap-8 py-12 text-sm sm:grid-cols-4 ${QUOTES_ONLY ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <div className="col-span-2 sm:col-span-4 lg:col-span-2 max-w-sm">
           <Logo tone="light" />
           <p className="mt-4 leading-relaxed text-ink-300">
-            {CATALOGUE_ONLY
+            {QUOTES_ONLY
+              ? "A sourcing platform for licensed pharmacies, distributors, importers and healthcare businesses: search medicines marketed in India by brand or composition and request a quotation from a licensed supplier."
+              : CATALOGUE_ONLY
               ? "Search medicines by brand or salt, see pack and composition details, and compare brands that share an active ingredient."
               : t("footer.about")}
           </p>
@@ -47,6 +49,17 @@ export default function Footer() {
           <FooterLink to="/products">{t("footer.allProducts")}</FooterLink>
           <FooterLink to="/manufacturers">Manufacturers</FooterLink>
         </FooterCol>
+        {QUOTES_ONLY && (
+          <FooterCol title="Enquire from">
+            {ENQUIRY_MARKETS.map((m) => (
+              <FooterLink key={m.code} to={`/quote?country=${m.code}`}>
+                {m.name}
+              </FooterLink>
+            ))}
+            <FooterLink to="/quote?country=other">Other markets</FooterLink>
+            <FooterLink to="/quote?country=IN">India</FooterLink>
+          </FooterCol>
+        )}
         {CATALOGUE_ONLY ? (
           <FooterCol title="Contact">
             <FooterLink to="/enquiry">Make an enquiry</FooterLink>

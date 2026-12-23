@@ -13,8 +13,8 @@ import (
 // does not have yet, so it is not offered at all.
 
 const Emergency = "This could be serious. Please get medical help now:\n" +
-	"• In India, call 112 (emergency) or go to the nearest hospital emergency department.\n" +
-	"• Outside India, call your local emergency number.\n" +
+	"• Call your local emergency number: 911 in the United States, 999 in the United Kingdom, 000 in Australia, 112 in India and Europe.\n" +
+	"• Or go to the nearest hospital emergency department.\n" +
 	"Don't wait to see if it gets better, and don't rely on this chat. If someone is with you, ask them to help."
 
 // Warning signs: stop everything else and send the person to emergency care.
@@ -59,7 +59,7 @@ func healthReply(t, last string) (Reply, bool) {
 	}
 	if high := highFever(t); high {
 		return Reply{Text: "A temperature that high needs medical attention today. Please contact a doctor now, or go to a hospital. " +
-			"If there is also difficulty breathing, confusion, a seizure or a stiff neck, call 112 (in India) or your local emergency number.",
+			"If there is also difficulty breathing, confusion, a seizure or a stiff neck, call your local emergency number (911 US, 999 UK, 000 Australia, 112 India).",
 			Suggestions: []string{}, Links: []Link{}, Answered: true, Kind: "emergency", Article: "health-emergency"}, true
 	}
 	followUp := strings.HasPrefix(last, "health-") && last != "health-emergency" && len(strings.Fields(t)) <= 30 &&
@@ -76,16 +76,16 @@ func healthReply(t, last string) (Reply, bool) {
 	case allergic:
 		r.Article = "health-allergy"
 		r.Text = "Because of your allergy, it's important that a doctor or pharmacist chooses any medicine for you: they can check the ingredients against what you're allergic to. I can't do that safely here, so I won't suggest a medicine.\n" +
-			"When you speak to them, mention exactly what you're allergic to and what happened. If you ever get swelling of the face, lips or throat, or difficulty breathing, call 112 (in India) or your local emergency number immediately."
+			"When you speak to them, mention exactly what you're allergic to and what happened. If you ever get swelling of the face, lips or throat, or difficulty breathing, call your local emergency number (911 US, 999 UK, 000 Australia, 112 India) immediately."
 	case pregnant:
 		r.Article = "health-pregnancy"
 		r.Text = "I'm sorry you're feeling unwell. During pregnancy or while breastfeeding, please check with your doctor, midwife or a pharmacist before taking any medicine, including ones sold without a prescription. I can't suggest one for you.\n" +
-			"Contact your doctor or maternity unit promptly if you have bleeding, severe stomach pain, a severe headache, changes in your vision, a high temperature, or if your baby is moving less than usual. In an emergency, call 112 (in India)."
+			"Contact your doctor or maternity unit promptly if you have bleeding, severe stomach pain, a severe headache, changes in your vision, a high temperature, or if your baby is moving less than usual. In an emergency, call your local emergency number (911 US, 999 UK, 000 Australia, 112 India)."
 	case followUp && !symptom:
 		r.Article = last
 		r.Text = "Thank you for telling me. I still can't safely recommend a medicine from a chat: a doctor or pharmacist needs to consider your age, other conditions, allergies and the medicines you already take.\n" +
 			"A pharmacist can often advise on minor symptoms. If your doctor has already prescribed or recommended a medicine, tell me its name and I'll help you find it in the catalogue and request a quotation.\n" +
-			"Get medical help promptly if things get worse, don't improve in a few days, or you develop any warning signs such as difficulty breathing or chest pain (call 112 in India)."
+			"Get medical help promptly if things get worse, don't improve in a few days, or you develop any warning signs such as difficulty breathing or chest pain (call your local emergency number)."
 	default:
 		r.Article, r.Text = symptomGuide(t)
 		if hasAny(t, childWords...) {
@@ -129,21 +129,21 @@ func symptomGuide(t string) (string, string) {
 			"when the fever started",
 			"any other symptoms (cough, sore throat, rash, pain, vomiting)",
 			"any long-term conditions, allergies or medicines you take regularly") +
-			"\nRest and drink plenty of fluids. See a doctor promptly if the fever is very high, lasts more than three days, or comes with a rash, stiff neck, confusion or difficulty breathing (for those, call 112 in India)."
+			"\nRest and drink plenty of fluids. See a doctor promptly if the fever is very high, lasts more than three days, or comes with a rash, stiff neck, confusion or difficulty breathing (for those, call your local emergency number)."
 	case hasAny(t, "headache", "head ache", "migraine", "sir dard", "sar dard"):
 		return "health-headache", healthOpen + questions(
 			"how long you've had it and how it started",
 			"whether it's the worst headache you've had",
 			"any fever, stiff neck, vision changes, weakness or a recent head injury",
 			"any conditions, allergies or regular medicines") +
-			"\nA sudden, very severe headache, or one with a stiff neck, confusion, weakness, slurred speech or after a head injury, needs emergency care: call 112 (in India)."
+			"\nA sudden, very severe headache, or one with a stiff neck, confusion, weakness, slurred speech or after a head injury, needs emergency care: call your local emergency number."
 	case hasAny(t, "cough", "coughing", "khansi", "khaansi", "sore throat", "cold", "zukam", "jukam", "flu"):
 		return "health-cough", healthOpen + questions(
 			"how long you've had it",
 			"whether you have a fever or are bringing up phlegm or blood",
 			"any breathlessness or chest pain",
 			"your age, and any conditions such as asthma, allergies or regular medicines") +
-			"\nSee a doctor if a cough lasts more than three weeks or you cough up blood. Difficulty breathing or chest pain needs emergency care: call 112 (in India)."
+			"\nSee a doctor if a cough lasts more than three weeks or you cough up blood. Difficulty breathing or chest pain needs emergency care: call your local emergency number."
 	case hasAny(t, "stomach pain", "stomach ache", "abdominal pain", "tummy", "pet dard", "pet mein dard", "vomiting", "vomit", "ulti", "diarrhoea", "diarrhea", "loose motion", "loose motions", "dast", "nausea", "acidity", "gas", "constipation"):
 		return "health-stomach", healthOpen + questions(
 			"where the pain is and how severe it is",
@@ -151,12 +151,12 @@ func symptomGuide(t string) (string, string) {
 			"any vomiting, diarrhoea, fever or blood in vomit or stools",
 			"whether you can keep fluids down",
 			"your age, any pregnancy, conditions, allergies or regular medicines") +
-			"\nKeep sipping fluids. Get urgent help for severe or worsening pain, vomiting blood, black or bloody stools, or signs of dehydration such as very little urine (call 112 in India in an emergency)."
+			"\nKeep sipping fluids. Get urgent help for severe or worsening pain, vomiting blood, black or bloody stools, or signs of dehydration such as very little urine (in an emergency, call your local emergency number)."
 	}
 	return "health-general", healthOpen + questions(
 		"what you're feeling and where",
 		"when it started and whether it's getting better or worse",
 		"your age",
 		"any long-term conditions, allergies or medicines you take regularly") +
-		"\nIf you have difficulty breathing, chest pain, fainting, a seizure, or signs of a severe allergic reaction, call 112 (in India) or your local emergency number now."
+		"\nIf you have difficulty breathing, chest pain, fainting, a seizure, or signs of a severe allergic reaction, call your local emergency number (911 US, 999 UK, 000 Australia, 112 India) now."
 }

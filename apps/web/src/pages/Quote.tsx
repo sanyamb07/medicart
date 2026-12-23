@@ -3,7 +3,7 @@ import { ProductImage } from "../components/product/bits";
 import { productImage } from "../lib/illustration";
 import { marketerShort } from "../lib/catalog";
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
@@ -64,8 +64,17 @@ export default function Quote() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
   const detected = useDetectedCountry();
-  const country = form.countryCode || detected || "IN";
+  // A journey link (/quote?country=US) starts the form in that country;
+  // "other" leaves the choice to the buyer.
+  const [params] = useSearchParams();
+  const fromLink = (params.get("country") ?? "").toUpperCase();
+  const linked = /^[A-Z]{2}$/.test(fromLink) ? fromLink : "";
+  const country = form.countryCode || linked || detected || "IN";
   const india = country === "IN";
+  // Outside India OneTrueDose works with licensed businesses only: their
+  // details travel at the top of the notes (no change to the API contract).
+  const [biz, setBiz] = useState({ company: "", type: "", licence: "" });
+  const bizNote = india ? "" : `Business: ${biz.company.trim()}${biz.type ? ` (${biz.type})` : ""} · Licence or registration: ${biz.licence.trim()}`;
   // Controlled medicines: licensed buyers in India only (the API enforces it).
   const hasControlled = lines.some((l) => l.controlled);
   const blocked = hasControlled && !india;
@@ -80,7 +89,7 @@ export default function Quote() {
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty, asWritten: l.asWritten ?? "", method: l.method ?? "", history: l.history ?? [] })),
         requests: requests.map((r) => ({ text: r.text, qty: r.qty, asWritten: r.asWritten ?? "", history: r.history ?? [] })),
         source: quoteSource.get(),
-        notes: notes.trim(),
+        notes: [bizNote, notes.trim()].filter(Boolean).join("\n").slice(0, 1000),
         attachments: attachments.map((a) => a.token),
         originalInput: quoteOriginal.get(),
       };
@@ -251,7 +260,7 @@ export default function Quote() {
             <span className="label">Notes for the supplier (optional)</span>
             <textarea
               className="input min-h-20"
-              maxLength={1000}
+              maxLength={india ? 1000 : 700}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. brand only, no substitutes · needed by Friday"
@@ -262,7 +271,7 @@ export default function Quote() {
           </div>
         </section>
 
-        <section className="card space-y-4 p-5 sm:p-6 lg:sticky lg:top-36" aria-labelledby="quote-buyer">
+        <section className="card space-y-4 p-5 sm:p-6" aria-labelledby="quote-buyer">
           <h2 id="quote-buyer" className="font-sans text-lg font-semibold text-ink-900">
             Buyer details
           </h2>
@@ -280,6 +289,29 @@ export default function Quote() {
             countryError={fieldErr("countryCode")}
             phoneError={fieldErr("mobile")}
           />
+          {!india && (
+            <fieldset className="space-y-3 rounded-xl border border-ink-200 bg-ink-50 p-4">
+              <legend className="px-1 text-sm font-semibold text-ink-900">Your business</legend>
+              <p className="text-xs leading-relaxed text-ink-600">
+                Outside India, OneTrueDose accepts enquiries from licensed businesses only, subject to local regulations. The supplier may ask for
+                proof of your licence before quoting.
+              </p>
+              <Field label="Company name">
+                <input required maxLength={120} autoComplete="organization" className="input" value={biz.company} onChange={(e) => setBiz((b) => ({ ...b, company: e.target.value }))} />
+              </Field>
+              <Field label="Type of business">
+                <select required className="input" value={biz.type} onChange={(e) => setBiz((b) => ({ ...b, type: e.target.value }))}>
+                  <option value="">Choose one</option>
+                  {["Pharmacy", "Distributor or wholesaler", "Importer", "Hospital or clinic", "Other healthcare business"].map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Licence or registration number">
+                <input required maxLength={80} className="input" value={biz.licence} onChange={(e) => setBiz((b) => ({ ...b, licence: e.target.value }))} />
+              </Field>
+            </fieldset>
+          )}
           <Field label="Address (optional)" error={fieldErr("address")}>
             <input maxLength={300} autoComplete="street-address" className="input" value={form.address} onChange={set("address")} />
           </Field>
