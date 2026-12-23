@@ -284,7 +284,11 @@ func run() error {
 	router.GET("/healthz", healthz)
 	// Uptime monitors often probe with HEAD; answer it instead of 404.
 	router.HEAD("/healthz", healthz)
-	seo.NewHandlers(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID).Register(router)
+	seoHandlers := seo.NewHandlers(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID)
+	if !cfg.OrderingEnabled { // quotes-only storefront (OneTrueDose): the Trust & safety page
+		seoHandlers.WithPages("/trust")
+	}
+	seoHandlers.Register(router)
 	registerFileServing(router, store)
 	readyz := func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)

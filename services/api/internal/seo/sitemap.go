@@ -91,12 +91,15 @@ type URLs struct {
 	Categories    []GroupURL   `json:"categories"`
 	Manufacturers []GroupURL   `json:"manufacturers"`
 	Redirects     []Redirect   `json:"redirects"`
+	// Pages: fixed pages this storefront has beyond the shared ones
+	// (OneTrueDose's /trust), listed in pages.xml.
+	Pages []string `json:"pages"`
 }
 
 // Load reads the URL list for businessID's storefront.
 func Load(ctx context.Context, pool *db.Pool, siteURL, businessID string) (*URLs, error) {
 	u := &URLs{SiteURL: strings.TrimRight(siteURL, "/"), Products: []ProductURL{}, Categories: []GroupURL{},
-		Manufacturers: []GroupURL{}, Redirects: []Redirect{}}
+		Manufacturers: []GroupURL{}, Redirects: []Redirect{}, Pages: []string{}}
 
 	rows, err := pool.Query(ctx, `
 		SELECT s.slug, s.index_status, s.canonical_slug, s.updated_at,
@@ -218,6 +221,7 @@ func (u *URLs) Sitemap(name string) ([]byte, error) {
 		if len(u.Manufacturers) > 0 {
 			pages = append(pages, "/manufacturers")
 		}
+		pages = append(pages, u.Pages...)
 		for _, p := range pages {
 			set.URLs = append(set.URLs, urlEntry{Loc: u.SiteURL + p})
 		}
@@ -261,6 +265,13 @@ func render(v any) ([]byte, error) {
 type Handlers struct {
 	pool                *db.Pool
 	siteURL, businessID string
+	pages               []string
+}
+
+// WithPages adds storefront-specific fixed pages to the sitemap.
+func (h *Handlers) WithPages(paths ...string) *Handlers {
+	h.pages = append(h.pages, paths...)
+	return h
 }
 
 func NewHandlers(pool *db.Pool, siteURL, businessID string) *Handlers {
@@ -277,6 +288,9 @@ func (h *Handlers) Register(r gin.IRouter) {
 	}
 	r.GET("/api/v1/seo/urls", func(c *gin.Context) {
 		u, err := Load(c.Request.Context(), h.pool, h.siteURL, h.businessID)
+		if u != nil {
+			u.Pages = append([]string{}, h.pages...)
+		}
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -288,6 +302,9 @@ func (h *Handlers) Register(r gin.IRouter) {
 func (h *Handlers) xml(build func(*URLs, string) ([]byte, error)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		u, err := Load(c.Request.Context(), h.pool, h.siteURL, h.businessID)
+		if u != nil {
+			u.Pages = append([]string{}, h.pages...)
+		}
 		if err != nil {
 			httpx.Fail(c, err)
 			return
