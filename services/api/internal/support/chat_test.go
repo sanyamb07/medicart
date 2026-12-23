@@ -141,3 +141,17 @@ func TestMedicineNames(t *testing.T) {
 		}
 	}
 }
+
+// Greetings and thanks are not medicine names.
+func TestGreetingsAreNotMedicines(t *testing.T) {
+	as := defaults()
+	for _, m := range []string{"hello", "Hi!", "hey", "good morning", "namaste", "नमस्ते", "thanks", "Thank you", "ok"} {
+		r := Answer(as, facts, m, "")
+		if r.Action != "" || len(r.Names) != 0 || !r.Answered {
+			t.Errorf("%q: action %q, names %v, answered %v", m, r.Action, r.Names, r.Answered)
+		}
+	}
+	if r := Answer(as, facts, "hello I need crocin", ""); r.Action != "find_medicines" {
+		t.Errorf("greeting with a medicine: action %q, want find_medicines", r.Action)
+	}
+}

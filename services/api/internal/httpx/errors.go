@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // APIError is the single error shape the API returns. A stable machine-readable
@@ -97,6 +99,11 @@ func AsAPIError(err error) *APIError {
 	var ae *APIError
 	if errors.As(err, &ae) {
 		return ae
+	}
+	// Text PostgreSQL cannot store (a null character) came from the caller.
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && (pe.Code == "22021" || pe.Code == "22P05") {
+		return ErrBadRequest.WithMessage("The request contains characters that can't be used.").WithInternal(err)
 	}
 	return ErrInternal.WithInternal(err)
 }
