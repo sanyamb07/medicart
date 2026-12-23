@@ -1,4 +1,5 @@
-import { categoryPath, makerPath } from "../lib/paths";
+import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
+import { categoryPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
@@ -152,6 +153,7 @@ export default function Home() {
         <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
           <HowItWorks />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
+          <MakerGrid />
           <ProductRail
             id="packs"
             title="Manufacturer pack photos"
@@ -620,38 +622,26 @@ function MakerGrid() {
     queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
     staleTime: 10 * 60_000,
   });
-  const makers = (data?.data ?? []).slice(0, 12);
+  const makers = (data?.data ?? []).slice(0, 8);
   if (!isLoading && makers.length === 0) return null;
   return (
     <section aria-labelledby="makers-title">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <h2 id="makers-title" className="section-title">
-            Manufacturers in the catalogue
+            Browse by manufacturer
           </h2>
-          <p className="section-sub">Browse every product listed under a company</p>
+          <p className="section-sub">Every product listed under a company</p>
         </div>
         <Link to="/manufacturers" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">
           All manufacturers
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 sm:grid-cols-3 lg:grid-cols-4">
-        {isLoading &&
-          Array.from({ length: 8 }).map((_, i) => (
-            <li key={i} className="bg-white p-4">
-              <div className="skeleton h-4 w-2/3" />
-              <div className="skeleton mt-2 h-3 w-1/3" />
-            </li>
-          ))}
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {isLoading && Array.from({ length: 8 }).map((_, i) => <li key={i}><MakerTileSkeleton /></li>)}
         {makers.map((m) => (
-          <li key={m.slug} className="bg-white">
-            <Link to={makerPath(m.slug)} className="group flex h-full items-center justify-between gap-3 p-4 transition-colors hover:bg-ink-50">
-              <span className="min-w-0">
-                <span className="block truncate text-[15px] font-semibold text-ink-900">{m.name}</span>
-                <span className="mt-0.5 block text-xs text-ink-500 tabular">{m.products.toLocaleString("en-IN")} products</span>
-              </span>
-              <ArrowRight size={16} className="shrink-0 text-ink-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden />
-            </Link>
+          <li key={m.slug}>
+            <MakerTile maker={m} />
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { boot, reloadForNewDeploy } from "./lib/hydration";
+import { hydrationDone, reloadForNewDeploy } from "./lib/hydration";
 import { CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "./lib/features";
 import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
@@ -80,7 +80,7 @@ const AffiliateDashboard = page(() => import("./pages/AffiliateDashboard"));
 // however slow the device is (window "load" can fire before that).
 function HydrationDone() {
   useEffect(() => {
-    boot.hydrating = false;
+    hydrationDone();
   }, []);
   return null;
 }

@@ -5,6 +5,26 @@
  */
 export const boot = { hydrating: false };
 
+let release: () => void = () => {};
+const attached = new Promise<void>((r) => (release = r));
+
+/** Called once the page is attached (App.tsx <HydrationDone>). */
+export function hydrationDone() {
+  boot.hydrating = false;
+  release();
+}
+
+/**
+ * Resolves once the page is attached. A read that lands while React is still
+ * attaching a lazily loaded page would be drawn into it and no longer match the
+ * prerendered HTML (React error #418): the browser cache can answer before the
+ * page file arrives. The 8-second cap keeps a stalled page from blocking data.
+ */
+export function afterHydration(): Promise<void> | null {
+  if (!boot.hydrating) return null;
+  return Promise.race([attached, new Promise<void>((r) => setTimeout(r, 8000))]);
+}
+
 /** Runs once the page has loaded and the browser has nothing better to do. */
 export function whenIdle(run: () => void) {
   const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500));

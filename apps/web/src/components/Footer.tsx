@@ -116,7 +116,8 @@ export default function Footer() {
                 ? `© ${new Date().getFullYear()} ${BRAND_NAME}`
                 : t("footer.copyright", { year: new Date().getFullYear() })}
             </p>
-            <CountrySelector tone="light" />
+            {/* The quotes site has no prices or delivery markets to choose. */}
+            {!QUOTES_ONLY && <CountrySelector tone="light" />}
           </div>
           <p>{t("footer.medicalDisclaimer")}</p>
         </div>

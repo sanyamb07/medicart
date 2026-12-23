@@ -1,11 +1,14 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, type Envelope } from "../lib/api";
-import { makerPath } from "../lib/paths";
 import { useNoIndex, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import type { MakerSummary } from "../types";
+import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
+
+type Sort = "products" | "name";
 
 export default function Manufacturers() {
   useSeo({
@@ -20,26 +23,95 @@ export default function Manufacturers() {
     staleTime: 5 * 60_000,
   });
   useNoIndex(data?.data.length === 0); // nothing to list yet
+
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<Sort>("products");
+  const all = useMemo(() => data?.data ?? [], [data]);
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = all.filter((m) => {
+      const name = m.name.toLowerCase();
+      return words.every((w) => name.includes(w));
+    });
+    return sort === "name" ? [...hit].sort((a, b) => a.name.localeCompare(b.name)) : hit;
+  }, [all, q, sort]);
+  const total = all.reduce((n, m) => n + m.products, 0);
+
   return (
-    <div className="page max-w-4xl py-8">
-      <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Manufacturers</h1>
-      <p className="mt-1 text-ink-500">
-        Companies whose name we have confirmed on their own listings. Many products do not have a confirmed company yet.
-      </p>
-      <ul className="mt-6 divide-y divide-ink-200 overflow-hidden rounded-2xl border border-ink-200/80 bg-white">
-        {isLoading && <li className="p-4 text-ink-500">Loading…</li>}
-        {(data?.data ?? []).map((m) => (
+    <div className="page py-8 sm:py-10">
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
+        <Link to="/" className="hover:text-ink-800">Home</Link>
+        <span aria-hidden className="mx-1.5">/</span>
+        <span className="text-ink-800">Manufacturers</span>
+      </nav>
+      <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">Manufacturers</h1>
+          <p className="mt-2 text-ink-500">
+            Companies whose name we have confirmed on their own listings. Many products do not have a confirmed company yet.
+          </p>
+          {all.length > 0 && (
+            <p className="mt-3 text-sm text-ink-600 tabular">
+              <strong className="font-semibold text-ink-900">{all.length}</strong> companies ·{" "}
+              <strong className="font-semibold text-ink-900">{total.toLocaleString("en-US")}</strong> listed products
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="relative block sm:w-72">
+            <span className="sr-only">Filter manufacturers</span>
+            <Search size={18} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-400" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Filter by company name"
+              className="input h-11 w-full ps-10 pe-10"
+            />
+            {q && (
+              <button type="button" onClick={() => setQ("")} className="icon-btn absolute end-1 top-1/2 h-9 w-9 -translate-y-1/2" aria-label="Clear filter">
+                <X size={16} aria-hidden />
+              </button>
+            )}
+          </label>
+          <div role="group" aria-label="Sort manufacturers" className="inline-flex h-11 rounded-xl border border-ink-200 bg-white p-1 text-sm font-medium">
+            {(["products", "name"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={sort === s}
+                onClick={() => setSort(s)}
+                className={`flex-1 rounded-lg px-3 whitespace-nowrap transition-colors ${sort === s ? "bg-brand-700 text-white" : "text-ink-600 hover:text-ink-900"}`}
+              >
+                {s === "products" ? "Most products" : "A–Z"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy={isLoading}>
+        {isLoading && Array.from({ length: 12 }).map((_, i) => <li key={i}><MakerTileSkeleton /></li>)}
+        {shown.map((m) => (
           <li key={m.slug}>
-            <Link to={makerPath(m.slug)} className="flex items-center gap-4 p-4 hover:bg-ink-50">
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink-900">{m.name}</span>
-                <span className="block text-sm text-ink-500">{m.products.toLocaleString("en-IN")} products</span>
-              </span>
-              <ChevronRight size={18} className="text-ink-300" aria-hidden />
-            </Link>
+            <MakerTile maker={m} />
           </li>
         ))}
       </ul>
+      {!isLoading && all.length > 0 && shown.length === 0 && (
+        <div className="mt-8 rounded-2xl border border-dashed border-ink-300 bg-white p-8 text-center">
+          <p className="font-semibold text-ink-900">No company matches “{q}”</p>
+          <p className="mt-1 text-sm text-ink-500">
+            The medicine may still be listed without a confirmed company.{" "}
+            <Link to={`/products?q=${encodeURIComponent(q)}`} className="font-semibold text-brand-700 underline underline-offset-2">
+              Search products for “{q}”
+            </Link>
+          </p>
+        </div>
+      )}
+      <p aria-live="polite" className="sr-only">
+        {q ? `${shown.length} companies match` : ""}
+      </p>
     </div>
   );
 }

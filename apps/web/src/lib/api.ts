@@ -5,6 +5,8 @@
 // from the API's { code, message, fields } shape are thrown as ApiError so
 // callers can branch on `code` (e.g. "prescription_required") instead of
 // string-matching the message.
+import { afterHydration } from "./hydration";
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
 
 // The storefront a shopper is currently browsing. Production would resolve
@@ -43,6 +45,8 @@ function withStorefrontKey(path: string, method: string): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Reads wait for the prerendered page to be attached; writes never wait.
+  if ((init?.method ?? "GET") === "GET") await afterHydration();
   const res = await fetch(`${BASE_URL}${withStorefrontKey(path, init?.method ?? "GET")}`, {
     ...init,
     credentials: "include",
