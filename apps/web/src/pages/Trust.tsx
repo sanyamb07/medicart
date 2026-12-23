@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ClipboardCheck, FileLock2, Flag, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { BRAND_NAME } from "../lib/brand";
 import { useSeo } from "../lib/seo";
+import { breadcrumbs } from "../lib/seoText";
 import { OPEN_SUPPORT, useSupportConfig } from "../lib/support";
 import { SupportRequestForm } from "../components/support/SupportForms";
 
@@ -38,6 +39,7 @@ export default function Trust() {
     title: "Trust & safety",
     description: `How ${BRAND_NAME} works, what is checked and what isn't, how your information and prescriptions are handled, and how to report a concern.`,
     path: "/trust",
+    jsonLd: breadcrumbs([{ name: "Trust & safety" }]),
   });
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -46,6 +48,12 @@ export default function Trust() {
 
   return (
     <div className="page max-w-3xl space-y-5 py-8">
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
+        <Link to="/" className="hover:text-ink-900">
+          Home
+        </Link>{" "}
+        / <span className="text-ink-700">Trust &amp; safety</span>
+      </nav>
       <header>
         <h1 className="text-2xl font-bold text-ink-900">Trust &amp; safety</h1>
         <p className="mt-2 text-ink-600">How {BRAND_NAME} works, what we check and what we don't, how your information is handled, and how to tell us about a problem.</p>

@@ -17,6 +17,12 @@ export interface SeoInput {
   path?: string;
   /** Locales the page exists in (one per LIVE market). */
   locales?: string[];
+  /**
+   * Language versions that are separate pages (e.g. the country pages): each
+   * hreflang with its own path, the page itself included. Replaces `locales`.
+   * Only for pages whose versions really differ; product pages keep en-IN.
+   */
+  alternates?: { hreflang: string; path: string }[];
   jsonLd?: object | object[] | null;
   image?: string | null;
   /** Internal search results and similar pages: crawlable links, not indexed. */
@@ -56,7 +62,9 @@ function buildHead(s: SeoInput, currentPath: string): Head {
       { rel: "canonical", href: url },
       // One market today: every page exists in en-IN, which is also x-default.
       // With /xx/ market paths each locale gets its own URL here.
-      ...(s.locales ?? ["en-IN"]).concat("x-default").map((hreflang) => ({ rel: "alternate", href: url, hreflang })),
+      ...(s.alternates
+        ? s.alternates.map((a) => ({ rel: "alternate", href: SITE_URL + a.path, hreflang: a.hreflang }))
+        : (s.locales ?? ["en-IN"]).concat("x-default").map((hreflang) => ({ rel: "alternate", href: url, hreflang }))),
     ],
     ld: s.jsonLd ? JSON.stringify(s.jsonLd) : "",
   };
@@ -96,6 +104,10 @@ function applyHead(h: Head) {
   document.title = h.title;
   for (const [attr, key, content] of h.metas) setMeta(attr, key, content);
   for (const l of h.links) setLink(l.rel, l.href, l.hreflang);
+  // A language listed by the previous page but not this one must go.
+  const langs = new Set(h.links.map((l) => l.hreflang).filter(Boolean));
+  for (const el of document.head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]'))
+    if (!langs.has(el.hreflang)) el.remove();
   let script = document.getElementById("ld-json") as HTMLScriptElement | null;
   if (h.ld) {
     if (!script) {
