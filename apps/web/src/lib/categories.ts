@@ -1,3 +1,4 @@
+import { QUOTES_ONLY } from "./features";
 // Visual identity for storefront categories. The API owns which categories
 // exist (GET /api/v1/categories); this file only decides how each one looks.
 // Unknown slugs fall back to a neutral identity so a newly added category
@@ -61,7 +62,11 @@ export function categoryLook(slug: string): CategoryLook {
  * examples of what can be searched (salt, brand, need) — not a claim about
  * what other customers search for, which the API does not expose.
  */
-export const SEARCH_SUGGESTIONS = ["Paracetamol", "Vitamin C", "Cetirizine", "Atorvastatin", "Glucometer strips", "ORS"];
+// The quotes site deals in prescription medicines: suggest compositions with
+// many brands in its catalogue (checked 23 Dec 2026), not consumer products.
+export const SEARCH_SUGGESTIONS = QUOTES_ONLY
+  ? ["Amoxicillin", "Azithromycin", "Metformin", "Rosuvastatin", "Atorvastatin", "Pantoprazole"]
+  : ["Paracetamol", "Vitamin C", "Cetirizine", "Atorvastatin", "Glucometer strips", "ORS"];
 
 export function titleCase(s: string) {
   // Catalogue imports arrive in SHOUTING CASE ("AUGMENTIN 625MG"); render
