@@ -152,7 +152,6 @@ export default function Home() {
         <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
           <HowItWorks />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
-          <MakerGrid />
           <ProductRail
             id="packs"
             title="Manufacturer pack photos"
@@ -317,12 +316,7 @@ function Hero() {
             {QUOTES_ONLY ? "Medicine sourcing for licensed businesses" : MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-4 text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.4rem]">
-            {QUOTES_ONLY ? (
-              <>
-                Source medicines from India,
-                <span className="block text-brand-700">with a quote you control.</span>
-              </>
-            ) : MARKETPLACE ? (
+            {MARKETPLACE ? (
               <>
                 Medicine quotes,
                 <span className="block text-brand-700">in one list.</span>
