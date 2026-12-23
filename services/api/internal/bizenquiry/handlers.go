@@ -41,6 +41,27 @@ func (h *Handlers) RegisterPublic(r gin.IRouter) {
 func (h *Handlers) RegisterAdmin(r gin.IRouter) {
 	r.GET("/business-enquiries", h.list)
 	r.PUT("/business-enquiries/:id", h.update)
+	r.GET("/business-enquiries/summary", h.summary)
+}
+
+func (h *Handlers) summary(c *gin.Context) {
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	days := 30
+	switch c.Query("days") {
+	case "7":
+		days = 7
+	case "90":
+		days = 90
+	}
+	s, err := h.repo.Summarise(c.Request.Context(), businessID, days)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, s)
 }
 
 func (h *Handlers) create(c *gin.Context) {

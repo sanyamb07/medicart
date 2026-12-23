@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -192,4 +193,78 @@ func (r *Repo) Update(ctx context.Context, businessID, id, userID string, in Upd
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// Summary is the staff report: enquiries in a period by status and by
+// destination market, and how many reached "verified" (qualified leads).
+type Summary struct {
+	Days      int            `json:"days"`
+	Total     int            `json:"total"`
+	Qualified int            `json:"qualified"`
+	ByStatus  map[string]int `json:"byStatus"`
+	ByMarket  []MarketCount  `json:"byMarket"`
+	// Funnel from the anonymous event log (consenting visitors only).
+	CountryPageViews int `json:"countryPageViews"`
+	FormStarted      int `json:"formStarted"`
+	FormSubmitted    int `json:"formSubmitted"`
+}
+
+type MarketCount struct {
+	Market    string `json:"market"`
+	Total     int    `json:"total"`
+	Qualified int    `json:"qualified"`
+}
+
+// Summarise reports the last `days` days for one storefront. The event
+// counts are site-wide (the event log has no storefront).
+func (r *Repo) Summarise(ctx context.Context, businessID string, days int) (Summary, error) {
+	s := Summary{Days: days, ByStatus: map[string]int{}, ByMarket: []MarketCount{}}
+	rows, err := r.db.Query(ctx, `
+		SELECT destination_market, status, count(*)::int, count(verified_at)::int FROM business_enquiries
+		WHERE business_id = $1 AND created_at > now() - make_interval(days => $2)
+		GROUP BY 1, 2`, businessID, days)
+	if err != nil {
+		return s, err
+	}
+	byMarket := map[string]*MarketCount{}
+	for rows.Next() {
+		var market, status string
+		var n, verified int
+		if err := rows.Scan(&market, &status, &n, &verified); err != nil {
+			rows.Close()
+			return s, err
+		}
+		s.Total += n
+		s.Qualified += verified
+		s.ByStatus[status] += n
+		m := byMarket[market]
+		if m == nil {
+			m = &MarketCount{Market: market}
+			byMarket[market] = m
+		}
+		m.Total += n
+		m.Qualified += verified
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return s, err
+	}
+	for _, m := range byMarket {
+		s.ByMarket = append(s.ByMarket, *m)
+	}
+	sort.Slice(s.ByMarket, func(i, j int) bool {
+		if s.ByMarket[i].Total != s.ByMarket[j].Total {
+			return s.ByMarket[i].Total > s.ByMarket[j].Total
+		}
+		return s.ByMarket[i].Market < s.ByMarket[j].Market
+	})
+	err = r.db.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE event_name = 'country_page_viewed')::int,
+		       count(*) FILTER (WHERE event_name = 'business_enquiry_started')::int,
+		       count(*) FILTER (WHERE event_name = 'business_enquiry_submitted')::int
+		FROM analytics_events
+		WHERE created_at > now() - make_interval(days => $1)
+		  AND event_name IN ('country_page_viewed', 'business_enquiry_started', 'business_enquiry_submitted')`, days).
+		Scan(&s.CountryPageViews, &s.FormStarted, &s.FormSubmitted)
+	return s, err
 }

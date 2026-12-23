@@ -30,6 +30,17 @@ var allowedEvents = map[string]bool{
 	"payment_failed":          true,
 	"order_completed":         true,
 	"whatsapp_handoff_opened": true,
+	// A product enquiry sent to WhatsApp (product id and Rx flag only).
+	"whatsapp_enquiry": true,
+	// Global growth (docs/GLOBAL_MARKETING_ANALYTICS.md). Properties are
+	// codes and counts only: a country code, a buyer type, a slug — never
+	// what someone typed.
+	"manufacturer_viewed":        true,
+	"country_page_viewed":        true,
+	"trust_page_viewed":          true,
+	"business_enquiry_started":   true,
+	"business_enquiry_submitted": true,
+	"business_enquiry_failed":    true,
 }
 
 const (

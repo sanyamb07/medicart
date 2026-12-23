@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
+import { track } from "../lib/analytics";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { BRAND_NAME } from "../lib/brand";
@@ -66,11 +67,22 @@ export default function BusinessEnquiry() {
   });
 
   const [form, setForm] = useState({ ...EMPTY, registrationCountry: preset, destinationMarket: preset });
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  // Funnel events carry codes only (country, buyer type, number of fields to
+  // correct), never anything the buyer typed.
+  const [started, setStarted] = useState(false);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    if (!started && k !== "website") {
+      setStarted(true);
+      track("business_enquiry_started", { country: preset || null });
+    }
     setForm((f) => ({ ...f, [k]: e.target.value }));
+  };
 
   const submit = useMutation({
     mutationFn: () => api.post<Envelope<{ reference: string }>>("/api/v1/business-enquiries", form),
+    onSuccess: () => track("business_enquiry_submitted", { country: form.destinationMarket, buyerType: form.buyerType }),
+    onError: (e) =>
+      track("business_enquiry_failed", { fields: e instanceof ApiError && e.fields ? Object.keys(e.fields).length : 0, status: e instanceof ApiError ? e.status : 0 }),
   });
   const fieldErr = (k: string) => (submit.error instanceof ApiError ? submit.error.fields?.[k] : undefined);
 

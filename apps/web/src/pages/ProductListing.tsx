@@ -118,6 +118,11 @@ export default function ProductListing() {
     if (q && data.data.length === 0) track("search_no_results", { query_len: q.length });
   }, [data, isLoading, q]);
 
+  // A manufacturer page view (first page, unfiltered): the maker's slug only.
+  useEffect(() => {
+    if (maker && page === 1) track("manufacturer_viewed", { maker });
+  }, [maker, page]);
+
   const categoryName = summary?.name ?? categories?.data.find((c) => c.slug === category)?.name;
   const brandName = brands?.data.find((b) => b.slug === brand)?.name;
   const title = q ? `Results for “${q}”` : categoryName ?? (order ? "Order online" : rx === "otc" ? "Everyday essentials" : rx === "rx" ? "Prescription medicines" : "All products");

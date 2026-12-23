@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { track } from "../lib/analytics";
 import { ChevronRight } from "lucide-react";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { absoluteUrl, useSeo } from "../lib/seo";
@@ -224,6 +226,7 @@ const TRUST_TOPICS: Record<TrustTopicSlug, Topic> = {
 export default function TrustTopic({ slug }: { slug: TrustTopicSlug }) {
   const t = TRUST_TOPICS[slug];
   const path = `/trust/${slug}`;
+  useEffect(() => track("trust_page_viewed", { topic: slug }), [slug]);
   useSeo({
     title: t.title,
     description: t.description,

@@ -72,6 +72,7 @@ export default function AdminBusinessEnquiries() {
           <Link to="/admin/support" className="text-sm font-medium text-brand-600 hover:underline">Support</Link>
         </div>
       </div>
+      <SummaryPanel />
       <label className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600">
         Show
         <select className="input h-9 w-auto text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -95,6 +96,76 @@ export default function AdminBusinessEnquiries() {
         </ul>
       )}
     </div>
+  );
+}
+
+interface Summary {
+  days: number;
+  total: number;
+  qualified: number;
+  byStatus: Record<string, number>;
+  byMarket: { market: string; total: number; qualified: number }[];
+  countryPageViews: number;
+  formStarted: number;
+  formSubmitted: number;
+}
+
+function SummaryPanel() {
+  const [days, setDays] = useState(30);
+  const q = useQuery({
+    queryKey: ["business-enquiries-summary", days],
+    queryFn: () => api.get<Envelope<Summary>>(`/api/v1/admin/business-enquiries/summary?days=${days}`).then((r) => r.data),
+    retry: false,
+  });
+  const s = q.data;
+  return (
+    <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-slate-900">Last {days} days</h2>
+        <select className="input h-8 w-auto text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
+          <option value={7}>7 days</option>
+          <option value={30}>30 days</option>
+          <option value={90}>90 days</option>
+        </select>
+      </div>
+      {!s ? (
+        <p className="mt-2 text-xs text-slate-500">{q.isError ? "Could not load the summary." : "Loading…"}</p>
+      ) : (
+        <>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+            {[
+              ["Country page views", s.countryPageViews],
+              ["Forms started", s.formStarted],
+              ["Forms sent", s.formSubmitted],
+              ["Enquiries stored", s.total],
+              ["Qualified (verified)", s.qualified],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-xl bg-slate-50 p-2">
+                <dt className="text-[11px] text-slate-500">{k}</dt>
+                <dd className="text-lg font-bold text-slate-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {s.byMarket.length > 0 && (
+            <table className="mt-3 w-full text-left text-xs">
+              <thead className="text-slate-500">
+                <tr><th className="py-1 font-medium">Destination market</th><th className="py-1 font-medium">Enquiries</th><th className="py-1 font-medium">Qualified</th></tr>
+              </thead>
+              <tbody>
+                {s.byMarket.map((m) => (
+                  <tr key={m.market} className="border-t border-slate-100">
+                    <td className="py-1">{country(m.market)}</td><td className="py-1">{m.total}</td><td className="py-1">{m.qualified}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mt-2 text-[11px] text-slate-500">
+            Page views and form starts count only visitors who allowed analytics; stored enquiries count everyone.
+          </p>
+        </>
+      )}
+    </section>
   );
 }
 

@@ -127,3 +127,41 @@ func TestBusinessEnquiryWorkflow(t *testing.T) {
 		t.Errorf("unknown id: %d", code)
 	}
 }
+
+func TestBusinessEnquirySummary(t *testing.T) {
+	r := bizEnquiryRouter()
+	ctx := context.Background()
+	in := validBizEnquiry()
+	in["destinationMarket"] = "AU"
+	for i := 0; i < 2; i++ {
+		if code, b := call(t, r, http.MethodPost, "/api/v1/business-enquiries", in); code != http.StatusCreated {
+			t.Fatalf("create: %d %v", code, b)
+		}
+	}
+	var id string
+	_ = pool.QueryRow(ctx, `SELECT id::text FROM business_enquiries WHERE destination_market = 'AU' ORDER BY created_at DESC LIMIT 1`).Scan(&id)
+	for _, s := range []string{"verifying", "verified"} {
+		if code, _ := call(t, r, http.MethodPut, "/admin/business-enquiries/"+id, map[string]any{"status": s}); code != http.StatusNoContent {
+			t.Fatalf("to %s: %d", s, code)
+		}
+	}
+	_, _ = pool.Exec(ctx, `INSERT INTO analytics_events (event_name, anon_id, properties) VALUES
+		('business_enquiry_started', 'a', '{"country":"AU"}'), ('business_enquiry_submitted', 'a', '{"country":"AU"}')`)
+	code, b := call(t, r, http.MethodGet, "/admin/business-enquiries/summary?days=7", nil)
+	d := data(b)
+	if code != http.StatusOK || d["days"] != float64(7) {
+		t.Fatalf("summary: %d %v", code, b)
+	}
+	var au map[string]any
+	for _, m := range d["byMarket"].([]any) {
+		if m.(map[string]any)["market"] == "AU" {
+			au = m.(map[string]any)
+		}
+	}
+	if au == nil || au["total"].(float64) < 2 || au["qualified"].(float64) < 1 {
+		t.Errorf("AU market: %v", au)
+	}
+	if d["qualified"].(float64) < 1 || d["formStarted"].(float64) < 1 || d["formSubmitted"].(float64) < 1 {
+		t.Errorf("summary counts: %v", d)
+	}
+}

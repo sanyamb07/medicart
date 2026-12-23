@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { track } from "../lib/analytics";
 import { BRAND_NAME } from "../lib/brand";
 import { useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
@@ -143,6 +145,8 @@ const tapLink = `${link} inline-block py-2.5`;
 export default function CountryPage() {
   const { pathname } = useLocation();
   const c = COUNTRIES.find((x) => x.path === pathname.replace(/\/$/, "")) ?? COUNTRIES[0];
+  const code = c.path === "/uk" ? "GB" : c.path.slice(1).toUpperCase();
+  useEffect(() => track("country_page_viewed", { country: code }), [code]);
   useSeo({
     title: c.title,
     description: c.description,
@@ -230,7 +234,7 @@ export default function CountryPage() {
             manufacturers. A listing is not a statement that a product is approved in, or can be supplied to, {c.name}.
           </p>
           <p className="mt-2">
-            Use the <Link to={`/business-enquiry?country=${c.path === "/uk" ? "GB" : c.path.slice(1).toUpperCase()}`} className={link}>business enquiry form</Link>.
+            Use the <Link to={`/business-enquiry?country=${code}`} className={link}>business enquiry form</Link>.
             Tell us your company, its registration and licence details, the products you're looking into, and the quantities. We{" "}
             <Link to="/trust/buyer-verification" className={link}>check your company and licence</Link> before any quotation, and suppliers
             may ask for further proof. How we handle your details is set out in{" "}
