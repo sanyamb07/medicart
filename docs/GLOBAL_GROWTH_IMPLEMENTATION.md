@@ -66,4 +66,11 @@ Tests and checks:
 
 Benchmark: no change expected; the site change only adds a breadcrumb to one page.
 
-Deploy: site part on branch `growth/batch1` (`497ee60`), not yet deployed.
+Deploy: approved by the owner and deployed on 23 December 2026 as site commit `9b5d0ae`.
+- The audit before publishing showed P1 0; the only change was `/trust`.
+- Checks after publishing passed: script and style files, `/products` content, the sitemap, and 404 for unknown pages.
+- Live check: 113 URLs, 0 problems, median 513 ms.
+- `/trust` now serves BreadcrumbList.
+- No API deploy was needed.
+
+Owner decision (same day): in the US, UK and Australia OneTrueDose serves licensed businesses only, not consumers (compliance brief, section 6).
