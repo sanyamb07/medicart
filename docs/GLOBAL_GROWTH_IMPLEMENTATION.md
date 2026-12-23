@@ -31,3 +31,39 @@ Ground rules that apply to every batch:
   - The SEO audit gains a forbidden-claims check.
 - Open owner decisions are listed in section 6 of the compliance brief.
 - Deployed: nothing (documentation only).
+
+## Batch 1: technical SEO and international architecture (built 23 December 2026; site part awaiting deploy approval)
+
+Done:
+- **SEO audit, new checks** (`infra/seo/audit.mjs`, on master as `e11a5eb`; the nightly job uses them from now on):
+  - P1 `hreflang`: invalid code, a language listed twice, a target that is missing, not indexable or off-site, a page that doesn't list itself, a one-way pair.
+  - P1 `claims`: shipping abroad, regulator approval, "legal to import", GMP certification, guaranteed delivery, licensed abroad; and "no prescription needed" on a prescription medicine. Quoted label text like "an FDA-approved test" is allowed.
+  - P1 `broken-link`: a link to a product, category or manufacturer page that wasn't built.
+  - P2 `link-unknown`: a link to a path that is not a page, a file or an app route (read from `App.tsx`).
+  - P2 `duplicate-content`: indexable pages with identical visible text.
+- **Wording rules** added to the compliance brief (section 7): what is blocked automatically, what is checked by review, and approved phrasing.
+- **Per-page language alternates** (`apps/web/src/lib/seo.ts`): `useSeo({ alternates })` for pages whose language versions are separate pages (the coming country pages). Every other page keeps `en-IN` + `x-default`. Languages left over from the previous page are removed during in-app navigation.
+- **`/trust` breadcrumbs**: visible breadcrumb and BreadcrumbList, like `/about`.
+
+Not changed, on purpose: product pages keep `en-IN` only; no URL, slug, title or sitemap entry changed; no API change, so manufacturer responses are untouched.
+
+Tests and checks:
+- TypeScript and ESLint clean.
+- Each new audit check was tested by planting the problem in a copy of the build, with these results:
+  - hreflang: 3 of 3 caught.
+  - Claims: 3 of 3 caught.
+  - Broken link: caught.
+  - Unknown link: caught.
+  - Duplicate page: caught.
+  - The audit exited 1 each time, which blocks publishing.
+- On the live build (2e2855c) all new checks are clean, with no false positives.
+- Build of `497ee60` (branch `growth/batch1`): 3,409 pages, P1 0, P2 142 (the known long titles), P3 5,114 (catalogue gaps), P4 0 (was 1: `/trust`).
+- Compared with the live build:
+  - 0 pages added or removed, and 0 sitemap changes.
+  - The only page whose SEO tags changed is `/trust`.
+  - All 3,411 HTML files have identical canonical and hreflang tags.
+- Browser check on a 390 px phone: `/trust` breadcrumb shows; hreflang stays correct across in-app navigation; no page errors.
+
+Benchmark: no change expected; the site change only adds a breadcrumb to one page.
+
+Deploy: site part on branch `growth/batch1` (`497ee60`), not yet deployed.
