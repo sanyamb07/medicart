@@ -35,12 +35,18 @@ async function get(url) {
 }
 const realFetch = globalThis.fetch;
 
+// The trust topics: keep in step with src/lib/trust.ts (TRUST_TOPIC_SLUGS) and
+// the API's pages sitemap (services/api/cmd/api/main.go).
+const TRUST_TOPIC_SLUGS = ["how-it-works", "supplier-verification", "buyer-verification", "product-documentation",
+  "regulatory-transparency", "data-protection", "international-enquiries"];
+
 const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
 
 // Which source file draws an address, to preload its chunk with the page.
 const pageSource = (path) =>
   path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
   : ["/us", "/uk", "/au"].includes(path) ? "CountryPage"
+  : path === "/business-enquiry" ? "BusinessEnquiry" : path.startsWith("/trust/") ? "TrustTopic"
   : /^\/products\/(?!page\/)/.test(path) ? "ProductDetail" : "ProductListing";
 
 /** The page's chunk and the chunks it imports, minus what every page loads. */
@@ -142,6 +148,8 @@ async function main() {
     "/us", // business pages for the US, UK and Australia (pages/CountryPage.tsx)
     "/uk",
     "/au",
+    "/business-enquiry", // pages/BusinessEnquiry.tsx
+    ...TRUST_TOPIC_SLUGS.map((s) => `/trust/${s}`), // pages/TrustTopic.tsx
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),

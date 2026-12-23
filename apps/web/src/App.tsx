@@ -6,6 +6,7 @@ import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
 import { gaPageView } from "./lib/ga";
 import { useNoIndex } from "./lib/seo";
+import { TRUST_TOPIC_SLUGS } from "./lib/trust";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import DemoBanner from "./components/DemoBanner";
@@ -33,6 +34,8 @@ const Cart = page(() => import("./pages/Cart"));
 const Quote = page(() => import("./pages/Quote"));
 const Trust = page(() => import("./pages/Trust"));
 const CountryPage = page(() => import("./pages/CountryPage"));
+const BusinessEnquiry = page(() => import("./pages/BusinessEnquiry"));
+const TrustTopic = page(() => import("./pages/TrustTopic"));
 const EnquiryStatus = page(() => import("./pages/EnquiryStatus"));
 const SupportChat = page(() => import("./components/support/SupportChat"));
 const Enquiry = page(() => import("./pages/Enquiry"));
@@ -58,6 +61,7 @@ const AdminCustomers = page(() => import("./pages/admin/AdminCustomers"));
 const AdminEnquiries = page(() => import("./pages/admin/AdminEnquiries"));
 const AdminInsights = page(() => import("./pages/admin/AdminInsights"));
 const AdminSupport = page(() => import("./pages/admin/AdminSupport"));
+const AdminBusinessEnquiries = page(() => import("./pages/admin/AdminBusinessEnquiries"));
 const PlatformLogin = page(() => import("./pages/platform/PlatformLogin"));
 const PlatformBusinesses = page(() => import("./pages/platform/PlatformBusinesses"));
 const PlatformProducts = page(() => import("./pages/platform/PlatformProducts"));
@@ -169,6 +173,10 @@ export default function App() {
                 <Route key={path} path={path} element={<CountryPage />} />
               ))}
               <Route path="/enquiry-status" element={<EnquiryStatus />} />
+              <Route path="/business-enquiry" element={<BusinessEnquiry />} />
+              {TRUST_TOPIC_SLUGS.map((slug) => (
+                <Route key={slug} path={`/trust/${slug}`} element={<TrustTopic slug={slug} />} />
+              ))}
             </>
           )}
           {CATALOGUE_ONLY ? (
@@ -221,6 +229,7 @@ export default function App() {
           <Route path="/admin/enquiries" element={<AdminEnquiries />} />
           <Route path="/admin/insights" element={<AdminInsights />} />
           <Route path="/admin/support" element={<AdminSupport />} />
+          <Route path="/admin/business-enquiries" element={<AdminBusinessEnquiries />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -77,6 +77,7 @@ export default function AdminSupport() {
           <Link to="/admin/enquiries" className="text-sm font-medium text-brand-600 hover:underline">
             Enquiries
           </Link>
+          <Link to="/admin/business-enquiries" className="text-sm font-medium text-brand-600 hover:underline">Business enquiries</Link>
           <Link to="/admin/insights" className="text-sm text-slate-400 hover:text-slate-600">
             Insights
           </Link>

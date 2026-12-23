@@ -5,8 +5,19 @@ import { BRAND_NAME } from "../lib/brand";
 import { IMPORT_NOTE, INTERNATIONAL_RULE, QUOTES_ONLY } from "../lib/features";
 import { useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
+import type { TrustTopicSlug } from "../lib/trust";
 import { OPEN_SUPPORT, useSupportConfig } from "../lib/support";
 import { SupportRequestForm } from "../components/support/SupportForms";
+
+const TOPIC_LINKS: [TrustTopicSlug, string][] = [
+  ["how-it-works", "How the platform works"],
+  ["supplier-verification", "Supplier verification"],
+  ["buyer-verification", "Buyer verification"],
+  ["product-documentation", "Product authenticity and documentation"],
+  ["regulatory-transparency", "Regulatory transparency"],
+  ["data-protection", "Privacy and data protection"],
+  ["international-enquiries", "International B2B enquiries"],
+];
 
 const STEPS = [
   ["Find your medicines", "Type or say their names in OneTrueDose AI, or add them from the catalogue."],
@@ -73,6 +84,20 @@ export default function Trust() {
           ))}
         </nav>
       </header>
+
+      <section aria-labelledby="topics" className="card p-5">
+        <h2 id="topics" className="text-base font-semibold text-ink-900">Trust topics in detail</h2>
+        <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+          {TOPIC_LINKS.map(([slug, label]) => (
+            <li key={slug}>
+              <Link to={`/trust/${slug}`} className="font-medium text-brand-700 underline-offset-2 hover:underline">{label}</Link>
+            </li>
+          ))}
+          <li>
+            <Link to="/business-enquiry" className="font-medium text-brand-700 underline-offset-2 hover:underline">Send a business enquiry</Link>
+          </li>
+        </ul>
+      </section>
 
       <Section id="how" icon={<ClipboardCheck size={17} />} title="How it works">
         <ol className="space-y-2.5">

@@ -57,7 +57,9 @@ export default function About() {
           can and can't do there:{" "}
           <Link to="/us" className="text-brand-700 underline">United States</Link>,{" "}
           <Link to="/uk" className="text-brand-700 underline">United Kingdom</Link> and{" "}
-          <Link to="/au" className="text-brand-700 underline">Australia</Link>.
+          <Link to="/au" className="text-brand-700 underline">Australia</Link>. Licensed businesses anywhere can send a{" "}
+          <Link to="/business-enquiry" className="text-brand-700 underline">business enquiry</Link>; we check the company and its licence
+          before any quotation (<Link to="/trust/regulatory-transparency" className="text-brand-700 underline">regulatory transparency</Link>).
         </p>
         <h2 className="pt-2 text-lg font-semibold text-ink-900">Contact {BRAND_NAME}</h2>
         <p>

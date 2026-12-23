@@ -224,9 +224,15 @@ export default function CountryPage() {
             Sending a business enquiry
           </h2>
           <p className="mt-2">
-            Use the <Link to="/enquiry" className={link}>enquiry form</Link>. Tell us your company, your licence type and number, the
-            compositions or products you're looking into, and the quantities. Suppliers may ask for proof of your licence before they reply.
-            How we handle your details is set out on the <Link to="/trust" className={link}>Trust &amp; safety</Link> page.
+            You can <Link to="/products" className={link}>browse the product catalogue</Link> to see compositions, strengths, packs and
+            manufacturers. A listing is not a statement that a product is approved in, or can be supplied to, {c.name}.
+          </p>
+          <p className="mt-2">
+            Use the <Link to={`/business-enquiry?country=${c.path === "/uk" ? "GB" : c.path.slice(1).toUpperCase()}`} className={link}>business enquiry form</Link>.
+            Tell us your company, its registration and licence details, the products you're looking into, and the quantities. We{" "}
+            <Link to="/trust/buyer-verification" className={link}>check your company and licence</Link> before any quotation, and suppliers
+            may ask for further proof. How we handle your details is set out in{" "}
+            <Link to="/trust/data-protection" className={link}>privacy and data protection</Link>.
           </p>
         </section>
 

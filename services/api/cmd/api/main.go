@@ -21,6 +21,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/analytics"
 	"github.com/sanyam/medicart/services/api/internal/assistant"
 	"github.com/sanyam/medicart/services/api/internal/auth"
+	"github.com/sanyam/medicart/services/api/internal/bizenquiry"
 	"github.com/sanyam/medicart/services/api/internal/cart"
 	"github.com/sanyam/medicart/services/api/internal/catalog"
 	"github.com/sanyam/medicart/services/api/internal/config"
@@ -211,6 +212,10 @@ func run() error {
 	}
 	medaiHandlers := medai.NewHandlers(medaiSvc, log)
 
+	// Business (B2B) enquiries: checked by staff before any quotation.
+	bizEnquiryHandlers := bizenquiry.NewHandlers(bizenquiry.NewRepo(pool), cfg.PublicSiteURL, log).
+		WithEmailAlerts(mailer, cfg.Email.EnquiryTo)
+
 	// Customer care: support chat (knowledge base, no AI), talk to a human,
 	// reports, enquiry status, and the usage figures in Staff Insights.
 	supportRepo := support.NewRepo(pool)
@@ -286,7 +291,10 @@ func run() error {
 	router.HEAD("/healthz", healthz)
 	seoHandlers := seo.NewHandlers(pool, cfg.PublicSiteURL, tenancy.DefaultBusinessID)
 	if !cfg.OrderingEnabled { // quotes-only storefront (OneTrueDose): Trust & safety, and the US/UK/AU business pages
-		seoHandlers.WithPages("/trust", "/us", "/uk", "/au")
+		seoHandlers.WithPages("/trust", "/us", "/uk", "/au", "/business-enquiry",
+			// Trust topics: keep in step with apps/web/src/lib/trust.ts.
+			"/trust/how-it-works", "/trust/supplier-verification", "/trust/buyer-verification", "/trust/product-documentation",
+			"/trust/regulatory-transparency", "/trust/data-protection", "/trust/international-enquiries")
 	}
 	seoHandlers.Register(router)
 	registerFileServing(router, store)
@@ -327,6 +335,7 @@ func run() error {
 		catalogHandlers.Register(v1.Group("", publicCache))
 		enrichmentHandlers.Register(v1.Group("", publicCache))
 		enquiryHandlers.RegisterPublic(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
+		bizEnquiryHandlers.RegisterPublic(v1.Group("", httpx.RateLimit(authLimiter, httpx.ByIP)))
 		cartHandlers.Register(v1)
 		orderHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		paymentHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
@@ -376,6 +385,7 @@ func run() error {
 			crmHandlers.Register(crmAdmin)
 			enquiryHandlers.Register(crmAdmin)
 			supportHandlers.RegisterAdmin(crmAdmin)
+			bizEnquiryHandlers.RegisterAdmin(crmAdmin)
 		}
 
 		// The affiliate's own portal: a signed-in affiliate sees only their
