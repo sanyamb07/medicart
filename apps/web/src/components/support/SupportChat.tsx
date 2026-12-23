@@ -29,6 +29,7 @@ export default function SupportChat() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("chat");
+  const [allQuick, setAllQuick] = useState(false);
   const [messages, setMessages] = useState<Msg[]>(load);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -183,7 +184,7 @@ export default function SupportChat() {
                 </Bubble>
                 {messages.length === 0 && (
                   <div className="flex flex-wrap gap-1.5" aria-label="Suggested questions">
-                    {config.data.quickActions.map((q) => (
+                    {(allQuick ? config.data.quickActions : config.data.quickActions.slice(0, 4)).map((q) => (
                       <button key={q} type="button" onClick={() => (q === "Talk to a human" ? setView("human") : send(q, true))} className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-left text-[13px] font-medium text-brand-800 hover:border-brand-400 hover:bg-brand-50">
                         {q}
                       </button>
@@ -191,6 +192,11 @@ export default function SupportChat() {
                     <button type="button" onClick={() => setView("status")} className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-[13px] font-medium text-brand-800 hover:border-brand-400 hover:bg-brand-50">
                       Check my enquiry status
                     </button>
+                    {!allQuick && config.data.quickActions.length > 4 && (
+                      <button type="button" onClick={() => setAllQuick(true)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-600 underline-offset-2 hover:text-ink-900 hover:underline">
+                        More questions
+                      </button>
+                    )}
                   </div>
                 )}
                 {messages.map((m) =>
