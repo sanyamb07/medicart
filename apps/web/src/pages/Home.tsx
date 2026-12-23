@@ -1,17 +1,13 @@
 import { categoryPath, makerPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeIndianRupee,
-  Boxes,
   Building2,
   Globe2,
-  Hospital,
-  Store,
   ChevronRight,
   ClipboardCheck,
   FileUp,
@@ -36,7 +32,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, ENQUIRY_MARKETS, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME } from "../lib/brand";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -136,12 +132,6 @@ export default function Home() {
 
   const returning = recentSlugs.length > 0;
 
-  // "/#enquire" (header link): bring the enquiry journeys into view.
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash === "#enquire") document.getElementById("enquire")?.scrollIntoView();
-  }, [hash]);
-
   // Monthly buyers: what this signed-in customer ordered before, with live
   // prices and stock (each product is loaded through the catalogue).
   const { user: me } = useAuth();
@@ -160,7 +150,6 @@ export default function Home() {
       <div>
         <Hero />
         <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
-          <EnquiryJourneys />
           <HowItWorks />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
           <MakerGrid />
@@ -624,84 +613,6 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
         })}
       </ul>
     </section>
-  );
-}
-
-// ---------------------------------------------------------------- enquiry journeys
-
-// Where the buyer is decides the journey: a licensed business abroad, or a
-// buyer in India. Each starts the quote form with the country chosen.
-function EnquiryJourneys() {
-  const audiences = [
-    { icon: Store, type: "Pharmacy", title: "Pharmacies", body: "Find brands and alternatives by composition, then ask for one quotation for the whole list." },
-    { icon: Boxes, type: "Distributor or wholesaler", title: "Distributors & wholesalers", body: "Send quantities per line; the supplier quotes price and availability line by line." },
-    { icon: Globe2, type: "Importer", title: "Importers", body: "Check your country's import rules first; the supplier may ask for your licence before quoting." },
-    { icon: Hospital, type: "Hospital or clinic", title: "Hospitals & healthcare businesses", body: "Ask for named products by brand or composition, with your own notes for the supplier." },
-  ];
-  return (
-    <section id="enquire" aria-labelledby="enquire-title" className="scroll-mt-40">
-      <div className="max-w-3xl">
-        <p className="eyebrow">Business enquiries</p>
-        <h2 id="enquire-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem]">
-          Built for licensed healthcare businesses
-        </h2>
-        <p className="mt-3 leading-relaxed text-ink-600">{INTERNATIONAL_RULE}</p>
-      </div>
-
-      <h3 className="mt-8 font-sans text-sm font-semibold tracking-normal text-ink-900">Who we work with</h3>
-      <ul className="mt-3 grid gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 sm:grid-cols-2 lg:grid-cols-4">
-        {audiences.map(({ icon: Icon, type, title, body }) => (
-          <li key={type} className="bg-white">
-            <Link to={`/quote?type=${encodeURIComponent(type)}`} className="group flex h-full flex-col p-5 transition-colors hover:bg-ink-50">
-              <Icon size={20} className="text-brand-700" aria-hidden />
-              <span className="mt-3 font-semibold text-ink-900">{title}</span>
-              <span className="mt-1 text-sm leading-relaxed text-ink-600">{body}</span>
-              <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
-                Start enquiry <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <h3 className="mt-10 font-sans text-sm font-semibold tracking-normal text-ink-900">Where is your business?</h3>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {ENQUIRY_MARKETS.map((m) => (
-          <li key={m.code}>
-            <JourneyCard
-              to={m.path}
-              title={m.name}
-              body={m.code === "US" ? "Licensed businesses only. Read how US import rules apply first." : "Licensed businesses only: pharmacies, distributors, importers"}
-              code={m.code}
-            />
-          </li>
-        ))}
-        <li>
-          <JourneyCard to="/business-enquiry" title="Other markets" body="Licensed businesses, subject to local regulations" />
-        </li>
-        <li>
-          <JourneyCard to="/quote?country=IN" title="India" body="Pharmacies, businesses and individual buyers" code="IN" />
-        </li>
-      </ul>
-      <p className="mt-4 max-w-4xl text-sm leading-relaxed text-ink-500">{IMPORT_NOTE}</p>
-    </section>
-  );
-}
-
-function JourneyCard({ to, title, body, code }: { to: string; title: string; body: string; code?: string }) {
-  return (
-    <Link to={to} className="group flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-4 transition-[box-shadow,border-color] hover:border-ink-300 hover:shadow-cardHover">
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-ink-900">{title}</span>
-        <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs font-semibold text-ink-600 tabular" aria-hidden>
-          {code ?? <Globe2 size={13} />}
-        </span>
-      </span>
-      <span className="mt-1.5 text-sm leading-snug text-ink-600">{body}</span>
-      <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">
-        {to.startsWith("/quote") || to.startsWith("/business-enquiry") ? "Start enquiry" : "How it works there"} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </span>
-    </Link>
   );
 }
 
