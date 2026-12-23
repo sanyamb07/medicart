@@ -220,3 +220,19 @@ Remaining limits:
 - **Company credentials are pending:** legal name, registration number, address and licences. Supplier verification has not started, so no badges are shown.
 - **Staff verification is manual.** There is no automated register lookup. Staff record what they checked in the notes.
 - **The other session's links still point to `/#enquire` and `/quote`.** It will repoint them to `/business-enquiry` in its next deploy.
+
+## End-to-end verification after `daed359` (23 December 2026)
+
+`daed359` was deployed by the other session (backup `pre-daed359-20261223-111938.dump`). It points the header, home and assistant links to `/business-enquiry` and removes the home "Business enquiries" section. Afterwards the whole site was checked read-only:
+- **Live check:** 86 URLs, 0 problems, 3,081 sitemap URLs, live commit `daed359`, median 501 ms.
+- **Live browser test** at 390 px and 1,280 px, 22 of 22 passed:
+  - `/`, `/products`, `/us`, `/trust`, `/business-enquiry` and `/about` load with no page errors at both sizes.
+  - All 101 internal links on those pages return 200; anchor targets exist; no `/#enquire` link remains.
+  - The home page and header link to `/business-enquiry`.
+  - A product page shows its details; searching "metformin" shows 48 products.
+  - `/us`, `/uk` and `/au` → business enquiry form with US, GB and AU preselected → complete submission (intercepted, nothing stored).
+  - `/quote` loads.
+- **API:**
+  - An incomplete business enquiry → 422; the admin list without a login → 401.
+  - The assistant's international answer links to `/business-enquiry`, `/us`, `/uk` and `/au`.
+  - Migration version 30; `business_enquiries` has 0 rows, so the checks wrote nothing.
