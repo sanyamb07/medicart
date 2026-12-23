@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight } from "lucide-react";
@@ -217,11 +217,17 @@ export default function BusinessEnquiry() {
   );
 }
 
+// Country names come from the runtime (Intl.DisplayNames), which names some
+// countries differently in Node (prerender) and in browsers, so the full list
+// is drawn after hydration; the prerendered page holds only the chosen one.
 function CountrySelect({ value, onChange }: { value: string; onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const shown = ready ? COUNTRIES : COUNTRIES.filter((c) => c.code === value);
   return (
     <select required className="input" value={value} onChange={onChange}>
       <option value="">Choose…</option>
-      {COUNTRIES.map((c) => (
+      {shown.map((c) => (
         <option key={c.code} value={c.code}>{c.name}</option>
       ))}
     </select>
