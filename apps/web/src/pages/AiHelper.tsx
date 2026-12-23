@@ -131,6 +131,7 @@ export default function AiHelper() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [unreadable, setUnreadable] = useState("");
   const [asked, setAsked] = useState(false);
+  const [jump, setJump] = useState(0);
 
   const ask = useMutation({
     mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string; voice?: boolean }) => {
@@ -143,6 +144,8 @@ export default function AiHelper() {
     },
     onSuccess: (res, v) => {
       const a = res.data;
+      // A new request: bring the list into view (a phone would otherwise stay on the input).
+      if (!v.append && !v.replace) setJump((n) => n + 1);
       // A correction keeps what the item was before, for the supplier and
       // staff, and can be undone.
       const old = v.replace ? draftsRef.current.find((x) => x.key === v.replace) : undefined;
@@ -229,6 +232,20 @@ export default function AiHelper() {
   }, [params, run]);
 
   const draftsRef = useRef<Draft[]>([]);
+  const listTop = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!jump || !listTop.current) return;
+    const el = listTop.current;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const frame = requestAnimationFrame(() => {
+      // Just below the site's sticky header, whatever its height on this screen.
+      const header = document.querySelector<HTMLElement>("header.sticky");
+      const offset = (header?.offsetHeight ?? 0) + 12;
+      window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset), behavior: reduce ? "auto" : "smooth" });
+      el.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump]);
   useEffect(() => {
     draftsRef.current = drafts;
   }, [drafts]);
@@ -294,6 +311,7 @@ export default function AiHelper() {
   const error = ask.error instanceof ApiError ? ask.error.message : ask.error ? "Something went wrong. Please try again." : "";
 
   const busy = ask.isPending;
+  const hasDrafts = drafts.length > 0;
   const micBusy = speech.state === "asking" || speech.state === "listening";
   return (
     <div className="page max-w-3xl py-6 sm:py-10">
@@ -301,11 +319,11 @@ export default function AiHelper() {
         <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
           <Sparkles size={13} aria-hidden /> {AI_NAME}
         </p>
-        <h1 className="mt-3 text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-4xl">Find your medicines, effortlessly.</h1>
-        <p className="mx-auto mt-2 max-w-xl text-base leading-relaxed text-ink-600 sm:mx-0">
+        <h1 className={hasDrafts ? "sr-only" : "mt-3 text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-4xl"}>Find your medicines, effortlessly.</h1>
+        <p className={hasDrafts ? "hidden" : "mx-auto mt-2 max-w-xl text-base leading-relaxed text-ink-600 sm:mx-0"}>
           Tell us what you need in your own words. {AI_NAME} organises it into a list you can check, then you request a quote.
         </p>
-        <ol className="mt-4 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-600 sm:flex" aria-label="How it works">
+        <ol className={`mt-4 hidden flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-600 ${hasDrafts ? "" : "sm:flex"}`} aria-label="How it works">
           {["Speak or type", "Check the list", "Request a quote"].map((step, i) => (
             <li key={step} className="flex items-center gap-1.5">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{i + 1}</span>
@@ -356,7 +374,7 @@ export default function AiHelper() {
             <span className="sr-only">Type or say your medicines</span>
             <textarea
               ref={textArea}
-              className="block min-h-36 w-full resize-y border-0 bg-transparent px-5 pt-5 text-base leading-relaxed text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-0 sm:text-lg"
+              className={`block w-full resize-y ${hasDrafts ? "min-h-20" : "min-h-36"} border-0 bg-transparent px-5 pt-5 text-base leading-relaxed text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-0 sm:text-lg`}
               maxLength={2000}
               placeholder={"Type or say your medicines…\ne.g. Dolo 650 two strips, Pan 40 five strips"}
               value={text}
@@ -504,7 +522,7 @@ export default function AiHelper() {
         </div>
       )}
 
-      <ul className="mt-5 grid gap-2 text-xs text-ink-600 sm:grid-cols-3">
+      <ul className={hasDrafts ? "hidden" : "mt-5 grid gap-2 text-xs text-ink-600 sm:grid-cols-3"}>
         <li className="flex items-start gap-1.5">
           <ShieldCheck size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> You check every medicine before anything is sent.
         </li>
@@ -515,13 +533,10 @@ export default function AiHelper() {
           <Stethoscope size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> Prices come from the supplier. We don't give medical advice.
         </li>
       </ul>
-      {!photos && <p className="mt-3 text-xs text-ink-500">Have a prescription? Send it to the supplier with your quote on WhatsApp.</p>}
+      {!photos && !hasDrafts && <p className="mt-3 text-xs text-ink-500">Have a prescription? Send it to the supplier with your quote on WhatsApp.</p>}
 
       {asked && (
         <section className="mt-6 space-y-3" aria-live="polite" aria-label="Your medicine list">
-          {notes.map((n) => (
-            <NoteBox key={n.kind} note={n} />
-          ))}
           {unreadable && (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <strong>Couldn't read:</strong> {unreadable}
@@ -533,7 +548,9 @@ export default function AiHelper() {
             </p>
           ) : (
             <>
-              <h2 className="pt-2 text-lg font-semibold text-ink-900">Check your list</h2>
+              <h2 ref={listTop} tabIndex={-1} className="pt-2 text-lg font-semibold text-ink-900 outline-none">
+                Check your list <span className="text-sm font-normal text-ink-500">· {drafts.length} {drafts.length === 1 ? "medicine" : "medicines"}</span>
+              </h2>
               {(
                 [
                   ["choose", "Needs clarification", "Possible matches only. Nothing here is selected until you choose."],
@@ -617,9 +634,16 @@ export default function AiHelper() {
             }}
           />
           <p className="-mt-1 text-xs text-ink-500">You can also type or say changes, like “make Dolo three strips” or “remove Pan 40”.</p>
+          {notes.length > 0 && (
+            <div className="space-y-2 pt-1">
+              {notes.map((n) => (
+                <NoteBox key={n.kind} note={n} />
+              ))}
+            </div>
+          )}
 
           {drafts.length > 0 && (
-            <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-pop ring-1 ring-ink-200 backdrop-blur">
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl bg-white/95 p-3 shadow-pop ring-1 ring-ink-200 backdrop-blur md:bottom-3">
               {undecided > 0 && (
                 <p className="mb-2 text-sm text-amber-800">
                   Choose a product for {undecided} {undecided === 1 ? "medicine" : "medicines"}, or remove {undecided === 1 ? "it" : "them"}.
@@ -695,12 +719,10 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
   });
   const title = chosen ? titleCase(chosen.name) : d.read;
   return (
-    <div className={`card border-l-4 p-4 sm:p-5 ${status.edge}`}>
+    <div className={`card border-l-4 p-3.5 sm:p-5 ${status.edge}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className={`mb-1 flex items-center gap-1.5 text-xs font-semibold ${status.text}`}>
-            <span className={`h-2 w-2 rounded-full ${status.dot}`} aria-hidden /> {status.label}
-          </p>
+          <span className="sr-only">{status.label}: </span>
           {editing ? (
             <form
               className="flex flex-wrap gap-2"
@@ -731,7 +753,10 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
               </button>
             </form>
           ) : (
-            <p className="text-base font-semibold text-ink-900">{title}</p>
+            <p className="flex items-center gap-2 text-base font-semibold text-ink-900">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${status.dot}`} aria-hidden />
+              {title}
+            </p>
           )}
           {chosen && !editing && (
             <p className="text-xs text-ink-500">
@@ -739,7 +764,7 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
               {chosen.requiresPrescription && <span className="ml-1.5 whitespace-nowrap font-medium text-rx-700">{RX_TAG}</span>}
             </p>
           )}
-          {d.asWritten && (
+          {d.asWritten && (chosen || d.asWritten.trim().toLowerCase() !== d.read.trim().toLowerCase()) && (
             <p className="mt-0.5 text-xs text-ink-500">
               {chosen ? (d.method === "exact" ? "Matches exactly what you wrote: " : "You selected this for ") : "You wrote: "}“{d.asWritten}”
             </p>
@@ -771,28 +796,30 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
       )}
 
       {group === "choose" && d.confirm !== "incomplete" && (
-        <div className="mt-3">
+        <div className="mt-2">
           {(d.unclear || !d.confident) && (
             <p className="mb-2 flex gap-1.5 text-sm text-amber-800">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
               {d.unclear || "This was hard to read. Check it against your prescription or pack."}
             </p>
           )}
-          <p className="mb-1.5 text-sm text-ink-600">
-            {d.options.length === 1 ? "Possible match. Select it only if it's the one you need:" : "Possible matches. Select the one you need:"}
-          </p>
+          {!(d.unclear || !d.confident) && (
+            <p className="mb-1.5 text-sm text-ink-600">
+              {d.options.length === 1 ? "Possible match. Select it only if it's the one you need:" : "Possible matches. Select the one you need:"}
+            </p>
+          )}
           <ul className="space-y-1.5">
             {d.options.map((p) => (
-              <li key={p.slug} className="flex items-center gap-3 rounded-xl border border-ink-200 px-3 py-2.5">
+              <li key={p.slug} className="flex items-center gap-3 rounded-xl border border-ink-200 px-3 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-ink-900">{titleCase(p.name)}</span>
-                  <span className="block text-xs text-ink-500">
+                  <span className="block font-medium leading-snug text-ink-900">{titleCase(p.name)}</span>
+                  <span className="block text-xs leading-snug text-ink-500">
                     {productMeta(p)}
                     {p.requiresPrescription && <span className="ml-1.5 whitespace-nowrap font-medium text-rx-700">{RX_TAG}</span>}
+                    <Link to={productPath(p.slug)} className="ml-1.5 whitespace-nowrap text-brand-700 underline">
+                      Details
+                    </Link>
                   </span>
-                  <Link to={productPath(p.slug)} className="text-xs text-brand-700 underline">
-                    Details
-                  </Link>
                 </span>
                 <button type="button" className="btn btn-sm btn-secondary shrink-0" onClick={() => onChange({ choice: p.slug, method: "selected" })} aria-label={`Select ${titleCase(p.name)}`}>
                   Select
