@@ -39,6 +39,9 @@ const realFetch = globalThis.fetch;
 // the API's pages sitemap (services/api/cmd/api/main.go).
 const TRUST_TOPIC_SLUGS = ["how-it-works", "supplier-verification", "buyer-verification", "product-documentation",
   "regulatory-transparency", "data-protection", "international-enquiries"];
+// The guides: keep in step with src/lib/guides.ts and the API's pages sitemap.
+const GUIDE_SLUGS = ["reading-a-medicine-listing", "sourcing-checklist-for-licensed-buyers",
+  "prescription-medicine-advertising-uk-australia"];
 
 const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
 
@@ -47,6 +50,7 @@ const pageSource = (path) =>
   path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
   : ["/us", "/uk", "/au"].includes(path) ? "CountryPage"
   : path === "/business-enquiry" ? "BusinessEnquiry" : path.startsWith("/trust/") ? "TrustTopic"
+  : path === "/guides" || path.startsWith("/guides/") ? "Guide"
   : /^\/products\/(?!page\/)/.test(path) ? "ProductDetail" : "ProductListing";
 
 /** The page's chunk and the chunks it imports, minus what every page loads. */
@@ -150,6 +154,8 @@ async function main() {
     "/au",
     "/business-enquiry", // pages/BusinessEnquiry.tsx
     ...TRUST_TOPIC_SLUGS.map((s) => `/trust/${s}`), // pages/TrustTopic.tsx
+    "/guides", // pages/Guide.tsx
+    ...GUIDE_SLUGS.map((s) => `/guides/${s}`),
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),

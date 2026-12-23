@@ -238,7 +238,8 @@ export default function CountryPage() {
             Tell us your company, its registration and licence details, the products you're looking into, and the quantities. We{" "}
             <Link to="/trust/buyer-verification" className={link}>check your company and licence</Link> before any quotation, and suppliers
             may ask for further proof. How we handle your details is set out in{" "}
-            <Link to="/trust/data-protection" className={link}>privacy and data protection</Link>.
+            <Link to="/trust/data-protection" className={link}>privacy and data protection</Link>. Before you enquire, the{" "}
+            <Link to="/guides/sourcing-checklist-for-licensed-buyers" className={link}>sourcing checklist for licensed buyers</Link> may help.
           </p>
         </section>
 

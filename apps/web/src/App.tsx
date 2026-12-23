@@ -7,6 +7,7 @@ import { captureReferralFromURL } from "./lib/affiliateRef";
 import { gaPageView } from "./lib/ga";
 import { useNoIndex } from "./lib/seo";
 import { TRUST_TOPIC_SLUGS } from "./lib/trust";
+import { GUIDE_SLUGS } from "./lib/guides";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import DemoBanner from "./components/DemoBanner";
@@ -36,6 +37,7 @@ const Trust = page(() => import("./pages/Trust"));
 const CountryPage = page(() => import("./pages/CountryPage"));
 const BusinessEnquiry = page(() => import("./pages/BusinessEnquiry"));
 const TrustTopic = page(() => import("./pages/TrustTopic"));
+const Guide = page(() => import("./pages/Guide"));
 const EnquiryStatus = page(() => import("./pages/EnquiryStatus"));
 const SupportChat = page(() => import("./components/support/SupportChat"));
 const Enquiry = page(() => import("./pages/Enquiry"));
@@ -174,6 +176,9 @@ export default function App() {
               ))}
               <Route path="/enquiry-status" element={<EnquiryStatus />} />
               <Route path="/business-enquiry" element={<BusinessEnquiry />} />
+              {["/guides", ...GUIDE_SLUGS.map((s) => `/guides/${s}`)].map((path) => (
+                <Route key={path} path={path} element={<Guide />} />
+              ))}
               {TRUST_TOPIC_SLUGS.map((slug) => (
                 <Route key={slug} path={`/trust/${slug}`} element={<TrustTopic slug={slug} />} />
               ))}

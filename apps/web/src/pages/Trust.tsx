@@ -94,6 +94,9 @@ export default function Trust() {
             </li>
           ))}
           <li>
+            <Link to="/guides" className="inline-block py-2.5 font-medium text-brand-700 underline-offset-2 hover:underline">Guides for business buyers</Link>
+          </li>
+          <li>
             <Link to="/business-enquiry" className="inline-block py-2.5 font-medium text-brand-700 underline-offset-2 hover:underline">Send a business enquiry</Link>
           </li>
         </ul>

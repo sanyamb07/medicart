@@ -294,7 +294,10 @@ func run() error {
 		seoHandlers.WithPages("/trust", "/us", "/uk", "/au", "/business-enquiry",
 			// Trust topics: keep in step with apps/web/src/lib/trust.ts.
 			"/trust/how-it-works", "/trust/supplier-verification", "/trust/buyer-verification", "/trust/product-documentation",
-			"/trust/regulatory-transparency", "/trust/data-protection", "/trust/international-enquiries")
+			"/trust/regulatory-transparency", "/trust/data-protection", "/trust/international-enquiries",
+			// Guides: keep in step with apps/web/src/lib/guides.ts.
+			"/guides", "/guides/reading-a-medicine-listing", "/guides/sourcing-checklist-for-licensed-buyers",
+			"/guides/prescription-medicine-advertising-uk-australia")
 	}
 	seoHandlers.Register(router)
 	registerFileServing(router, store)
