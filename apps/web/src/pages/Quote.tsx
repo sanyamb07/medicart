@@ -73,7 +73,9 @@ export default function Quote() {
   const india = country === "IN";
   // Outside India OneTrueDose works with licensed businesses only: their
   // details travel at the top of the notes (no change to the API contract).
-  const [biz, setBiz] = useState({ company: "", type: "", licence: "" });
+  const TYPES = ["Pharmacy", "Distributor or wholesaler", "Importer", "Hospital or clinic", "Other healthcare business"];
+  const linkedType = params.get("type") ?? "";
+  const [biz, setBiz] = useState({ company: "", type: TYPES.includes(linkedType) ? linkedType : "", licence: "" });
   const bizNote = india ? "" : `Business: ${biz.company.trim()}${biz.type ? ` (${biz.type})` : ""} · Licence or registration: ${biz.licence.trim()}`;
   // Controlled medicines: licensed buyers in India only (the API enforces it).
   const hasControlled = lines.some((l) => l.controlled);
@@ -273,12 +275,12 @@ export default function Quote() {
 
         <section className="card space-y-4 p-5 sm:p-6" aria-labelledby="quote-buyer">
           <h2 id="quote-buyer" className="font-sans text-lg font-semibold text-ink-900">
-            Buyer details
+            {india ? "Buyer details" : "Business details"}
           </h2>
-          <Field label="Name" error={fieldErr("name")}>
+          <Field label={india ? "Name" : "Contact person"} error={fieldErr("name")}>
             <input required maxLength={120} autoComplete="name" className="input" value={form.name} onChange={set("name")} />
           </Field>
-          <Field label="Email" error={fieldErr("email")}>
+          <Field label={india ? "Email" : "Business email"} error={fieldErr("email")}>
             <input required type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
           </Field>
           <PhoneFields
@@ -302,7 +304,7 @@ export default function Quote() {
               <Field label="Type of business">
                 <select required className="input" value={biz.type} onChange={(e) => setBiz((b) => ({ ...b, type: e.target.value }))}>
                   <option value="">Choose one</option>
-                  {["Pharmacy", "Distributor or wholesaler", "Importer", "Hospital or clinic", "Other healthcare business"].map((t) => (
+                  {TYPES.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
                 </select>

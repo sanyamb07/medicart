@@ -41,7 +41,7 @@ type Link struct {
 
 const (
 	Unknown  = "I don't have confirmed information about that at the moment. Let me help you contact our support team."
-	Welcome  = "Hello! I'm the OneTrueDose assistant. I can help you find medicines, explain how OneTrueDose works, check on your enquiry, and explain our privacy and trust practices.\n\nI'm automatic, not a doctor or pharmacist: I can share general health information and tell you when to get medical help, but I can't diagnose or recommend a medicine.\n\nHow can I help you today?"
+	Welcome  = "Hello! I'm the OneTrueDose assistant. I help licensed businesses and buyers find medicines in the catalogue, explain who can enquire from your country and how quotations work, check on your enquiry, and explain our privacy and trust practices.\n\nI'm automatic, not a doctor or pharmacist: I can share general health information and tell you when to get medical help, but I can't diagnose or recommend a medicine.\n\nHow can I help you today?"
 	Clinical = "I can't give medical advice, such as doses, side effects, interactions, or whether a medicine or a substitute is right for you. Please ask your doctor or a pharmacist. You can still send an enquiry for the medicines you've been prescribed."
 )
 
@@ -309,8 +309,9 @@ func quickActions(articles []Article, f Facts) []string {
 		}
 	}
 	sort.SliceStable(qs, func(i, j int) bool { return qs[i].Position < qs[j].Position })
-	// The two that aren't help answers come first.
-	out := append(make([]string, 0, len(qs)+2), "Find a medicine", "Ask about symptoms")
+	// The ones that aren't plain help answers come first; most visitors are
+	// businesses outside India, so eligibility is the first question.
+	out := append(make([]string, 0, len(qs)+3), "Who can enquire?", "Find a medicine", "Ask about symptoms")
 	for _, a := range qs {
 		out = append(out, f.Render(a.QuickAction))
 	}

@@ -74,8 +74,8 @@ func TestSupportAnswers(t *testing.T) {
 func TestWelcomeAndFollowUp(t *testing.T) {
 	as := defaults()
 	w := Answer(as, facts, "", "")
-	if w.Text != Welcome || len(w.Suggestions) != 10 {
-		t.Fatalf("welcome: %q with %d quick actions, want 10", w.Text, len(w.Suggestions))
+	if w.Text != Welcome || len(w.Suggestions) != 11 {
+		t.Fatalf("welcome: %q with %d quick actions, want 11", w.Text, len(w.Suggestions))
 	}
 	r := Answer(as, facts, "tell me more", "how-it-works")
 	if r.Article != "request-quote" {

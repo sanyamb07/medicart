@@ -7,8 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeIndianRupee,
+  Boxes,
   Building2,
   Globe2,
+  Hospital,
+  Store,
   ChevronRight,
   ClipboardCheck,
   FileUp,
@@ -58,7 +61,7 @@ export default function Home() {
         : `${BRAND_NAME} — Medicines & Health Products`,
     description: CATALOGUE_ONLY
       ? QUOTES_ONLY
-        ? "Search more than 3,000 medicines marketed in India by brand or composition, build one list and get a quotation from a licensed supplier. Outside India, for licensed businesses only."
+        ? "Source 3,000+ medicines marketed in India by brand or composition and get a quotation from a licensed supplier. Outside India: licensed businesses only."
         : LIMITED_ORDERING
         ? "Order health devices, supplies and wellness products online, and look up medicines by brand or salt. Prescription medicines are shown for information only."
         : "Search medicines by brand or salt and compare brands with the same composition. Information only: we do not sell or ship medicines."
@@ -106,10 +109,13 @@ export default function Home() {
   // Shelves come back photo-first from the API (products with an approved
   // genuine pack photo sort ahead of illustrated ones), so the categories
   // with the most real packs lead the page.
-  const essentials = useProducts("otc", "rxOnly=false&pageSize=40");
-  const pain = useProducts("pain", "category=pain-relief&pageSize=12");
-  const diabetes = useProducts("diabetes", "category=diabetes-care&pageSize=12");
-  const skin = useProducts("skin", "category=skin-care&pageSize=12");
+  // The business site shows one photo shelf instead of consumer shelves.
+  const shop = !QUOTES_ONLY;
+  const essentials = useProducts("otc", "rxOnly=false&pageSize=40", shop);
+  const pain = useProducts("pain", "category=pain-relief&pageSize=12", shop);
+  const diabetes = useProducts("diabetes", "category=diabetes-care&pageSize=12", shop);
+  const skin = useProducts("skin", "category=skin-care&pageSize=12", shop);
+  const packs = useProducts("packs", "photo=1&pageSize=12", QUOTES_ONLY);
 
   const recentSlugs = useRecentlyViewed();
   const recent = useProductsBySlug(recentSlugs.slice(0, 10));
@@ -147,12 +153,51 @@ export default function Home() {
   });
   const buyAgain = useProductsBySlug((buyAgainSlugs?.data ?? []).slice(0, 12));
 
+  // The business site: who it is for and how to enquire come first; the
+  // catalogue is shown as a sourcing range, not as consumer shelves.
+  if (QUOTES_ONLY) {
+    return (
+      <div>
+        <Hero />
+        <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
+          <EnquiryJourneys />
+          <HowItWorks />
+          <CategoryGrid categories={categories?.data} loading={loadingCats} />
+          <MakerGrid />
+          <ProductRail
+            id="packs"
+            title="Manufacturer pack photos"
+            subtitle="Products in the catalogue shown with the manufacturer's own pack"
+            seeAllTo="/products?photo=1"
+            products={packs.data?.data}
+            loading={packs.isLoading}
+          />
+          {returning && (
+            <ProductRail
+              id="recent"
+              title="Recently viewed"
+              subtitle="On this device"
+              products={recent.products}
+              loading={recent.loading && recent.products.length === 0}
+              action={
+                <button onClick={clearRecentlyViewed} className="text-sm font-medium text-ink-500 hover:text-ink-800">
+                  Clear
+                </button>
+              }
+            />
+          )}
+          <WhyUs />
+          <CatalogueFAQ />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <Hero />
 
       <div className="page space-y-14 py-10 sm:space-y-16 sm:py-14">
-        {QUOTES_ONLY && <EnquiryJourneys />}
 
         {(buyAgainSlugs?.data.length ?? 0) > 0 && (
           <ProductRail
@@ -280,7 +325,7 @@ function Hero() {
         <div className="min-w-0">
           <p className="eyebrow flex items-center gap-2">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
-            {QUOTES_ONLY ? "For licensed pharmacies, distributors and importers" : MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
+            {QUOTES_ONLY ? "Medicine sourcing for licensed businesses" : MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-4 text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.4rem]">
             {QUOTES_ONLY ? (
@@ -340,15 +385,17 @@ function Hero() {
             <div className="mt-6 flex flex-wrap gap-3">
               {QUOTES_ONLY ? (
                 <a href="#enquire" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
-                  <Building2 size={18} aria-hidden /> Business enquiry
+                  <Building2 size={18} aria-hidden /> Start a business enquiry
                 </a>
               ) : null}
               <Link to="/products" className={`btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 ${QUOTES_ONLY ? "btn-secondary" : "btn-primary"}`}>
-                <ClipboardList size={18} aria-hidden /> Browse medicines
+                <ClipboardList size={18} aria-hidden /> {QUOTES_ONLY ? "Browse the catalogue" : "Browse medicines"}
               </Link>
-              <a href="#how-it-works" className={`btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6 ${QUOTES_ONLY ? "hidden sm:inline-flex" : ""}`}>
-                How it works
-              </a>
+              {!QUOTES_ONLY && (
+                <a href="#how-it-works" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
+                  How it works
+                </a>
+              )}
             </div>
           )}
 
@@ -585,22 +632,46 @@ function CategoryGrid({ categories, loading }: { categories: Category[] | undefi
 // Where the buyer is decides the journey: a licensed business abroad, or a
 // buyer in India. Each starts the quote form with the country chosen.
 function EnquiryJourneys() {
+  const audiences = [
+    { icon: Store, type: "Pharmacy", title: "Pharmacies", body: "Find brands and alternatives by composition, then ask for one quotation for the whole list." },
+    { icon: Boxes, type: "Distributor or wholesaler", title: "Distributors & wholesalers", body: "Send quantities per line; the supplier quotes price and availability line by line." },
+    { icon: Globe2, type: "Importer", title: "Importers", body: "Check your country's import rules first; the supplier may ask for your licence before quoting." },
+    { icon: Hospital, type: "Hospital or clinic", title: "Hospitals & healthcare businesses", body: "Ask for named products by brand or composition, with your own notes for the supplier." },
+  ];
   return (
     <section id="enquire" aria-labelledby="enquire-title" className="scroll-mt-40">
-      <div className="mb-5">
-        <p className="eyebrow">Send an enquiry</p>
-        <h2 id="enquire-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
-          Where is your business?
+      <div className="max-w-3xl">
+        <p className="eyebrow">Business enquiries</p>
+        <h2 id="enquire-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem]">
+          Built for licensed healthcare businesses
         </h2>
-        <p className="mt-2 max-w-3xl text-ink-600">{INTERNATIONAL_RULE}</p>
+        <p className="mt-3 leading-relaxed text-ink-600">{INTERNATIONAL_RULE}</p>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+
+      <h3 className="mt-8 font-sans text-sm font-semibold tracking-normal text-ink-900">Who we work with</h3>
+      <ul className="mt-3 grid gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 sm:grid-cols-2 lg:grid-cols-4">
+        {audiences.map(({ icon: Icon, type, title, body }) => (
+          <li key={type} className="bg-white">
+            <Link to={`/quote?type=${encodeURIComponent(type)}`} className="group flex h-full flex-col p-5 transition-colors hover:bg-ink-50">
+              <Icon size={20} className="text-brand-700" aria-hidden />
+              <span className="mt-3 font-semibold text-ink-900">{title}</span>
+              <span className="mt-1 text-sm leading-relaxed text-ink-600">{body}</span>
+              <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
+                Start enquiry <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <h3 className="mt-10 font-sans text-sm font-semibold tracking-normal text-ink-900">Where is your business?</h3>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {ENQUIRY_MARKETS.map((m) => (
           <li key={m.code}>
             <JourneyCard
               to={m.path}
               title={m.name}
-              body={m.code === "US" ? "Licensed businesses only. Most medicines here are not FDA-approved for US import." : "Licensed businesses only: pharmacies, distributors, importers"}
+              body={m.code === "US" ? "Licensed businesses only. Read how US import rules apply first." : "Licensed businesses only: pharmacies, distributors, importers"}
               code={m.code}
             />
           </li>
@@ -612,7 +683,7 @@ function EnquiryJourneys() {
           <JourneyCard to="/quote?country=IN" title="India" body="Pharmacies, businesses and individual buyers" code="IN" />
         </li>
       </ul>
-      <p className="mt-3 text-sm text-ink-500">{IMPORT_NOTE}</p>
+      <p className="mt-4 max-w-4xl text-sm leading-relaxed text-ink-500">{IMPORT_NOTE}</p>
     </section>
   );
 }

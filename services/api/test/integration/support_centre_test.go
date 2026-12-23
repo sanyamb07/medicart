@@ -37,8 +37,8 @@ func TestSupportChatAnswersFromTheKnowledgeBase(t *testing.T) {
 	if code != http.StatusOK || data(b)["enabled"] != true {
 		t.Fatalf("config: %d %v", code, b)
 	}
-	if qa := data(b)["quickActions"].([]any); len(qa) != 10 {
-		t.Errorf("quick actions = %d, want 10", len(qa))
+	if qa := data(b)["quickActions"].([]any); len(qa) != 11 {
+		t.Errorf("quick actions = %d, want 11", len(qa))
 	}
 	if ch := data(b)["channels"].([]any); len(ch) != 3 {
 		t.Errorf("channels = %v", ch)
