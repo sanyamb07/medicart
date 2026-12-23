@@ -182,8 +182,16 @@ export default function SupportChat() {
                       {m.text}
                     </Bubble>
                   ) : (
-                    <Bubble key={m.id} role="assistant" unanswered={m.reply ? !m.reply.answered : false}>
+                    <Bubble key={m.id} role="assistant" unanswered={m.reply ? !m.reply.answered : false} urgent={m.reply?.kind === "emergency"}>
                       <p className="whitespace-pre-line">{m.text}</p>
+                      {m.reply?.kind === "emergency" && (
+                        <a href="tel:112" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800">
+                          Call 112 (India emergency)
+                        </a>
+                      )}
+                      {m.reply?.kind === "health" && (
+                        <p className="mt-2 border-t border-ink-100 pt-1.5 text-[11px] text-ink-500">General information only, not medical advice. I'm automatic, not a doctor or pharmacist.</p>
+                      )}
                       {m.reply && (m.reply.links.length > 0 || m.reply.action) && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {m.reply.links.filter((l) => !(m.reply?.action === "status" && l.href === "/enquiry-status")).map((l) => (
@@ -233,7 +241,7 @@ export default function SupportChat() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     maxLength={500}
-                    placeholder="Ask a question…"
+                    placeholder="Ask a question or describe how you feel…"
                     autoComplete="off"
                     className="input h-11 flex-1 text-sm"
                   />
@@ -296,14 +304,16 @@ export default function SupportChat() {
   );
 }
 
-function Bubble({ role, unanswered, children }: { role: "user" | "assistant"; unanswered?: boolean; children: React.ReactNode }) {
+function Bubble({ role, unanswered, urgent, children }: { role: "user" | "assistant"; unanswered?: boolean; urgent?: boolean; children: React.ReactNode }) {
   return (
     <div className={`flex ${role === "user" ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
           role === "user"
             ? "rounded-br-sm bg-brand-700 text-white"
-            : unanswered
+            : urgent
+              ? "rounded-bl-sm border-2 border-red-300 bg-red-50 text-red-950"
+              : unanswered
               ? "rounded-bl-sm border border-amber-200 bg-amber-50 text-ink-800"
               : "rounded-bl-sm border border-ink-200 bg-white text-ink-800"
         }`}

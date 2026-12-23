@@ -19,6 +19,9 @@ type Insights struct {
 		Escalated   int     `json:"escalated"`
 		Redirected  int     `json:"redirected"` // medicine names sent to the finder
 		Clinical    int     `json:"clinical"`
+		Health      int     `json:"health"`    // symptom conversations (general information only)
+		Emergency   int     `json:"emergency"` // told to get emergency help
+		ProductInfo int     `json:"productInfo"`
 		TopArticles []Count `json:"topArticles"`
 		Unknown     []Count `json:"unknown"` // questions with no confirmed answer
 		Requests    []Count `json:"requests"`
@@ -60,12 +63,14 @@ func (r *Repo) Insights(ctx context.Context, businessID string, from, to time.Ti
 	in := &Insights{}
 	s := &in.Support
 	err := r.db.QueryRow(ctx, `
-		SELECT count(*) FILTER (WHERE kind IN ('answered', 'unanswered', 'escalated', 'status_check', 'medicine_redirect', 'clinical')),
+		SELECT count(*) FILTER (WHERE kind IN ('answered', 'unanswered', 'escalated', 'status_check', 'medicine_redirect', 'clinical', 'health', 'emergency', 'product_info')),
 		       count(*) FILTER (WHERE kind = 'answered'), count(*) FILTER (WHERE kind = 'unanswered'),
 		       count(*) FILTER (WHERE kind = 'escalated'), count(*) FILTER (WHERE kind = 'medicine_redirect'),
-		       count(*) FILTER (WHERE kind = 'clinical'), count(*) FILTER (WHERE kind = 'status_check')
+		       count(*) FILTER (WHERE kind = 'clinical'), count(*) FILTER (WHERE kind = 'status_check'),
+		       count(*) FILTER (WHERE kind = 'health'), count(*) FILTER (WHERE kind = 'emergency'), count(*) FILTER (WHERE kind = 'product_info')
 		FROM support_events WHERE business_id = $1 AND created_at >= $2 AND created_at < $3`,
-		businessID, from, to).Scan(&s.Questions, &s.Answered, &s.Unanswered, &s.Escalated, &s.Redirected, &s.Clinical, &in.Trust.StatusCheck)
+		businessID, from, to).Scan(&s.Questions, &s.Answered, &s.Unanswered, &s.Escalated, &s.Redirected, &s.Clinical, &in.Trust.StatusCheck,
+		&s.Health, &s.Emergency, &s.ProductInfo)
 	if err != nil {
 		return nil, err
 	}

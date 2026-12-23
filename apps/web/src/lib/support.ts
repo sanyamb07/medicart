@@ -33,6 +33,8 @@ export interface SupportReply {
   prefill?: string;
   links: { label: string; href: string }[];
   answered: boolean;
+  /** health | emergency | product_info | answered | … */
+  kind?: string;
 }
 
 export interface EnquiryStatus {

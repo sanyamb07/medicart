@@ -251,6 +251,7 @@ export default function Quote() {
           {review ? (
             <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4" role="region" aria-label="Check and send">
               <h3 className="text-base font-semibold text-ink-900">Ready to send?</h3>
+              <p className="mt-1 text-sm text-ink-700">This sends an enquiry, not an order: nothing is bought and no payment is taken. The supplier replies with a quotation, and you decide then.</p>
               <dl className="mt-2 space-y-1 text-sm">
                 {[
                   ["Medicines", String(lines.length + requests.length)],
@@ -400,7 +401,7 @@ function Sent({ data, channel, sent }: { data: Links; channel: Channel; sent: Se
         </span>
         <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">Your medicine enquiry has been received.</h1>
         <p className="mx-auto mt-2 max-w-md text-ink-600">
-          It's saved and ready for supplier review. You'll get a quotation once the supplier confirms pricing and availability.
+          It's saved and ready for supplier review. You'll get a quotation once the supplier confirms pricing and availability. This is not an order, and nothing has been charged.
         </p>
       </div>
 

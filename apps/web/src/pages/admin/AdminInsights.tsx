@@ -229,7 +229,7 @@ export default function AdminInsights() {
 }
 
 interface SupportInsights {
-  support: { questions: number; answered: number; unanswered: number; escalated: number; redirected: number; clinical: number; topArticles: Count[]; unknown: Count[]; requests: Count[]; open: number };
+  support: { questions: number; answered: number; unanswered: number; escalated: number; redirected: number; clinical: number; health?: number; emergency?: number; productInfo?: number; topArticles: Count[]; unknown: Count[]; requests: Count[]; open: number };
   accuracy: { names: number; byConfirm: Count[]; bySource: Count[]; notFound: Count[]; incomplete: Count[]; corrections: number };
   trust: { reports: Count[]; open: number; statusChecks: number };
 }
@@ -299,6 +299,9 @@ function SupportFigures({ from, to }: { from: string; to: string }) {
             <li>Enquiry status checks: {d.trust.statusChecks}</li>
             <li>Medicine names sent from the chat to OneTrueDose AI: {s.redirected}</li>
             <li>Medical questions redirected to a doctor or pharmacist: {s.clinical}</li>
+            <li>Symptom conversations (general information, no medicine named): {s.health ?? 0}</li>
+            <li>Told to get emergency help (112): {s.emergency ?? 0}</li>
+            <li>“What is this medicine used for?” (sent to the product page): {s.productInfo ?? 0}</li>
             {s.requests.length > 0 && <li>Requests by topic: {s.requests.map((c) => `${c.key.replace(/_/g, " ").toLowerCase()} ${c.count}`).join(", ")}</li>}
           </ul>
         </Card>

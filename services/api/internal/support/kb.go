@@ -174,7 +174,7 @@ var Defaults = []Article{
 		Question: "Can I use text message or iMessage?",
 		Answer: "Choose \"Text message / iMessage\" when you send your enquiry and your phone's Messages app opens with your list and reference, addressed to {{sms}}.\n" +
 			"On an iPhone it may go as an iMessage when both sides support it; otherwise it is a normal text message and your carrier's charges apply. iMessage isn't available on every phone. If you don't get a reply, please use WhatsApp or email.",
-		Keywords: "sms, text message, text, imessage, i message, iphone, messages app",
+		Keywords: "sms, text message, text, imessage, i message, iphone, messages app, support imessage, do you support imessage, imessage support, do you support sms, sms support",
 		Related:  []string{"channels", "whatsapp"}},
 	{Slug: "genuine", Category: "trust", Position: 40, QuickAction: "How do I know medicines are genuine?",
 		Question: "How do I know the medicines are genuine?",
@@ -208,7 +208,7 @@ var Defaults = []Article{
 			"• stored privately, never on a public link; only signed-in staff can open them, through links that expire after a few minutes;\n" +
 			"• deleted automatically within a day if you never send the enquiry.\n" +
 			"If you send a prescription by WhatsApp or email instead, that app handles it under its own terms. We don't claim end-to-end encryption for files stored on our side.",
-		Keywords: "prescription safe, prescription images, images safe, prescription image, prescription photo safe, prescription privacy, upload safe, parchi safe, rx safe",
+		Keywords: "prescription safe, prescription images, images safe, prescription image, prescription photo safe, prescription privacy, upload safe, parchi safe, rx safe, prescription private, is my prescription private, prescriptions stored, prescription stored, how are my prescriptions stored, who can see my prescription, who can access my prescription",
 		Related:  []string{"prescription", "privacy"}},
 	{Slug: "prescription", Category: "enquiry", Position: 52, QuickAction: "How can I share my prescription?",
 		Question: "How can I share my prescription?",
@@ -283,4 +283,12 @@ var Defaults = []Article{
 			"Or leave your details with \"Talk to a human\" and the team will reply on the channel you choose. I'll include a short summary of this chat so you don't have to explain again.",
 		Keywords: "human, person, agent, someone, talk to, speak to, call, customer care, support, help me, insaan, kisi se baat, baat karni, representative",
 		Related:  []string{"channels"}},
+}
+
+// previousKeywords: keyword lists of earlier versions of the default answers.
+// A stored answer still holding one of these (staff never edited it) is
+// brought up to date; an edited answer is left alone.
+var previousKeywords = map[string][]string{
+	"sms-imessage":        {"sms, text message, text, imessage, i message, iphone, messages app"},
+	"prescription-safety": {"prescription safe, prescription images, images safe, prescription image, prescription photo safe, prescription privacy, upload safe, parchi safe, rx safe"},
 }

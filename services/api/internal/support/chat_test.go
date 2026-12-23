@@ -44,6 +44,9 @@ func TestSupportAnswers(t *testing.T) {
 		{"Show me the medicines I have selected", "", "", "medicine_redirect", true, "can't change it from this chat"},
 		{"what dose of paracetamol should I take", "", "", "clinical", true, "can't give medical advice"},
 		{"what is the price of glycomet", "pricing", "", "answered", true, "come from the supplier"},
+		{"Do you support iMessage?", "sms-imessage", "", "answered", true, "iMessage"},
+		{"Is my prescription private?", "prescription-safety", "", "answered", true, "expire"},
+		{"Can I contact you through WhatsApp?", "channels", "", "answered", true, "+919800000001"},
 	}
 	as := defaults()
 	for _, c := range cases {
@@ -64,8 +67,8 @@ func TestSupportAnswers(t *testing.T) {
 func TestWelcomeAndFollowUp(t *testing.T) {
 	as := defaults()
 	w := Answer(as, facts, "", "")
-	if w.Text != Welcome || len(w.Suggestions) != 8 {
-		t.Fatalf("welcome: %q with %d quick actions, want 8", w.Text, len(w.Suggestions))
+	if w.Text != Welcome || len(w.Suggestions) != 10 {
+		t.Fatalf("welcome: %q with %d quick actions, want 10", w.Text, len(w.Suggestions))
 	}
 	r := Answer(as, facts, "tell me more", "how-it-works")
 	if r.Article != "request-quote" {

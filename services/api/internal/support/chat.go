@@ -26,7 +26,7 @@ type Reply struct {
 	// provide).
 	Answered bool `json:"answered"`
 	// Kind is recorded in support_events.
-	Kind string `json:"-"`
+	Kind string `json:"kind"`
 }
 
 type Link struct {
@@ -36,7 +36,7 @@ type Link struct {
 
 const (
 	Unknown  = "I don't have confirmed information about that at the moment. Let me help you contact our support team."
-	Welcome  = "Hello! Welcome to OneTrueDose.\n\nI'm here to help you find medicines, understand how our quotation process works, and answer questions about our platform.\n\nWhat would you like help with today?"
+	Welcome  = "Hello! I'm the OneTrueDose assistant. I can help you find medicines, explain how OneTrueDose works, check on your enquiry, and explain our privacy and trust practices.\n\nI'm automatic, not a doctor or pharmacist: I can share general health information and tell you when to get medical help, but I can't diagnose or recommend a medicine.\n\nHow can I help you today?"
 	Clinical = "I can't give medical advice, such as doses, side effects, interactions, or whether a medicine or a substitute is right for you. Please ask your doctor or a pharmacist. You can still send an enquiry for the medicines you've been prescribed."
 )
 
@@ -47,15 +47,20 @@ var hindi = map[string]string{
 	"सुरक्षित": "surakshit", "भुगतान": "bhugtan", "पैसे": "paise", "डिलीवरी": "delivery", "व्हाट्सएप": "whatsapp",
 	"ईमेल": "email", "पर्ची": "parchi", "पर्चा": "parcha", "इंसान": "insaan", "बात": "baat", "कीमत": "keemat",
 	"दाम": "daam", "कितने": "kitne", "शिकायत": "shikayat", "वापस": "wapas", "स्टेटस": "status", "क्या": "kya", "है": "hai",
+	"बुखार": "bukhar", "दर्द": "dard", "सिर": "sir", "पेट": "pet", "खांसी": "khansi", "खाँसी": "khansi", "सांस": "saans",
+	"साँस": "saans", "छाती": "chhati", "सीने": "seene", "उल्टी": "ulti", "गर्भवती": "garbhvati", "बेहोश": "behosh",
+	"चक्कर": "chakkar", "कमजोरी": "kamzori", "एलर्जी": "allergy", "में": "mein", "नहीं": "nahi", "लेने": "lene", "तबीयत": "tabiyat",
+	"खराब": "kharab", "दस्त": "dast", "जुकाम": "jukam",
 	"भेजें": "bheje", "भेजे": "bheje", "कहां": "kahan", "कहाँ": "kahan", "जवाब": "jawab", "कब": "kab",
 }
 
 var (
-	nonWord  = regexp.MustCompile(`[^\p{L}\p{N}\-]+`)
-	refRe    = regexp.MustCompile(`(?i)\bQR-[A-Z0-9]{8}\b`)
-	emailRe  = regexp.MustCompile(`[^\s@]+@[^\s@]+\.[^\s@]+`)
-	digitsRe = regexp.MustCompile(`\+?\d[\d\s\-]{4,}\d`)
-	strength = regexp.MustCompile(`\b\d+(\.\d+)?\s?(mg|mcg|ml|g|iu|%)\b`)
+	nonWord   = regexp.MustCompile(`[^\p{L}\p{N}\-]+`)
+	refRe     = regexp.MustCompile(`(?i)\bQR-[A-Z0-9]{8}\b`)
+	emailRe   = regexp.MustCompile(`[^\s@]+@[^\s@]+\.[^\s@]+`)
+	digitsRe  = regexp.MustCompile(`\+?\d[\d\s\-]{4,}\d`)
+	usedForRe = regexp.MustCompile(`\b(what|is|are|the|this|medicine|medicines|tablet|tablets|syrup|used|use|uses|of|for|it|does|treat|kis|liye|kisliye|kaam|ka|ki|ke|aata|hai|hota|generally|usually|mainly)\b`)
+	strength  = regexp.MustCompile(`\b\d+(\.\d+)?\s?(mg|mcg|ml|g|iu|%)\b`)
 )
 
 func normalize(s string) string {
@@ -81,6 +86,7 @@ func Scrub(s string) string {
 func hasAny(t string, words ...string) bool {
 	padded := " " + t + " "
 	for _, w := range words {
+		w = strings.ReplaceAll(w, "'", " ")
 		if strings.Contains(padded, " "+w+" ") {
 			return true
 		}
@@ -100,6 +106,8 @@ var humanWords = []string{"talk to a human", "talk to human", "talk to a person"
 
 var medicineWords = []string{"add", "need", "want", "chahiye", "do you have", "send me", "order", "buy", "tablet", "tablets",
 	"strip", "strips", "capsule", "syrup", "injection", "mujhe"}
+
+var usedForWords = []string{"used for", "use of", "uses of", "what is it for", "kis liye", "kisliye", "kis kaam", "what does it treat", "what is this medicine"}
 
 var listWords = []string{"my list", "selected medicines", "medicines i have selected", "edit my list", "change my list",
 	"remove from my list", "show my list", "quote list"}
@@ -130,6 +138,27 @@ func Answer(articles []Article, f Facts, message, last string) Reply {
 	switch {
 	case t == "":
 		return Reply{Text: Welcome, Suggestions: quick, Links: []Link{}, Answered: true, Kind: "question"}
+	}
+	switch t {
+	case "find a medicine", "find medicines", "find a medicine for me":
+		return Reply{Text: "Tell OneTrueDose AI which medicines you need: type them, say them, or upload a photo of your prescription. You'll see possible catalogue matches and choose each product yourself before anything goes on your quote list.",
+			Action: "find_medicines", Answered: true, Kind: "medicine_redirect", Suggestions: []string{"How do I request a quotation?"},
+			Links: []Link{{"Open OneTrueDose AI", "/ai"}}}
+	}
+	if r, ok := healthReply(t, last); ok {
+		return r
+	}
+	if hasAny(t, usedForWords...) {
+		q := strings.TrimSpace(usedForRe.ReplaceAllString(t, " "))
+		links := []Link{{"Search the catalogue", "/products"}}
+		if q != "" {
+			links = []Link{{"Search “" + shorten(q, 40) + "”", "/products?q=" + url.QueryEscape(q)}}
+		}
+		return Reply{Text: "Each product page shows what our catalogue records: composition, strength, form, pack and manufacturer, and whether a prescription is needed. " +
+			"That is catalogue information, not advice: whether a medicine is right for you, and how to take it, is for your doctor or pharmacist to decide.",
+			Answered: true, Kind: "product_info", Article: "product-info", Suggestions: []string{"How do I request a quotation?"}, Links: links}
+	}
+	switch {
 	case hasAny(t, clinicalWords...):
 		return Reply{Text: Clinical, Suggestions: []string{"How do I request a quotation?", "Talk to a human"}, Links: []Link{}, Answered: true, Kind: "clinical"}
 	case hasAny(t, humanWords...):
@@ -250,7 +279,8 @@ func quickActions(articles []Article, f Facts) []string {
 		}
 	}
 	sort.SliceStable(qs, func(i, j int) bool { return qs[i].Position < qs[j].Position })
-	out := make([]string, 0, len(qs))
+	// The two that aren't help answers come first.
+	out := append(make([]string, 0, len(qs)+2), "Find a medicine", "Ask about symptoms")
 	for _, a := range qs {
 		out = append(out, f.Render(a.QuickAction))
 	}
