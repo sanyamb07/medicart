@@ -227,8 +227,57 @@ func (r *Repo) ListMakers(ctx context.Context, businessID string) ([]MakerSummar
 
 const (
 	categoryMembers = `SELECT pc.product_id FROM product_categories pc JOIN categories c ON c.id = pc.category_id WHERE c.slug = $2 AND c.is_active`
-	makerMembers    = `SELECT product_id FROM product_makers WHERE slug = $2`
+	makerMembers    = `SELECT unnest($2::uuid[])`
 )
+
+// makerIndex keeps product_makers in memory. The view works the company out
+// of each product's "Marketed by" text with regular expressions, so every
+// query on it reads the whole catalogue (80-200 ms on production, four of
+// them per maker page: 1.4 s median, 23 December 2026). The index is read in
+// one query and read again whenever products change (a count and the latest
+// updated_at, about 5 ms), so pages never show older data than before.
+type makerIndex struct {
+	mu      sync.Mutex
+	version string
+	bySlug  map[string]makerProducts
+}
+
+type makerProducts struct {
+	ids, names []string // product id and its maker name, in step
+}
+
+func (r *Repo) makerProductsOf(ctx context.Context, slug string) (makerProducts, error) {
+	var n int64
+	var latest *time.Time
+	if err := r.pool.QueryRow(ctx, `SELECT count(*), max(updated_at) FROM products`).Scan(&n, &latest); err != nil {
+		return makerProducts{}, fmt.Errorf("maker index version: %w", err)
+	}
+	version := fmt.Sprint(n, latest)
+	r.makers.mu.Lock()
+	defer r.makers.mu.Unlock()
+	if r.makers.bySlug == nil || r.makers.version != version {
+		rows, err := r.pool.Query(ctx, `SELECT product_id::text, name, slug FROM product_makers`)
+		if err != nil {
+			return makerProducts{}, fmt.Errorf("maker index: %w", err)
+		}
+		defer rows.Close()
+		m := map[string]makerProducts{}
+		for rows.Next() {
+			var id, name, s string
+			if err := rows.Scan(&id, &name, &s); err != nil {
+				return makerProducts{}, err
+			}
+			e := m[s]
+			e.ids, e.names = append(e.ids, id), append(e.names, name)
+			m[s] = e
+		}
+		if err := rows.Err(); err != nil {
+			return makerProducts{}, err
+		}
+		r.makers.bySlug, r.makers.version = m, version
+	}
+	return r.makers.bySlug[slug], nil
+}
 
 // CategorySummary returns nil when the category does not exist.
 func (r *Repo) CategorySummary(ctx context.Context, businessID, slug string) (*GroupSummary, error) {
@@ -241,29 +290,38 @@ func (r *Repo) CategorySummary(ctx context.Context, businessID, slug string) (*G
 	if err != nil {
 		return nil, fmt.Errorf("category: %w", err)
 	}
-	return g, r.fillSummary(ctx, businessID, categoryMembers, g)
+	return g, r.fillSummary(ctx, businessID, categoryMembers, slug, g)
 }
 
-// MakerSummary returns nil when the company has no page.
+// MakerSummary returns nil when the company has no page: the same rule and
+// name as ListMakers, worked out for this one company.
 func (r *Repo) MakerSummary(ctx context.Context, businessID, slug string) (*GroupSummary, error) {
-	makers, err := r.ListMakers(ctx, businessID)
-	if err != nil {
+	m, err := r.makerProductsOf(ctx, slug)
+	if err != nil || len(m.ids) == 0 {
 		return nil, err
 	}
-	for _, m := range makers {
-		if m.Slug == slug {
-			g := &GroupSummary{Name: m.Name, Slug: slug}
-			return g, r.fillSummary(ctx, businessID, makerMembers, g)
-		}
+	var name *string
+	var listed int
+	err = r.pool.QueryRow(ctx, `
+		SELECT min(t.name), count(*) FROM unnest($2::uuid[], $3::text[]) AS t(id, name)
+		  JOIN storefront_listings sl ON sl.product_id = t.id AND sl.business_id = $1`,
+		businessID, m.ids, m.names).Scan(&name, &listed)
+	if err != nil {
+		return nil, fmt.Errorf("maker: %w", err)
 	}
-	return nil, nil
+	if name == nil || listed < MinMakerProducts {
+		return nil, nil
+	}
+	g := &GroupSummary{Name: *name, Slug: slug}
+	return g, r.fillSummary(ctx, businessID, makerMembers, m.ids, g)
 }
 
-func (r *Repo) fillSummary(ctx context.Context, businessID, members string, g *GroupSummary) error {
+// fillSummary counts the products that members ($2 = arg) selects.
+func (r *Repo) fillSummary(ctx context.Context, businessID, members string, arg any, g *GroupSummary) error {
 	err := r.pool.QueryRow(ctx, `
 		SELECT count(*), count(*) FILTER (WHERE sl.requires_prescription)
 		  FROM storefront_listings sl WHERE sl.business_id = $1 AND sl.product_id IN (`+members+`)`,
-		businessID, g.Slug).Scan(&g.Products, &g.Prescription)
+		businessID, arg).Scan(&g.Products, &g.Prescription)
 	if err != nil {
 		return fmt.Errorf("group totals: %w", err)
 	}
@@ -274,7 +332,7 @@ func (r *Repo) fillSummary(ctx context.Context, businessID, members string, g *G
 			  JOIN products p ON p.id = sl.product_id AND NOT p.is_controlled_substance
 			  LEFT JOIN dosage_forms df ON df.code = p.dosage_form
 			 WHERE sl.business_id = $1 AND `+expr+` IS NOT NULL AND sl.product_id IN (`+members+`)
-			 GROUP BY lower(`+expr+`) ORDER BY count(*) DESC, 1 LIMIT 6`, businessID, g.Slug)
+			 GROUP BY lower(`+expr+`) ORDER BY count(*) DESC, 1 LIMIT 6`, businessID, arg)
 		if err != nil {
 			return nil, fmt.Errorf("group counts: %w", err)
 		}

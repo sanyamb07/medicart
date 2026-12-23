@@ -139,9 +139,11 @@ func TestManufacturerPages(t *testing.T) {
 	x := randomSuffix()
 	maker := "Zeta" + x + " Labs"
 	slug := "zeta" + strings.ToLower(x) + "-labs"
-	add := func(n string) {
+	add := func(n string) string {
+		id := insertProduct(t, "Maker "+n+x, "T-MK"+n+x, "mk-"+n+"-"+x, 1000, 1200, false)
 		exec(t, `UPDATE products SET manufacturer_info = $2, dosage_form = 'TABLET', generic_name = 'Testamol' WHERE id = $1`,
-			insertProduct(t, "Maker "+n+x, "T-MK"+n+x, "mk-"+n+"-"+x, 1000, 1200, false), "Marketed by "+maker+" Pvt. Ltd.; manufactured by Other Co")
+			id, "Marketed by "+maker+" Pvt. Ltd.; manufactured by Other Co")
+		return id
 	}
 	for i := 1; i < catalog.MinMakerProducts; i++ {
 		add(string(rune('a' + i)))
@@ -149,7 +151,7 @@ func TestManufacturerPages(t *testing.T) {
 	if g, err := catalogRepo.MakerSummary(ctx, tenancy.DefaultBusinessID, slug); err != nil || g != nil {
 		t.Fatalf("too few products must not make a page: %+v %v", g, err)
 	}
-	add("z")
+	last := add("z")
 	g, err := catalogRepo.MakerSummary(ctx, tenancy.DefaultBusinessID, slug)
 	if err != nil || g == nil {
 		t.Fatalf("no page for %s: %v", slug, err)
@@ -160,6 +162,28 @@ func TestManufacturerPages(t *testing.T) {
 	list, total, err := catalogRepo.ListForBusiness(ctx, tenancy.DefaultBusinessID, catalog.ListFilter{MakerSlug: slug})
 	if err != nil || total != catalog.MinMakerProducts || len(list) != total {
 		t.Errorf("listing: %d of %d, %v", len(list), total, err)
+	}
+	// The page agrees with the manufacturer directory.
+	makers, err := catalogRepo.ListMakers(ctx, tenancy.DefaultBusinessID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, m := range makers {
+		if m.Slug == slug {
+			found = true
+			if m.Name != g.Name || m.Products != g.Products {
+				t.Errorf("directory %+v, page %+v", m, g)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("%s missing from the directory", slug)
+	}
+	// A product moved to another company leaves the page at once.
+	exec(t, `UPDATE products SET manufacturer_info = 'Marketed by Other Co' WHERE id = $1`, last)
+	if g, err := catalogRepo.MakerSummary(ctx, tenancy.DefaultBusinessID, slug); err != nil || g != nil {
+		t.Errorf("page kept after a product moved away: %+v %v", g, err)
 	}
 }
 

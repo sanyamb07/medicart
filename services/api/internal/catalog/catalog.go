@@ -140,6 +140,7 @@ type Repo struct {
 	// orderable. Suppliers quote on their own terms.
 	quotesOnly bool
 	seo        seoSnapshot
+	makers     makerIndex
 }
 
 // SetQuotesOnly strips selling details from every storefront product.
