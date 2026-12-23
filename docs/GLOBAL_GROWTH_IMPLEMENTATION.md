@@ -75,7 +75,7 @@ Deploy: approved by the owner and deployed on 23 December 2026 as site commit `9
 
 Owner decision (same day): in the US, UK and Australia OneTrueDose serves licensed businesses only, not consumers (compliance brief, section 6).
 
-## Batch 2: product and manufacturer SEO (built 23 December 2026; awaiting deploy approval)
+## Batch 2: product and manufacturer SEO (deployed 23 December 2026 as `d5b2e32`)
 
 Inspected first; already in place, so not rebuilt:
 - Manufacturer pages already introduce the company with counted facts (products, forms, most common compositions) and list its products.
@@ -103,3 +103,9 @@ Checks:
   - Only the 194 product titles (with their og/twitter titles) changed.
   - Only the structured data on the 60 manufacturer pages changed.
   - 0 pages were added or removed, and 0 sitemap changes.
+
+Deploy: approved by the owner and deployed as site commit `d5b2e32`.
+- The audit before publishing showed P1 0 and P2 0, and the changes matched the preview exactly (254 pages, tags only).
+- Checks after publishing passed.
+- Live check: 113 URLs, 0 problems, median 570 ms.
+- No API deploy was needed.
