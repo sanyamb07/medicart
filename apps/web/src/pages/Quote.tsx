@@ -338,6 +338,7 @@ export default function Quote() {
               <p className="mt-1 text-sm text-ink-700">This sends an enquiry, not an order: nothing is bought and no payment is taken. The supplier replies with a quotation, and you decide then.</p>
               <dl className="mt-2 space-y-1 text-sm">
                 {[
+                  ...(india ? [] : [["Business", `${biz.company.trim()}${biz.type ? ` · ${biz.type}` : ""}`]]),
                   ["Medicines", String(lines.length + requests.length)],
                   ["From the catalogue", String(lines.length)],
                   ["Checked by hand (not in the catalogue)", String(requests.length)],
