@@ -384,9 +384,9 @@ function Hero() {
             // Shares one row on phones, whatever the font measures.
             <div className="mt-6 flex flex-wrap gap-3">
               {QUOTES_ONLY ? (
-                <a href="#enquire" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
+                <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 sm:flex-none sm:px-6">
                   <Building2 size={18} aria-hidden /> Start a business enquiry
-                </a>
+                </Link>
               ) : null}
               <Link to="/products" className={`btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 ${QUOTES_ONLY ? "btn-secondary" : "btn-primary"}`}>
                 <ClipboardList size={18} aria-hidden /> {QUOTES_ONLY ? "Browse the catalogue" : "Browse medicines"}
@@ -677,7 +677,7 @@ function EnquiryJourneys() {
           </li>
         ))}
         <li>
-          <JourneyCard to="/quote?country=other" title="Other markets" body="Licensed businesses, subject to local regulations" />
+          <JourneyCard to="/business-enquiry" title="Other markets" body="Licensed businesses, subject to local regulations" />
         </li>
         <li>
           <JourneyCard to="/quote?country=IN" title="India" body="Pharmacies, businesses and individual buyers" code="IN" />
@@ -699,7 +699,7 @@ function JourneyCard({ to, title, body, code }: { to: string; title: string; bod
       </span>
       <span className="mt-1.5 text-sm leading-snug text-ink-600">{body}</span>
       <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-brand-700">
-        {to.startsWith("/quote") ? "Start enquiry" : "How it works there"} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        {to.startsWith("/quote") || to.startsWith("/business-enquiry") ? "Start enquiry" : "How it works there"} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
     </Link>
   );

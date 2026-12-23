@@ -51,12 +51,13 @@ export default function Footer() {
         </FooterCol>
         {QUOTES_ONLY && (
           <FooterCol title="Enquire from">
+            <FooterLink to="/business-enquiry">Business enquiry form</FooterLink>
             {ENQUIRY_MARKETS.map((m) => (
               <FooterLink key={m.code} to={m.path}>
                 {m.name}
               </FooterLink>
             ))}
-            <FooterLink to="/quote?country=other">Other markets</FooterLink>
+            <FooterLink to="/business-enquiry">Other markets</FooterLink>
             <FooterLink to="/quote?country=IN">India</FooterLink>
           </FooterCol>
         )}

@@ -332,7 +332,7 @@ func linksFor(slug string) []Link {
 	case "track":
 		return []Link{{"Check enquiry status", "/enquiry-status"}}
 	case "international":
-		return []Link{{"Business enquiry", "/#enquire"}, {"United States", "/us"}, {"United Kingdom", "/uk"}, {"Australia", "/au"}}
+		return []Link{{"Business enquiry", "/business-enquiry"}, {"United States", "/us"}, {"United Kingdom", "/uk"}, {"Australia", "/au"}}
 	case "channels", "whatsapp", "email", "sms-imessage":
 		return []Link{{"How to send an enquiry", "/trust#channels"}}
 	}

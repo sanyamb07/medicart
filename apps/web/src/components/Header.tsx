@@ -281,7 +281,7 @@ export default function Header() {
                 <ul className="flex items-center gap-1 border-l border-ink-200 pl-2">
                   {QUOTES_ONLY && (
                     <li>
-                      <Link to="/#enquire" className={`${navClass(false)} font-semibold !text-brand-700`}>
+                      <Link to="/business-enquiry" className={`${navClass(false)} font-semibold !text-brand-700`}>
                         <Building2 size={15} aria-hidden /> Business enquiry
                       </Link>
                     </li>

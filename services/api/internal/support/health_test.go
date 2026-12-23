@@ -72,7 +72,7 @@ func TestProductInfoAndFinder(t *testing.T) {
 	if w.Suggestions[0] != "Who can enquire?" || w.Suggestions[1] != "Find a medicine" || w.Suggestions[2] != "Ask about symptoms" {
 		t.Errorf("quick actions: %v", w.Suggestions)
 	}
-	if r := Answer(as, facts, w.Suggestions[0], ""); r.Article != "international" || len(r.Links) == 0 || r.Links[0].Href != "/#enquire" {
+	if r := Answer(as, facts, w.Suggestions[0], ""); r.Article != "international" || len(r.Links) == 0 || r.Links[0].Href != "/business-enquiry" {
 		t.Errorf("who can enquire: %+v", r)
 	}
 }
