@@ -112,6 +112,9 @@ var humanWords = []string{"talk to a human", "talk to human", "talk to a person"
 var medicineWords = []string{"add", "need", "want", "chahiye", "do you have", "send me", "order", "buy", "tablet", "tablets",
 	"strip", "strips", "capsule", "syrup", "injection", "mujhe"}
 
+var countryWords = []string{"usa", "u s a", "united states", "america", "american", "uk", "u k", "united kingdom", "britain", "england",
+	"scotland", "wales", "australia", "australian", "singapore", "outside india", "abroad", "my country", "another country", "overseas", "import", "importer"}
+
 var usedForWords = []string{"used for", "use of", "uses of", "what is it for", "kis liye", "kisliye", "kis kaam", "what does it treat", "what is this medicine"}
 
 var listWords = []string{"my list", "selected medicines", "medicines i have selected", "edit my list", "change my list",
@@ -199,6 +202,15 @@ func Answer(articles []Article, f Facts, message, last string) Reply {
 			if b, ok := bySlug[a.Related[0]]; ok {
 				return reply(b, "")
 			}
+		}
+	}
+
+	// A question naming another country gets the international answer
+	// (licensed businesses only in the US, UK and Australia), even when it
+	// also says "order" or "buy" or "ship".
+	if hasAny(t, countryWords...) && !strength.MatchString(t) && !strings.ContainsAny(t, "0123456789") {
+		if a, ok := bySlug["international"]; ok {
+			return reply(a, "")
 		}
 	}
 

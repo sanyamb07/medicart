@@ -45,6 +45,12 @@ func (r *Repo) EnsureDefaults(ctx context.Context, businessID string) error {
 		if err != nil {
 			return err
 		}
+		for _, old := range previousAnswers[a.Slug] {
+			if _, err := r.db.Exec(ctx, `UPDATE faqs SET answer = $3, updated_at = now()
+				WHERE business_id = $1 AND slug = $2 AND answer = $4`, businessID, a.Slug, a.Answer, old); err != nil {
+				return err
+			}
+		}
 		for _, old := range previousKeywords[a.Slug] {
 			if _, err := r.db.Exec(ctx, `UPDATE faqs SET keywords = $3, updated_at = now()
 				WHERE business_id = $1 AND slug = $2 AND keywords = $4`, businessID, a.Slug, a.Keywords, old); err != nil {
