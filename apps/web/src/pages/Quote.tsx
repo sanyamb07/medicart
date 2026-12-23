@@ -29,6 +29,9 @@ type Channel = "whatsapp" | "email" | "sms";
 type Links = { reference: string; whatsappLink: string; emailLink?: string; smsLink?: string };
 const linkFor = (d: Links, c: Channel) => (c === "email" ? d.emailLink : c === "sms" ? d.smsLink : d.whatsappLink) || "";
 
+const SHOWN_FIELDS = ["name", "email", "countryCode", "mobile", "address"];
+const FIELD_LABELS: Record<string, string> = { notes: "Notes", qty: "Quantity" };
+
 export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
@@ -49,8 +52,14 @@ export default function Quote() {
   const [review, setReview] = useState<Channel | null>(null);
   // Pack photo, composition and maker for each line (one request for all).
   const details = useProductsBySlug(lines.map((l) => l.slug));
-  // One key per list: a double tap or a retry can't create a second enquiry.
-  const idemKey = useRef(newKey());
+  // One key per content: a double tap or an unchanged retry can't create a
+  // second enquiry, and a list edited after a failed send gets a new key (the
+  // first send may have been saved, and the API keeps what it saved).
+  const idem = useRef({ content: "", key: "" });
+  const keyFor = (content: string) => {
+    if (idem.current.content !== content) idem.current = { content, key: newKey() };
+    return idem.current.key;
+  };
   const [form, setForm] = useState({ name: "", email: "", mobile: "", countryCode: "", address: "", website: "" });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -63,10 +72,9 @@ export default function Quote() {
 
   const [channel, setChannel] = useState<Channel>("whatsapp");
   const send = useMutation({
-    mutationFn: (via: Channel) =>
-      api.post<Envelope<Links>>("/api/v1/enquiries/quote", {
+    mutationFn: (via: Channel) => {
+      const content = {
         ...form,
-        channel: via,
         countryCode: country,
         mobile: internationalNumber(country, form.mobile),
         items: lines.map((l) => ({ slug: l.slug, qty: l.qty, asWritten: l.asWritten ?? "", method: l.method ?? "", history: l.history ?? [] })),
@@ -75,8 +83,9 @@ export default function Quote() {
         notes: notes.trim(),
         attachments: attachments.map((a) => a.token),
         originalInput: quoteOriginal.get(),
-        idempotencyKey: idemKey.current,
-      }),
+      };
+      return api.post<Envelope<Links>>("/api/v1/enquiries/quote", { ...content, channel: via, idempotencyKey: keyFor(JSON.stringify(content)) });
+    },
     onSuccess: (res, via) => {
       setSentList({ lines, requests, files: attachments.length, at: new Date() });
       quoteList.clear();
@@ -84,7 +93,7 @@ export default function Quote() {
       quoteSource.clear();
       quoteOriginal.clear();
       quoteAttachments.clear();
-      idemKey.current = newKey();
+      idem.current = { content: "", key: "" };
       window.scrollTo({ top: 0 });
       // Straight to the chosen app; the confirmation below stays as a fallback.
       const link = linkFor(res.data, via);
@@ -92,6 +101,8 @@ export default function Quote() {
     },
   });
   const fieldErr = (k: string) => (send.error instanceof ApiError ? send.error.fields?.[k] : undefined);
+  // Field errors with no input of their own to appear next to.
+  const otherErrs = send.error instanceof ApiError ? Object.entries(send.error.fields ?? {}).filter(([k]) => !SHOWN_FIELDS.includes(k)) : [];
 
   if (send.isSuccess) return <Sent data={send.data.data} channel={channel} sent={sentList} />;
 
@@ -281,9 +292,10 @@ export default function Quote() {
           <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
             <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
           </div>
-          {send.isError && !(send.error instanceof ApiError && send.error.fields) && (
+          {send.isError && (!(send.error instanceof ApiError && send.error.fields) || otherErrs.length > 0) && (
             <p role="alert" className="text-sm text-red-700">
               {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
+              {otherErrs.map(([k, m]) => ` ${FIELD_LABELS[k] ? `${FIELD_LABELS[k]}: ` : ""}${m}`)}
             </p>
           )}
           {review ? (

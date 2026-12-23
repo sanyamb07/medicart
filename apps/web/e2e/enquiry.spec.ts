@@ -69,6 +69,58 @@ test("quote form starts with the visitor's country code", async ({ page }) => {
   await page.getByLabel("Email").fill("ben@example.com");
   await page.getByLabel("Phone number").fill("0412 345 678");
   await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+  await page.getByRole("button", { name: "Send enquiry" }).click(); // the check-and-send step
   await page.waitForURL("https://wa.me/**");
   expect(sent[0]).toMatchObject({ countryCode: "AU", mobile: "+61412345678" });
+});
+
+// The first send can reach the server although the buyer sees an error. An
+// unchanged retry must reuse the key (no second enquiry); an edited list must
+// not, or the server would keep the old list.
+test("a retry keeps its key, and an edited list gets a new one", async ({ page }) => {
+  await from(page, "IN");
+  await openProduct(page);
+  const keys: string[] = [];
+  await page.route("**/api/v1/enquiries/quote", (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    keys.push(r.request().postDataJSON().idempotencyKey);
+    return r.abort();
+  });
+  await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
+  await page.goto("/quote");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Asha Buyer");
+  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByLabel("Phone number").fill("98123 45678");
+  await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect.poll(() => keys.length).toBe(2);
+  await page.getByLabel(/^Quantity of/).first().fill("999");
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect.poll(() => keys.length).toBe(3);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
+});
+
+test("an error in a field without its own message is still shown", async ({ page }) => {
+  await from(page, "IN");
+  await openProduct(page);
+  await page.route("**/api/v1/enquiries/quote", (r) =>
+    r.request().method() !== "POST"
+      ? r.continue()
+      : r.fulfill({
+          status: 422,
+          headers: { "access-control-allow-origin": new URL(page.url()).origin, "access-control-allow-credentials": "true" },
+          json: { code: "validation_failed", message: "Some details need correcting.", fields: { notes: "Must be at most 1000 characters." } },
+        }),
+  );
+  await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
+  await page.goto("/quote");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Asha Buyer");
+  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByLabel("Phone number").fill("98123 45678");
+  await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(page.getByRole("alert")).toContainText("Must be at most 1000 characters.");
 });

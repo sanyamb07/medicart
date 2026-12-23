@@ -3,6 +3,7 @@ package httpx
 import (
 	"errors"
 	"net/http"
+	"reflect"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -100,6 +101,8 @@ func BindQuery(c *gin.Context, dst any) error {
 	return nil
 }
 
+func isNumber(k reflect.Kind) bool { return k >= reflect.Int && k <= reflect.Float64 }
+
 // fieldMessages renders validator tags as sentences a customer can act on.
 func fieldMessages(ve validator.ValidationErrors) map[string]string {
 	out := make(map[string]string, len(ve))
@@ -111,9 +114,17 @@ func fieldMessages(ve validator.ValidationErrors) map[string]string {
 		case "email":
 			out[name] = "Enter a valid email address."
 		case "min":
-			out[name] = "Must be at least " + fe.Param() + " characters."
+			if isNumber(fe.Kind()) {
+				out[name] = "Must be " + fe.Param() + " or more."
+			} else {
+				out[name] = "Must be at least " + fe.Param() + " characters."
+			}
 		case "max":
-			out[name] = "Must be at most " + fe.Param() + " characters."
+			if isNumber(fe.Kind()) {
+				out[name] = "Must be " + fe.Param() + " or less."
+			} else {
+				out[name] = "Must be at most " + fe.Param() + " characters."
+			}
 		case "gte":
 			out[name] = "Must be " + fe.Param() + " or more."
 		case "lte":

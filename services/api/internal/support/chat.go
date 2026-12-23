@@ -56,6 +56,7 @@ var hindi = map[string]string{
 	"साँस": "saans", "छाती": "chhati", "सीने": "seene", "उल्टी": "ulti", "गर्भवती": "garbhvati", "बेहोश": "behosh",
 	"चक्कर": "chakkar", "कमजोरी": "kamzori", "एलर्जी": "allergy", "में": "mein", "नहीं": "nahi", "लेने": "lene", "तबीयत": "tabiyat",
 	"खराब": "kharab", "दस्त": "dast", "जुकाम": "jukam",
+	"नमस्ते": "namaste", "नमस्कार": "namaskar", "धन्यवाद": "dhanyavad", "शुक्रिया": "shukriya",
 	"भेजें": "bheje", "भेजे": "bheje", "कहां": "kahan", "कहाँ": "kahan", "जवाब": "jawab", "कब": "kab",
 }
 
@@ -148,6 +149,10 @@ func Answer(articles []Article, f Facts, message, last string) Reply {
 		return Reply{Text: Welcome, Suggestions: quick, Links: []Link{}, Answered: true, Kind: "question"}
 	}
 	switch t {
+	case "hello", "hi", "hey", "hello there", "hi there", "good morning", "good afternoon", "good evening", "namaste", "namaskar":
+		return Reply{Text: Welcome, Suggestions: quick, Links: []Link{}, Answered: true, Kind: "question"}
+	case "thanks", "thank you", "thank you so much", "thanks a lot", "ok", "okay", "ok thanks", "ok thank you", "dhanyavad", "shukriya":
+		return Reply{Text: "You're welcome. Is there anything else I can help you with?", Suggestions: quick, Links: []Link{}, Answered: true, Kind: "question"}
 	case "find a medicine", "find medicines", "find a medicine for me":
 		return Reply{Text: "Tell OneTrueDose AI which medicines you need: type them, say them, or upload a photo of your prescription. You'll see possible catalogue matches and choose each product yourself before anything goes on your quote list.",
 			Action: "find_medicines", Answered: true, Kind: "medicine_redirect", Suggestions: []string{"How do I request a quotation?"},
