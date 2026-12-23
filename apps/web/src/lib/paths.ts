@@ -19,10 +19,12 @@ export interface ListingState {
   sort: string;
   /** "1": only products with an approved pack photo. */
   photo: string;
+  /** Dosage form code in lower case ("tablet"), or "". */
+  form: string;
   page: number;
 }
 
-const FILTERS = ["q", "brand", "rx", "order", "min", "max", "sort", "photo"] as const;
+const FILTERS = ["q", "brand", "rx", "order", "min", "max", "sort", "photo", "form"] as const;
 
 export function listingPath(s: Partial<ListingState>): string {
   const base = s.category ? categoryPath(s.category) : s.maker ? makerPath(s.maker) : "/products";

@@ -54,6 +54,13 @@ export interface Product {
   maker?: { name: string; slug: string };
 }
 
+/** Products of one dosage form matching a listing (GET /product-facets). */
+export interface FormCount {
+  code: string;
+  name: string;
+  count: number;
+}
+
 export interface MakerSummary {
   name: string;
   slug: string;

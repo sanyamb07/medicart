@@ -94,12 +94,20 @@ type Brand struct {
 	Slug string `json:"slug"`
 }
 
+// FormCount is how many listed products of one dosage form match a filter.
+type FormCount struct {
+	Code  string `json:"code"`
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
 // ListFilter narrows a catalogue listing. All fields are optional.
 type ListFilter struct {
 	Query        string
 	CategorySlug string
 	BrandSlug    string
 	MakerSlug    string // marketing company (product_makers)
+	Form         string // dosage form code (dosage_forms.code), e.g. TABLET
 	// Slugs keeps only these products, in this order (wishlist, recently viewed).
 	Slugs    []string
 	MinPaise int64
@@ -111,6 +119,9 @@ type ListFilter struct {
 	// IncludeInactive is for the admin product list only — the public
 	// storefront must never see a deactivated product.
 	IncludeInactive bool
+	// countForms, when set, makes ListForBusiness count matches per dosage
+	// form (ignoring Form) instead of listing them. See FormCounts.
+	countForms *[]FormCount
 	// WithPhoto keeps only products that have a pharmacist-approved genuine
 	// pack photo (not the illustration).
 	WithPhoto bool

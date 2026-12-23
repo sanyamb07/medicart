@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X 
 import { api, ApiError, type Envelope } from "../lib/api";
 import { listingPath, makerPath, type ListingState } from "../lib/paths";
 import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoText";
-import type { Category, GroupSummary, MakerSummary, Product } from "../types";
+import type { Category, FormCount, GroupSummary, MakerSummary, Product } from "../types";
 import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
 import { track } from "../lib/analytics";
 import { quoteRequests, useQuoteRequests } from "../lib/quote";
@@ -53,11 +53,12 @@ export default function ProductListing() {
   const max = params.get("max") ?? "";
   const sort = params.get("sort") ?? "relevance";
   const photo = params.get("photo") === "1" ? "1" : "";
+  const form = (params.get("form") ?? "").toLowerCase().replace(/[^a-z_]/g, "");
   const page = Math.max(1, Number(route.page ?? params.get("page") ?? "1") || 1);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const state: ListingState = { category, maker, q, brand, rx, order, min, max, sort, photo, page };
-  const filtered = !!(q || brand || rx || order || min || max || photo || sort !== "relevance");
+  const state: ListingState = { category, maker, q, brand, rx, order, min, max, sort, photo, form, page };
+  const filtered = !!(q || brand || rx || order || min || max || photo || form || sort !== "relevance");
   const group = category ? "category" : maker ? "maker" : null;
 
   const { data: categories } = useQuery({
@@ -89,7 +90,7 @@ export default function ProductListing() {
   const groupMissing = !!group && groupError instanceof ApiError && groupError.status === 404;
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, photo, page }],
+    queryKey: ["products", { q, category, maker, brand, rx, order, min, max, sort, photo, form, page }],
     queryFn: ({ signal }) => {
       const qs = new URLSearchParams();
       if (q) qs.set("q", q);
@@ -99,6 +100,7 @@ export default function ProductListing() {
       if (rx) qs.set("rxOnly", rx === "rx" ? "true" : "false");
       if (order) qs.set("orderable", "true");
       if (photo) qs.set("photo", "1");
+      if (form) qs.set("form", form);
       if (min) qs.set("minPrice", min);
       if (max) qs.set("maxPrice", max);
       qs.set("sort", sort);
@@ -108,6 +110,25 @@ export default function ProductListing() {
     },
     placeholderData: keepPreviousData,
   });
+
+  // Dosage forms in these results (whatever form is chosen), with counts, so
+  // the filter offers only forms that return products.
+  const { data: facets } = useQuery({
+    queryKey: ["product-facets", { q, category, maker, brand, photo }],
+    queryFn: ({ signal }) => {
+      const qs = new URLSearchParams();
+      if (q) qs.set("q", q);
+      if (category) qs.set("category", category);
+      if (maker) qs.set("manufacturer", maker);
+      if (brand) qs.set("brand", brand);
+      if (photo) qs.set("photo", "1");
+      return api.get<Envelope<{ forms: FormCount[] }>>(`/api/v1/product-facets?${qs.toString()}`, signal);
+    },
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const forms = facets?.data.forms ?? [];
+  const formName = forms.find((f) => f.code.toLowerCase() === form)?.name;
 
   const products = data?.data ?? [];
   const total = data?.meta?.totalItems ?? 0;
@@ -167,6 +188,7 @@ export default function ProductListing() {
     brand && { key: "brand", label: brandName ?? brand },
     rx && { key: "rx", label: rx === "otc" ? "No prescription needed" : "Prescription only" },
     photo && { key: "photo", label: "With pack photo" },
+    form && { key: "form", label: formName ?? form.replace(/_/g, " ") },
     (min || max) && { key: "price", label: PRICE_BANDS.find((b) => b.min === min && b.max === max)?.label ?? `$${(Number(min) || 0) / 50} – ${max ? "$" + Number(max) / 50 : "∞"}` },
   ].filter(Boolean) as { key: string; label: string }[];
 
@@ -181,6 +203,8 @@ export default function ProductListing() {
       category={category}
       maker={maker}
       photo={photo}
+      forms={forms}
+      form={form}
       brand={brand}
       rx={rx}
       min={min}
@@ -248,7 +272,7 @@ export default function ProductListing() {
             {page > 1 && ` · page ${page} of ${totalPages}`}
           </p>
           {summary && group && !filtered && page === 1 && (
-            <p className="mt-3 max-w-3xl leading-relaxed text-ink-600">{groupIntro(group, summary)}</p>
+            <GroupIntro text={groupIntro(group, summary)} />
           )}
         </div>
       </div>
@@ -325,7 +349,7 @@ export default function ProductListing() {
                 </button>
               ))}
               {activeChips.length > 1 && (
-                <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
+                <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "", form: "" })} className="text-sm font-medium text-ink-500 hover:text-ink-800 whitespace-nowrap">
                   Clear all
                 </button>
               )}
@@ -366,7 +390,7 @@ export default function ProductListing() {
           )}
 
           {!isLoading && data && products.length === 0 && (
-            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} categories={categories?.data ?? []} />
+            <EmptyResults q={q} hasFilters={activeChips.length > 0} clear={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "", form: "" })} categories={categories?.data ?? []} />
           )}
 
           {!isLoading && data && products.length > 0 && (
@@ -397,7 +421,7 @@ export default function ProductListing() {
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">{filters}</div>
             <div className="flex gap-3 border-t border-ink-200 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "" })} className="btn btn-secondary flex-1">
+              <button onClick={() => update({ category: "", maker: "", brand: "", rx: "", min: "", max: "", photo: "", form: "" })} className="btn btn-secondary flex-1">
                 Clear all
               </button>
               <button onClick={() => setSheetOpen(false)} className="btn btn-primary flex-[2]">
@@ -418,6 +442,8 @@ function Filters({
   category,
   maker,
   photo,
+  forms,
+  form,
   brand,
   rx,
   min,
@@ -430,6 +456,8 @@ function Filters({
   category: string;
   maker: string;
   photo: string;
+  forms: FormCount[];
+  form: string;
   brand: string;
   rx: string;
   min: string;
@@ -465,6 +493,26 @@ function Filters({
           Only with the manufacturer's pack photo
         </label>
       </FilterGroup>
+
+      {(forms.length > 1 || form) && (
+        <FilterGroup title="Form">
+          <Radio name="form" checked={!form} onChange={() => update({ form: "" })} label="All forms" />
+          {forms.map((f) => (
+            <Radio
+              key={f.code}
+              name="form"
+              checked={form === f.code.toLowerCase()}
+              onChange={() => update({ form: f.code.toLowerCase() })}
+              label={
+                <span className="flex flex-1 items-center gap-2">
+                  {f.name}
+                  <span className="ml-auto text-xs text-ink-400 tabular">{f.count}</span>
+                </span>
+              }
+            />
+          ))}
+        </FilterGroup>
+      )}
 
       {makers.length > 0 && <MakerFilter makers={makers} maker={maker} update={update} />}
 
@@ -735,6 +783,22 @@ function MakerMatch({ q, hits }: { q: string; hits: MakerSummary[] }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// The category or maker introduction. On a phone it is cut to two lines (all of
+// it stays in the page) so the first products show without scrolling.
+function GroupIntro({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-3 max-w-3xl">
+      <p className={`leading-relaxed text-ink-600 ${open ? "" : "max-sm:line-clamp-2"}`}>{text}</p>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} className="tap mt-1 text-sm font-semibold text-brand-700 sm:hidden">
+          More
+        </button>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,7 @@ const (
 // Register mounts the public catalogue routes.
 func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/products", h.listProducts)
+	r.GET("/product-facets", h.productFacets)
 	r.GET("/products/:slug", h.getProduct)
 	r.GET("/categories", h.listCategories)
 	r.GET("/brands", h.listBrands)
@@ -42,6 +44,35 @@ func (h *Handlers) Register(r gin.IRouter) {
 	r.GET("/categories/:slug", h.groupSummary("category", h.repo.CategorySummary))
 	r.GET("/manufacturers", h.listMakers)
 	r.GET("/manufacturers/:slug", h.groupSummary("maker", h.repo.MakerSummary))
+}
+
+// formCode accepts a dosage form code (TABLET, EYE_DROPS); anything else is ignored.
+var formCode = regexp.MustCompile(`^[A-Z][A-Z_]{0,31}$`)
+
+// productFacets answers which dosage forms the current listing contains, with
+// counts, so the filter offers only forms that return products.
+func (h *Handlers) productFacets(c *gin.Context) {
+	f := ListFilter{
+		Query:        strings.ToLower(strings.TrimSpace(c.Query("q"))),
+		CategorySlug: c.Query("category"),
+		BrandSlug:    c.Query("brand"),
+		MakerSlug:    c.Query("manufacturer"),
+		WithPhoto:    c.Query("photo") == "1",
+	}
+	if q := []rune(f.Query); len(q) > maxQueryRunes {
+		f.Query = string(q[:maxQueryRunes])
+	}
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	h.cache.Serve(c, fmt.Sprintf("facets|%s|%#v", businessID, f), func(ctx context.Context) (any, *httpx.Meta, error) {
+		forms, err := h.repo.FormCounts(ctx, businessID, f)
+		if err != nil {
+			return nil, nil, err
+		}
+		return gin.H{"forms": forms}, nil, nil
+	})
 }
 
 func (h *Handlers) listProducts(c *gin.Context) {
@@ -52,6 +83,7 @@ func (h *Handlers) listProducts(c *gin.Context) {
 		BrandSlug:     c.Query("brand"),
 		MakerSlug:     c.Query("manufacturer"),
 		WithPhoto:     c.Query("photo") == "1",
+		Form:          formCodeOf(c.Query("form")),
 		OrderableOnly: c.Query("orderable") == "true",
 		Sort:          c.Query("sort"),
 		Page:          httpx.QueryInt(c, "page", 1, 1, 10000),
@@ -202,4 +234,11 @@ func (h *Handlers) listBrands(c *gin.Context) {
 		brands, err := h.repo.ListBrands(ctx)
 		return brands, nil, err
 	})
+}
+
+func formCodeOf(v string) string {
+	if v = strings.ToUpper(strings.TrimSpace(v)); formCode.MatchString(v) {
+		return v
+	}
+	return ""
 }

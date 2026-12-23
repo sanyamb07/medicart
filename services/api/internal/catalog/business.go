@@ -151,6 +151,9 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 	// appear on two pages of a listing and another on none.
 	orderBy += ", p.id"
 
+	if f.Form != "" && f.countForms == nil {
+		where = append(where, fmt.Sprintf("p.dosage_form = %s", addArg(f.Form)))
+	}
 	whereSQL := strings.Join(where, " AND ")
 
 	from := fmt.Sprintf(`
@@ -160,6 +163,27 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		  %s
 		 WHERE %s`, hits, whereSQL)
 	filterArgs := args
+
+	if f.countForms != nil {
+		rows, err := r.pool.Query(ctx, with+`
+			SELECT x.code, coalesce(df.label, x.code), x.n
+			  FROM (SELECT p.dosage_form AS code, count(*) AS n `+from+` GROUP BY 1) x
+			  LEFT JOIN dosage_forms df ON df.code = x.code
+			 WHERE x.code IS NOT NULL
+			 ORDER BY x.n DESC, 2`, args...)
+		if err != nil {
+			return nil, 0, fmt.Errorf("count dosage forms: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var fc FormCount
+			if err := rows.Scan(&fc.Code, &fc.Name, &fc.Count); err != nil {
+				return nil, 0, err
+			}
+			*f.countForms = append(*f.countForms, fc)
+		}
+		return nil, 0, rows.Err()
+	}
 
 	// The inner query picks the page and counts all matches in one pass; the
 	// outer one reads the wide columns for just those rows.
@@ -394,4 +418,15 @@ func (r *Repo) SetListing(ctx context.Context, businessID, productID string, in 
 // escape character).
 func likeEscape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// FormCounts counts the products matching f in each dosage form, as if no
+// form were chosen, so a filter can offer only forms that have results.
+func (r *Repo) FormCounts(ctx context.Context, businessID string, f ListFilter) ([]FormCount, error) {
+	out := []FormCount{}
+	f.Form, f.countForms, f.Page, f.Sort = "", &out, 1, ""
+	if _, _, err := r.ListForBusiness(ctx, businessID, f); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
