@@ -65,8 +65,8 @@ var (
 		{regexp.MustCompile(`(?i)(\d)\s*per\s?cent\b`), "$1%"},
 		{regexp.MustCompile(`(?i)(\d)\s*m\s+g\b`), "$1 mg"},
 		// Written the way Hindi recognition spells English pack words.
-		{regexp.MustCompile(`(?i)\bta[bi]*b?lets?\b`), "tablet"},
-		{regexp.MustCompile(`(?i)\bka(?:i)?psul\b`), "capsule"},
+		{regexp.MustCompile(`(?i)\b(?:tabalet|taiblet|taibalet)(s?)\b`), "tablet$1"},
+		{regexp.MustCompile(`(?i)\bkai?psul(s?)\b`), "capsule$1"},
 		{regexp.MustCompile(`(?i)\bboks\b`), "box"},
 		{regexp.MustCompile(`(?i)\b(?:botal|shishi)\b`), "bottle"},
 		{regexp.MustCompile(`(?i)\bpa(?:i)?ket\b`), "packet"},
@@ -77,12 +77,63 @@ var (
 	gluedRe    = regexp.MustCompile(`(?i)\b([a-z]{3,})(\d{2,4})\b`)
 )
 
+// How amounts are said besides a number and a pack word.
+var (
+	thousandsRe = regexp.MustCompile(`(?i)\b(\d{1,3}(?:,\d{3})+)(\s*(?:mg|mcg|g|ml|iu|` + packWords + `)\b)`)
+	dozenRe     = regexp.MustCompile(`(?i)\b(?:(half)(?:\s+a)?|(\d+|a|` + numberAlt + `))?\s*dozens?\b(?:\s+of\b)?(\s+(?:` + packWords + `)\b)?`)
+	coupleRe    = regexp.MustCompile(`(?i)\b(?:a\s+)?couple(?:\s+of)?\s+(` + packWords + `)\b`)
+	onePackRe   = regexp.MustCompile(`(?i)\b(?:an?|single)\s+(strip|pack|packet|box|bottle|tube|vial)\b`)
+	quantityRe  = regexp.MustCompile(`(?i)\b(?:quantity|qty|times)\.?\s*(?:of|is)?\s+(\d+|` + numberAlt + `)\b`)
+	countRe     = regexp.MustCompile(`(?i)\b(\d+)\s*(?:count|ct)\b`)
+	correctedRe = regexp.MustCompile(`(?i)\b(\d+(?:\.\d+)?(?:\s*(?:mg|mcg|g|ml|iu|%))?)[\s,.]+(?:(?:no|oh|uh|wait|sorry|actually|rather|or|i|mean|meant|make|that|correction)[\s,.]+)*(?:sorry|actually|mean|meant|make that|correction|rather|wait)[\s,.]+(?:no[\s,.]+)?(\d+(?:\.\d+)?)\b`)
+)
+
+// "I am", "er," and "er I": AM and ER alone end medicine names ("Telma AM").
+var smallTalkRe = regexp.MustCompile(`(?i)\b(?:i am|we are|er,|er (?:i|we|can|could|so|um|uh)\b)|^er\b`)
+
+func amounts(s string) string {
+	s = smallTalkRe.ReplaceAllString(s, " ")
+	s = thousandsRe.ReplaceAllStringFunc(s, func(m string) string {
+		sm := thousandsRe.FindStringSubmatch(m)
+		return strings.ReplaceAll(sm[1], ",", "") + sm[2]
+	})
+	s = dozenRe.ReplaceAllStringFunc(s, func(m string) string {
+		sm := dozenRe.FindStringSubmatch(m)
+		n := 12
+		if sm[1] != "" {
+			n = 6
+		} else if v, err := strconv.Atoi(sm[2]); err == nil {
+			n = 12 * v
+		} else if v := readNumbers([]string{strings.ToLower(sm[2])}); sm[2] != "" && !strings.EqualFold(sm[2], "a") && len(v) == 1 {
+			n = 12 * v[0].value
+		}
+		if sm[3] == "" {
+			return " x " + strconv.Itoa(n) + " "
+		}
+		return " " + strconv.Itoa(n) + sm[3]
+	})
+	s = coupleRe.ReplaceAllString(s, "2 $1")
+	s = onePackRe.ReplaceAllString(s, "1 $1")
+	s = quantityRe.ReplaceAllString(s, "x $1")
+	return countRe.ReplaceAllString(s, "$1 tablets")
+}
+
+// corrections keeps the number a speaker settled on: "40, sorry, 80". The
+// answer says so, and their own words stay in the request.
+func corrections(s string) (string, bool) {
+	if !correctedRe.MatchString(s) {
+		return s, false
+	}
+	return correctedRe.ReplaceAllString(s, "$2"), true
+}
+
 // spokenText prepares a request, said or typed, for the free reader.
 func spokenText(s string) string {
+	s = accents.Replace(s)
 	for _, u := range spokenUnits {
 		s = u.re.ReplaceAllString(s, u.to)
 	}
-	s = vitamins(s)
+	s = vitamins(amounts(s))
 	s = gluedRe.ReplaceAllStringFunc(s, func(m string) string {
 		if strings.HasPrefix(strings.ToLower(m), "coq") {
 			return m
@@ -121,7 +172,7 @@ func vitamins(s string) string {
 
 type spokenNumber struct {
 	value int
-	unit  int // the last word's 1-9, when it could be a number of its own
+	unit  int // the last word's 1-19, when it could be a number of its own
 }
 
 // readNumbers reads a run of number words: "six fifty two" is 652, "twenty
@@ -154,6 +205,10 @@ func readNumbers(words []string) []spokenNumber {
 		case teenNumbers[at(i)] > 0:
 			n.value = teenNumbers[at(i)]
 			i++
+			if scaleNumbers[at(i)] == 100 { // "fifteen hundred"
+				n.value *= 100
+				i++
+			}
 		default:
 			tail = true
 		}
@@ -161,11 +216,17 @@ func readNumbers(words []string) []spokenNumber {
 			if v := tensNumbers[at(i)]; v > 0 {
 				n.value += v
 				i++
+				if v == 10 && n.value > 100 {
+					n.unit = v // "five hundred ten boxes" is 10 boxes of the 500
+				}
 				if u := smallNumbers[at(i)]; v > 10 && u > 0 && tensNumbers[at(i+1)] == 0 && scaleNumbers[at(i+1)] == 0 {
 					n.value, n.unit = n.value+u, u
 					i++
 				}
 			} else if v := teenNumbers[at(i)]; v > 0 {
+				if n.value > 0 && v != 25 {
+					n.unit = v
+				}
 				n.value += v
 				i++
 			} else if u := smallNumbers[at(i)]; u > 0 && tensNumbers[at(i+1)] == 0 && scaleNumbers[at(i+1)] == 0 {
@@ -176,6 +237,10 @@ func readNumbers(words []string) []spokenNumber {
 		if n.value < 1000 && scaleNumbers[at(i)] == 1000 {
 			n.value, n.unit = n.value*1000, 0
 			i++
+			if h := smallNumbers[at(i)]; h > 0 && scaleNumbers[at(i+1)] == 100 { // "two thousand five hundred"
+				n.value += h * 100
+				i += 2
+			}
 		}
 		out = append(out, n)
 	}
@@ -198,7 +263,8 @@ func spokenNumbers(s string) string {
 		}
 		afterName := false
 		if m := lastWordRe.FindStringSubmatch(before); m != nil {
-			afterName = !fillerWords[strings.ToLower(m[1])]
+			w := strings.ToLower(m[1])
+			afterName = !fillerWords[w] || w == "sorry" || w == "actually" || w == "mean" || w == "meant" || w == "rather"
 		}
 		last := ns[len(ns)-1]
 		next := nextWordRe.FindStringSubmatch(after)
@@ -285,9 +351,9 @@ func (s *Service) splitNames(ctx context.Context, businessID string, r *Reading)
 			continue
 		}
 		for i, name := range names {
-			one := ReadItem{AsWritten: name, Brand: name, Confidence: "high", either: true}
+			one := ReadItem{AsWritten: name, Brand: name, heard: name, Confidence: "high", either: true}
 			if i == len(names)-1 {
-				one.Strength, one.Quantity, one.Form = it.Strength, it.Quantity, it.Form
+				one.Strength, one.Quantity, one.Form, one.makerMark = it.Strength, it.Quantity, it.Form, it.makerMark
 				one.AsWritten = strings.Join(strings.Fields(name+" "+it.Strength+" "+it.Quantity), " ")
 			}
 			items = append(items, one)

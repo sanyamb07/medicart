@@ -17,6 +17,8 @@ import (
 const (
 	maxFileBytes    = 8 << 20 // the API accepts larger images, but phone photos fit easily
 	maxMessageChars = 2000
+	maxAlternatives = 4
+	maxVocabulary   = 1000
 )
 
 var allowedTypes = map[string]bool{
@@ -39,6 +41,27 @@ func (h *Handlers) Register(r gin.IRouter)       { r.POST("/ai/ask", h.ask) }
 // RegisterMatch adds GET /ai/match (typing suggestions; give it its own,
 // more generous rate limit than /ai/ask).
 func (h *Handlers) RegisterMatch(r gin.IRouter) { r.GET("/ai/match", h.match) }
+
+// RegisterVocabulary adds GET /ai/vocabulary: the names a browser's speech
+// recognition may be told to expect. Public catalogue names only.
+func (h *Handlers) RegisterVocabulary(r gin.IRouter) { r.GET("/ai/vocabulary", h.vocabulary) }
+
+func (h *Handlers) vocabulary(c *gin.Context) {
+	if h.svc == nil {
+		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("The AI helper is not switched on."))
+		return
+	}
+	businessID, ok := httpx.MustBusinessID(c)
+	if !ok {
+		return
+	}
+	words, err := h.svc.Vocabulary(c.Request.Context(), businessID, maxVocabulary)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, words)
+}
 
 // match serves GET /ai/match?q=: catalogue suggestions for a medicine name
 // while it is typed. Rules only, no AI call; nothing is chosen.
@@ -125,7 +148,13 @@ func (h *Handlers) ask(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if c.Request.FormValue("source") == "voice" {
-		ctx = WithSource(ctx, "voice")
+		h := VoiceHints{Lang: c.Request.FormValue("lang")}
+		for _, a := range c.Request.Form["alt"] {
+			if a = strings.TrimSpace(a); a != "" && a != message && len([]rune(a)) <= maxMessageChars && len(h.Alternatives) < maxAlternatives {
+				h.Alternatives = append(h.Alternatives, a)
+			}
+		}
+		ctx = WithVoice(ctx, h)
 	}
 	ans, err := h.svc.Ask(ctx, businessID, message, upload)
 	if err != nil {

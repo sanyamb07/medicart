@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pencil, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pause, Pencil, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { AI_NAME, useAiStatus } from "../lib/ai";
 import { packStep } from "../lib/bulk";
@@ -9,7 +9,7 @@ import { titleCase } from "../lib/categories";
 import { productPath } from "../lib/paths";
 import { quoteList, quoteOriginal, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
 import { useSeo } from "../lib/seo";
-import { hasDevanagari, micHelp, saveSpeechLang, SPEECH_LANGS, speechLang, useSpeech } from "../lib/speech";
+import { hasDevanagari, micHelp, saveSpeechLang, SPEECH_LANGS, speechLang, useSpeech, type Heard } from "../lib/speech";
 import { parseCommand, unitLabel } from "../lib/listCommands";
 import { QUOTES_ONLY, RX_TAG } from "../lib/features";
 import { OPEN_SUPPORT, askAssistant, isAssistantQuestion } from "../lib/support";
@@ -134,17 +134,24 @@ export default function AiHelper() {
   const [asked, setAsked] = useState(false);
   const [jump, setJump] = useState(0);
 
+  const [review, setReview] = useState<Heard | null>(null);
   const ask = useMutation({
-    mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string; voice?: boolean }) => {
+    mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string; voice?: Heard }) => {
       const form = new FormData();
       form.append("message", v.text.trim());
       // Counted separately in Staff Insights (how well spoken names match).
-      if (v.voice) form.append("source", "voice");
+      if (v.voice) {
+        form.append("source", "voice");
+        form.append("lang", v.voice.lang);
+        // The speech service's other guesses, but not once the buyer has corrected the words.
+        if (v.voice.text === v.text) v.voice.alternatives.slice(0, 4).forEach((a) => form.append("alt", a.slice(0, 2000)));
+      }
       if (v.file) form.append("file", v.file);
       return api.upload<Envelope<Answer>>("/api/v1/ai/ask", form);
     },
     onSuccess: (res, v) => {
       const a = res.data;
+      if (v.voice) setReview(null); // kept after a lost connection, so trying again sends the same
       // A new request: bring the list into view (a phone would otherwise stay on the input).
       if (!v.append && !v.replace) setJump((n) => n + 1);
       // A correction keeps what the item was before, for the supplier and
@@ -172,31 +179,26 @@ export default function AiHelper() {
     },
   });
   const run = useCallback(
-    (t: string, f: File | null, append = false, voice = false) => {
+    (t: string, f: File | null, append = false, voice?: Heard) => {
       if (t.trim() || f) ask.mutate({ text: t, file: f, append, voice });
     },
     [ask],
   );
 
-  // Speaking again adds to the list already there; it never wipes it.
+  // What was said waits in the box to be checked: the buyer can correct a
+  // word before anything is looked up. Speaking again adds to the list already
+  // there; it never wipes it.
   const hasList = useRef(false);
-  const heard = useCallback(
-    (t: string) => {
-      setSource("ai_voice");
-      if (hasList.current) {
-        if (instructRef.current(t)) {
-          micResetRef.current();
-          return;
-        }
-        setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
-        run(t, null, true, true);
-      } else {
-        setText(t);
-        run(t, null, false, true);
-      }
-    },
-    [run],
-  );
+  const heard = useCallback((h: Heard) => {
+    setSource("ai_voice");
+    if (hasList.current && instructRef.current(h.text)) {
+      micResetRef.current(); // "make Dolo three strips": done, and can be undone
+      return;
+    }
+    setText(h.text);
+    setReview(h);
+    micResetRef.current();
+  }, []);
   const speech = useSpeech(heard);
   useEffect(() => {
     hasList.current = drafts.length > 0;
@@ -219,10 +221,10 @@ export default function AiHelper() {
     textArea.current?.focus();
   };
 
-  // From the search box microphone: /ai?q=...&via=voice runs straight away,
+  // From the search box microphone: /ai?q=...&via=voice brings the words here,
   // and again each time the buyer speaks there with this page open. Going
   // back to an earlier address is not speaking again.
-  const { key: visit } = useLocation();
+  const { key: visit, state } = useLocation();
   const arrived = useNavigationType();
   const ranFor = useRef<string | null>(null);
   useEffect(() => {
@@ -231,10 +233,13 @@ export default function AiHelper() {
     const first = ranFor.current === null;
     ranFor.current = visit;
     if (!first && arrived !== "PUSH") return;
-    if (params.get("via") === "voice") return heard(q);
+    if (params.get("via") === "voice") {
+      const said = (state as { heard?: Heard } | null)?.heard;
+      return heard(said?.text === q ? said : { text: q, alternatives: [], lang: "" });
+    }
     setText(q);
-    run(q, null, false, false);
-  }, [params, run, heard, visit, arrived]);
+    run(q, null);
+  }, [params, run, heard, visit, arrived, state]);
 
   const draftsRef = useRef<Draft[]>([]);
   const listTop = useRef<HTMLHeadingElement>(null);
@@ -318,6 +323,11 @@ export default function AiHelper() {
   const busy = ask.isPending;
   const hasDrafts = drafts.length > 0;
   const micBusy = speech.listening;
+  const submit = () => run(text, file, !!review && hasList.current, review ?? undefined);
+  const talk = () => {
+    setReview(null);
+    void speech.start(lang);
+  };
   return (
     <div className="page max-w-3xl py-6 sm:py-10">
       <header className="text-center sm:text-left">
@@ -347,7 +357,7 @@ export default function AiHelper() {
             askAssistant(text.trim());
             return;
           }
-          run(text, file);
+          submit();
         }}
         aria-label="Your medicines"
       >
@@ -369,17 +379,26 @@ export default function AiHelper() {
               </p>
             ) : (
               <>
-                <span className="flex items-end gap-1 text-red-600" aria-hidden>
+                <span className={`flex items-end gap-1 ${speech.hearing ? "text-red-600" : "text-ink-300"}`} aria-hidden>
                   {[0, 0.15, 0.3, 0.45, 0.6].map((d) => (
-                    <span key={d} className="mic-bar" style={{ animationDelay: `${d}s` }} />
+                    <span key={d} className="mic-bar" style={{ animationDelay: `${d}s`, animationPlayState: speech.hearing ? "running" : "paused" }} />
                   ))}
                 </span>
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-red-700">
-                  <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden /> Listening
+                <p className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${speech.state === "paused" ? "text-ink-600" : "text-red-700"}`}>
+                  <span className={`h-2 w-2 rounded-full ${speech.state === "paused" ? "bg-ink-400" : "bg-red-600"}`} aria-hidden /> {speech.state === "paused" ? "Paused" : "Listening"}
                 </p>
                 <p className={`max-w-lg text-lg leading-snug ${speech.interim ? "text-ink-900" : "text-ink-400"}`}>
                   {speech.interim || "Say your medicines, e.g. “Dolo 650 two strips, Pan 40 five strips”"}
                 </p>
+                {speech.silent && <p className="text-sm text-amber-800">I can't hear anything yet. Check your microphone or move closer.</p>}
+                <div className="flex gap-2">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={speech.state === "paused" ? speech.resume : speech.pause}>
+                    {speech.state === "paused" ? <Mic size={15} aria-hidden /> : <Pause size={15} aria-hidden />} {speech.state === "paused" ? "Resume" : "Pause"}
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={speech.cancel}>
+                    <X size={15} aria-hidden /> Cancel
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -399,13 +418,35 @@ export default function AiHelper() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   e.preventDefault();
-                  run(text, file);
+                  submit();
                 }
               }}
             />
           </label>
         )}
 
+        {review && !micBusy && !ask.isPending && (
+          <div role="status" className="mx-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm text-ink-800">
+            <p className="min-w-0 flex-1 basis-52">
+              <strong className="font-semibold">Is this what you said?</strong> Correct any word above, then find your medicines.
+            </p>
+            <span className="flex gap-2">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={talk}>
+                <Mic size={15} aria-hidden /> Say it again
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setReview(null);
+                  setText("");
+                }}
+              >
+                <X size={15} aria-hidden /> Clear
+              </button>
+            </span>
+          </div>
+        )}
         {(speech.state === "blocked" || speech.state === "error") && (
           <div role="alert" className="mx-4 mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <p className="flex items-start gap-2 font-semibold">
@@ -423,7 +464,7 @@ export default function AiHelper() {
             )}
             <div className="mt-2.5 flex flex-wrap gap-2">
               {speech.supported && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void speech.start(lang)}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => talk()}>
                   <Mic size={15} aria-hidden /> Try again
                 </button>
               )}
@@ -461,7 +502,7 @@ export default function AiHelper() {
             <>
               <button
                 type="button"
-                onClick={() => (micBusy ? speech.stop() : void speech.start(lang))}
+                onClick={() => (micBusy ? speech.stop() : talk())}
                 disabled={busy}
                 className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
                   micBusy ? "mic-ring bg-red-600 hover:bg-red-700 focus-visible:outline-red-600" : "bg-brand-600 hover:bg-brand-700 focus-visible:outline-brand-600"
@@ -909,13 +950,13 @@ function DraftCard({ d, busy, onChange, onRemove, onEdit }: { d: Draft; busy: bo
               type="number"
               inputMode="numeric"
               min={1}
-              max={1000}
+              max={100_000}
               aria-label={`Quantity of ${d.read}`}
               className="h-9 w-14 border-x border-ink-200 text-center tabular outline-none"
               value={d.qty}
-              onChange={(e) => onChange({ qty: Math.min(1000, Math.max(1, Math.floor(Number(e.target.value)) || 1)) })}
+              onChange={(e) => onChange({ qty: Math.min(100_000, Math.max(1, Math.floor(Number(e.target.value)) || 1)) })}
             />
-            <button type="button" className="h-9 w-9 text-lg text-ink-700" aria-label="More" onClick={() => onChange({ qty: Math.min(1000, d.qty + 1) })}>
+            <button type="button" className="h-9 w-9 text-lg text-ink-700" aria-label="More" onClick={() => onChange({ qty: Math.min(100_000, d.qty + 1) })}>
               +
             </button>
           </div>

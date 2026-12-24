@@ -348,6 +348,7 @@ func run() error {
 		prescriptionHandlers.Register(v1.Group("", httpx.RateLimit(writeLimiter, httpx.ByUserOrIP)))
 		assistantHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		medaiHandlers.RegisterStatus(v1)
+		medaiHandlers.RegisterVocabulary(v1.Group("", publicCache))
 		medaiHandlers.Register(v1.Group("", httpx.RateLimit(aiLimiter, httpx.ByUserOrIP)))
 		medaiHandlers.RegisterMatch(v1.Group("", httpx.RateLimit(matchLimiter, httpx.ByUserOrIP)))
 		supportHandlers.RegisterConfig(v1)

@@ -36,6 +36,7 @@ const (
 	MethodCompositionStrength = "composition_strength" // salt name and strength
 	MethodComposition         = "composition"          // salt name only
 	MethodPrefix              = "prefix"               // a name still being typed ("gly")
+	MethodSound               = "sounds_like"          // voice only: a listed name that sounds like the words heard
 	MethodSpelling            = "spelling"             // spelled close ("zudna" -> Zudena)
 )
 
@@ -244,6 +245,30 @@ func (s *Service) matchItem(ctx context.Context, businessID string, it ReadItem)
 			kind = "composition"
 		}
 	}
+	// The same substance under its other names ("acetaminophen").
+	alias := ""
+	if kind != "brand" && (brand == "" || it.either) {
+		others := otherNames(name)
+		if kind == "" {
+			if e := withoutFrenchEnding(name); e != norm(name) {
+				others = append(append(others, e), otherNames(e)...)
+			}
+		}
+		for _, o := range others {
+			found, err := s.search(ctx, businessID, o)
+			if err != nil {
+				return none, err
+			}
+			more := filter(found, func(p *catalog.Product) bool { return genericHasWord(p, o) })
+			if len(more) == 0 {
+				continue
+			}
+			if kind == "" {
+				kind, alias = "composition", o
+			}
+			ps = merge(ps, more)
+		}
+	}
 	if kind != "" {
 		ps, otherStrength, otherForm = narrow(ps, it)
 	}
@@ -273,7 +298,11 @@ func (s *Service) matchItem(ctx context.Context, businessID string, it ReadItem)
 	}
 
 	if kind == "composition" {
-		rankComposition(ps, name)
+		if alias != "" {
+			rankComposition(ps, alias)
+		} else {
+			rankComposition(ps, name)
+		}
 	}
 	_, ps = result(kind, ps)
 	hasStrength := strengthKey(it.Strength) != ""
@@ -297,6 +326,9 @@ func (s *Service) matchItem(ctx context.Context, businessID string, it ReadItem)
 			out.unclear = "One listed product contains this. Check it's the one you need before adding it."
 		} else {
 			out.unclear = "Several products contain this. Choose the brand and strength you need."
+		}
+		if alias != "" {
+			out.unclear = fmt.Sprintf("Listed as %s, another name for the same medicine. %s", alias, out.unclear)
 		}
 	}
 	if out.confirm == ConfirmChoose && !hasStrength && len(ps) >= 1 && kind == "brand" {

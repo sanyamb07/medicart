@@ -55,9 +55,9 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   // Speak a list: it opens Find my medicines (/ai) with what was said, where
   // the buyer checks it before anything is added.
   const aiEnabled = useAiEnabled();
-  const speech = useSpeech((t) => {
+  const speech = useSpeech((heard) => {
     setQ("");
-    navigate(`/ai?q=${encodeURIComponent(t.slice(0, 2000))}&via=voice`);
+    navigate(`/ai?q=${encodeURIComponent(heard.text.slice(0, 2000))}&via=voice`, { state: { heard } });
   });
   const mic = aiEnabled && speech.supported;
   const micPanel = mic && (speech.listening || !!speech.error);
@@ -295,7 +295,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
               aria-pressed={speech.listening}
               title={speech.listening ? speech.interim || "Listening…" : "Say your medicines"}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${
-                speech.listening ? "animate-pulse bg-red-600 text-white" : "text-brand-700 hover:bg-brand-50"
+                speech.listening ? `${speech.hearing ? "animate-pulse " : ""}bg-red-600 text-white` : "text-brand-700 hover:bg-brand-50"
               }`}
             >
               {speech.listening ? <Square size={14} aria-hidden /> : <Mic size={17} aria-hidden />}
@@ -322,8 +322,18 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
             <p className="font-medium text-ink-900">Starting the microphone…</p>
           ) : speech.listening ? (
             <>
-              <p className="font-medium text-ink-900">{speech.interim || "Listening… say your medicines"}</p>
-              <p className="mt-0.5 text-xs text-ink-500">Tap the square to stop. You'll check the list before anything is added.</p>
+              <p className="font-medium text-ink-900">{speech.interim || (speech.state === "paused" ? "Paused" : "Listening… say your medicines")}</p>
+              <p className="mt-0.5 text-xs text-ink-500">
+                {speech.silent ? "I can't hear anything yet. Check your microphone or move closer." : "Tap the square when you're done. You'll check the words first."}
+              </p>
+              <div className="mt-1.5 flex gap-4 text-xs font-medium text-brand-700">
+                <button type="button" className="min-h-8 hover:underline" onClick={speech.state === "paused" ? speech.resume : speech.pause}>
+                  {speech.state === "paused" ? "Resume" : "Pause"}
+                </button>
+                <button type="button" className="min-h-8 hover:underline" onClick={speech.cancel}>
+                  Cancel
+                </button>
+              </div>
             </>
           ) : (
             <>

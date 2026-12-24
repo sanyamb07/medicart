@@ -18,8 +18,8 @@ var (
 	// "2 strips", "2 patte", "x 10", "qty 3", and "10 x" only at the end.
 	// Strength is read first, so "Glycomet 500 x 3" is 3 of Glycomet 500.
 	qtyRes = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)\b\d{1,4}\s*(?:` + packWords + `)\b`),
-		regexp.MustCompile(`(?i)\bx\s*\d{1,3}\b`),
+		regexp.MustCompile(`(?i)\b\d{1,6}\s*(?:` + packWords + `)\b`),
+		regexp.MustCompile(`(?i)\bx\s*\d{1,5}\b`),
 		regexp.MustCompile(`(?i)\bqty\.?\s*\d{1,3}\b`),
 		regexp.MustCompile(`(?i)\b\d{1,3}\s*x\s*$`),
 		regexp.MustCompile(`(?i)^\s*[1-689]\s`), // "2 Dolo 650"; 7 Seas is a brand
@@ -97,7 +97,9 @@ func init() {
 		times time day days daily often long kids kid child children used use treat cure symptom symptoms allergy allergic
 		whole full complete everything got patta patte patti pattey dabba dabbe dibba dibbe goli goliyan goliyaan chahiye
 		chaiye chahie chahiyen aur bhi ha han each ko ham hum humko mujhko ka ki ke hai hain mujhe hume humein dena dijiye bhejo bhejiye bhej lena wala wali wale
-		kripya please pill pills`) {
+		kripya please pill pills um uh erm hmm well yeah yes so we'd we're i'd i'll sorry actually wait mean meant correction rather
+		require requires required interested supply source sourcing bulk wholesale couple dozen count quantity urgently asap
+		milligram milligrams strength strengths each`) {
 		fillerWords[w] = true
 	}
 }
@@ -190,6 +192,10 @@ func readSpoken(text string) *Reading {
 		}
 		it := ReadItem{AsWritten: seg, Confidence: "high", either: true}
 		rest := seg
+		if m := makerMarkRe.FindString(rest); m != "" {
+			it.makerMark = m
+			rest = strings.Replace(rest, m, " ", 1)
+		}
 		if m := strengthRe.FindStringSubmatch(rest); m != nil {
 			it.Strength = strings.TrimSpace(m[1])
 			rest = strings.Replace(rest, m[1], " ", 1)
@@ -222,7 +228,7 @@ func readSpoken(text string) *Reading {
 			afterItem = false
 			continue
 		}
-		it.Brand = strings.Join(name, " ")
+		it.Brand, it.heard = strings.Join(name, " "), heardWords(rest)
 		r.Items = append(r.Items, it)
 		afterItem = true
 	}
