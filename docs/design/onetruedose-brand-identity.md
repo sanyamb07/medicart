@@ -143,3 +143,24 @@ Only features that work are shown:
   existing.
 - Not built: server-side saved lists or accounts for buyers (see
   `onetruedose-scorecard.md`, proposals).
+
+## 7. Measured after release (Lighthouse, live site, 2026-12-24)
+
+Lighthouse runs on throttled settings, so single runs vary by a few points.
+
+| Page | Mobile perf | Desktop perf | Accessibility | Best practices | SEO |
+|---|---|---|---|---|---|
+| Home | 88 | 90–94 | 100 (desktop 99 → 100 after fix) | 100 | 100 |
+| Products | 88 | 93–96 | 100 (desktop 96 → 100 after fix) | 100 | 100 |
+| Product page | 78 | 86 | 100 | 100 | 100 |
+| Quote list | 85 | 60 | 100 | 100 | 66 (noindex by design) |
+| Manufacturers | 93 | 95 | 100 | 100 | 100 |
+
+CLS is 0.001–0.013 everywhere. Known gaps:
+
+- **Quote list on a direct visit:** its page is built in the browser, so
+  Lighthouse measures the wait for the script. Buyers usually reach it from
+  inside the site, where it opens without a page load.
+- **Product page, mobile LCP:** 4.2 s on simulated slow 4G, even though the
+  photo is already preloaded. The photo shares the connection with the
+  stylesheet and fonts.
