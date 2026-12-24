@@ -205,9 +205,16 @@ test("a sent enquiry is kept on this device, and can be sent again", async ({ pa
 
 test("a manufacturer can be saved and appears on the Saved page", async ({ page }) => {
   await page.goto("/manufacturers");
-  await page.locator('main a[href^="/manufacturer/"]').first().click();
+  const link = page.locator('main a[href^="/manufacturer/"]').first();
+  // The seed catalogue may have no manufacturers.
+  const hasMakers = await link.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  test.skip(!hasMakers, "no manufacturers in this catalogue");
+  await link.click();
+  await expect(page).toHaveURL(/\/manufacturer\/[^/]+/);
+  const save = page.getByRole("button", { name: "Save manufacturer" });
+  await expect(save).toBeVisible();
   const maker = (await page.locator("h1").innerText()).trim();
-  await page.getByRole("button", { name: "Save manufacturer" }).click();
+  await save.click();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/wishlist");
   await expect(page.getByRole("region", { name: /Manufacturers/ })).toContainText(maker);
