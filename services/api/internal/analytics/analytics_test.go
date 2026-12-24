@@ -1,0 +1,22 @@
+package analytics
+
+import "testing"
+
+// Every event the site sends must be on the closed list, or it is dropped.
+func TestSiteEventsAreAllowed(t *testing.T) {
+	for _, e := range []string{
+		"home_viewed", "search_performed", "search_no_results", "search_result_selected",
+		"product_viewed", "manufacturer_viewed", "maker_saved",
+		"quote_added", "quote_list_viewed", "quote_review_opened", "quote_sent", "quote_failed", "quote_repeated",
+		"assistant_opened", "assistant_message_sent", "support_request_sent",
+		"contact_enquiry_sent", "contact_enquiry_failed",
+		"business_enquiry_started", "business_enquiry_submitted", "business_enquiry_failed",
+	} {
+		if !allowedEvents[e] {
+			t.Errorf("event %q is not allowed", e)
+		}
+	}
+	if allowedEvents["search_query_text"] {
+		t.Error("free-text events must not be allowed")
+	}
+}

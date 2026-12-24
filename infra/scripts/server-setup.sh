@@ -130,10 +130,10 @@ ExecStart=/opt/medicart/infra/scripts/backup-db.sh
 EOF
 cat > /etc/systemd/system/medicart-backup.timer <<'EOF'
 [Unit]
-Description=OneTrueDose backup (1st and 16th of each month)
+Description=OneTrueDose backup (daily)
 
 [Timer]
-OnCalendar=*-*-01,16 03:15:00 UTC
+OnCalendar=*-*-* 03:15:00 UTC
 RandomizedDelaySec=10m
 Persistent=true
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "../../lib/analytics";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Loader2, RotateCcw, Send, Sparkles, UserRound, X } from "lucide-react";
 import { LogoMark } from "../Logo";
@@ -61,6 +62,7 @@ export default function SupportChat() {
       const v = typeof d === "string" ? d : undefined;
       setView(v && ["chat", "human", "status", "report"].includes(v) ? v : "chat");
       setOpen(true);
+      track("assistant_opened", { view: v ?? "chat" });
       if (d && typeof d === "object" && d.message) pending.current = d.message;
       setAskSoon((n) => n + 1);
     };
@@ -87,6 +89,8 @@ export default function SupportChat() {
     if (!t || sending) return;
     setMessages((m) => [...m, { id: nextId.current++, role: "user", text: t }]);
     setInput("");
+    // A count and whether it was a suggested question: never the message.
+    track("assistant_message_sent", { quick, turn: messages.filter((m) => m.role === "user").length + 1 });
     setSending(true);
     try {
       const res = await api.post<Envelope<SupportReply>>("/api/v1/support/chat", { message: t, last, session: chatSession(), quick });
@@ -136,7 +140,10 @@ export default function SupportChat() {
         <button
           ref={buttonRef}
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+            track("assistant_opened", { view: "launcher" });
+          }}
           className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm ${round ? "" : "md:w-auto md:px-4"} font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
           style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
           aria-haspopup="dialog"

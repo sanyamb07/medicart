@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
+import { track } from "../lib/analytics";
 import { categoryPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
@@ -29,6 +31,7 @@ import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 import { useQuoteList } from "../lib/quote";
+import { useSentEnquiries } from "../lib/sentEnquiries";
 import { clearRecentlyViewed, useRecentlyViewed, useSearchHistory, useWishlist } from "../lib/prefs";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
@@ -134,6 +137,8 @@ export default function Home() {
 
   const returning = recentSlugs.length > 0;
   const quoteLines = useQuoteList();
+  const pastEnquiries = useSentEnquiries();
+  useEffect(() => track("home_viewed"), []);
 
   // Monthly buyers: what this signed-in customer ordered before, with live
   // prices and stock (each product is loaded through the catalogue).
@@ -154,9 +159,9 @@ export default function Home() {
         <Hero />
         <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
           {/* Returning buyers pick up where they left off (this device only). */}
-          {(returning || quoteLines.length > 0) && (
+          {(returning || quoteLines.length > 0 || pastEnquiries.length > 0) && (
             <div className="space-y-6">
-              <ResumeQuote count={quoteLines.length} />
+              <ResumeQuote count={quoteLines.length} sent={pastEnquiries.length} />
               {returning && (
                 <ProductRail
                   id="recent"
@@ -303,9 +308,29 @@ export default function Home() {
 
 // ---------------------------------------------------------------- resume
 
-/** The saved quote list, one tap from home. Nothing shows when it is empty. */
-function ResumeQuote({ count }: { count: number }) {
-  if (count === 0) return null;
+/** The saved quote list, one tap from home; with none, the enquiries sent
+ *  from this device. Nothing shows when there are neither. */
+function ResumeQuote({ count, sent }: { count: number; sent: number }) {
+  if (count === 0 && sent === 0) return null;
+  if (count === 0)
+    return (
+      <Link
+        to="/enquiry-status"
+        className="flex items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 transition-colors hover:border-brand-300 sm:p-5"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+          <ClipboardList size={20} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-ink-900">
+            {sent} {sent === 1 ? "enquiry" : "enquiries"} sent from this device
+          </span>
+          <span className="block text-sm text-ink-600">Check the status, or send the same list again.</span>
+        </span>
+        <span className="hidden shrink-0 text-sm font-semibold text-brand-700 sm:inline">Your enquiries</span>
+        <ChevronRight size={18} className="shrink-0 text-brand-700" aria-hidden />
+      </Link>
+    );
   return (
     <Link
       to="/quote"

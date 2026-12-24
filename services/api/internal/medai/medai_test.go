@@ -296,6 +296,7 @@ func TestSpokenListVariants(t *testing.T) {
 		"हम को टेल्मा 40 पांच पत्ते चाहिए": "telma|40|5 patte",
 		"telma 40 30 tablets":           "telma|40|30 tablets",
 		"30 tablets of telma 40":        "telma|40|30 tablets",
+		"telma 40, 30 tablets":          "telma|40|30 tablets",
 		"telma 40, 30 capsules":         "telma|40|30 capsules",
 		"omega three capsules":          "omega||3 capsules",
 		"syrup five ml":                 "",

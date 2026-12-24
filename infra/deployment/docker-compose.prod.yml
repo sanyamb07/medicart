@@ -36,6 +36,10 @@ services:
     image: postgres:16.4-alpine
     container_name: ${STACK_NAME:-medicart}-db
     restart: unless-stopped
+    # Memory: no hard cap on the database; it is the last thing Linux should
+    # reclaim from (reservation) or kill (oom_score_adj). Measured peak 257 MB.
+    mem_reservation: 512m
+    oom_score_adj: -500
     environment:
       POSTGRES_USER: medicart
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -59,6 +63,22 @@ services:
       - random_page_cost=1.1
       - -c
       - log_min_duration_statement=500
+      # Query statistics (SELECT … FROM pg_stat_statements) and diagnostics.
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - pg_stat_statements.max=5000
+      - -c
+      - track_io_timing=on
+      - -c
+      - log_lock_waits=on
+      - -c
+      - log_temp_files=10240
+      # A session left idle inside a transaction holds locks; end it after 5 min.
+      - -c
+      - idle_in_transaction_session_timeout=5min
     volumes:
       - medicart_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -78,6 +98,9 @@ services:
       context: ../../services/api
     container_name: ${STACK_NAME:-medicart}-api
     restart: unless-stopped
+    # Measured peak 92 MB (Dec 2026); 512 MB stops a leak from starving the database.
+    mem_limit: 512m
+    memswap_limit: 1g
     env_file: ../../.env
     environment:
       DATABASE_URL: postgres://medicart:${POSTGRES_PASSWORD}@db:5432/medicart?sslmode=disable
@@ -112,6 +135,11 @@ services:
     image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4.7}
     container_name: ${STACK_NAME:-medicart}-clamav
     restart: unless-stopped
+    # Signatures take ~1 GB and the daily reload briefly holds two copies:
+    # measured peak 2,065 MB. Over 2.5 GB it may use up to 1.5 GB of swap
+    # (slower) rather than be killed. Recheck the peak if signatures grow.
+    mem_limit: 2560m
+    memswap_limit: 4g
     volumes:
       - clamav_db:/var/lib/clamav
     healthcheck:
@@ -127,10 +155,13 @@ services:
   # (api.onetruedose.com → http://api:8080) is configured on the tunnel in the
   # Cloudflare dashboard. The token is a secret in .env.
   cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.12.2
     container_name: ${STACK_NAME:-medicart}-cloudflared
     profiles: ["tunnel"]
     restart: unless-stopped
+    # Measured peak 43 MB.
+    mem_limit: 256m
+    memswap_limit: 512m
     command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}

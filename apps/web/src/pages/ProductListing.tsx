@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useSeo, type SeoInput } from "../lib/seo";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FlaskConical, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FlaskConical, Heart, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { useSavedMakers } from "../lib/prefs";
+import { useToast } from "../components/Toast";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { listingPath, makerPath, type ListingState } from "../lib/paths";
 import { breadcrumbs, collectionPage, groupIntro, groupSeo } from "../lib/seoText";
@@ -265,8 +267,11 @@ export default function ProductListing() {
       </nav>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{title}</h1>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{title}</h1>
+            {maker && <SaveMakerButton slug={maker} name={summary?.name ?? maker} />}
+          </div>
           <p className="mt-1 text-sm text-ink-500" aria-live="polite">
             {isLoading ? "Loading products…" : `${total.toLocaleString("en-IN")} product${total === 1 ? "" : "s"}`}
             {page > 1 && ` · page ${page} of ${totalPages}`}
@@ -802,5 +807,26 @@ function GroupIntro({ text }: { text: string }) {
         </button>
       )}
     </div>
+  );
+}
+
+/** Save a manufacturer on this device; saved ones are listed on the Saved page. */
+function SaveMakerButton({ slug, name }: { slug: string; name: string }) {
+  const saved = useSavedMakers();
+  const toast = useToast();
+  const on = saved.has(slug);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        const now = saved.toggle(slug);
+        if (now) track("maker_saved", { maker: slug });
+        toast({ tone: "wishlist", title: now ? `Saved ${name}` : `Removed ${name} from saved`, action: now ? { label: "View saved", to: "/wishlist" } : undefined });
+      }}
+      className={`btn btn-sm ${on ? "btn-soft" : "btn-secondary"}`}
+    >
+      <Heart size={15} className={on ? "fill-current" : ""} aria-hidden /> {on ? "Saved" : "Save manufacturer"}
+    </button>
   );
 }
