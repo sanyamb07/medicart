@@ -11,7 +11,7 @@ import { titleCase } from "../lib/categories";
 import { compositionKey, marketerShort } from "../lib/catalog";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
 import { packStep } from "../lib/bulk";
-import { CATALOGUE_ONLY, LIMITED_ORDERING, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY, canOrder, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import { ProductImage, QtyStepper } from "../components/product/bits";
 import { useAddToCart, useCart, useSetCartQty } from "../hooks/useCart";
 
@@ -134,7 +134,7 @@ export default function Compare() {
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <p className="eyebrow flex items-center gap-2">
-            <Scale size={14} aria-hidden /> Compare brands
+            {!QUOTES_ONLY && <Scale size={14} aria-hidden />} Compare brands
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-ink-900 sm:text-[2rem]">
             {salt ? titleCase(salt) : "Choose a medicine to compare"}

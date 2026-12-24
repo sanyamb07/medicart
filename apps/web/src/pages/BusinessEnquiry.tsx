@@ -8,6 +8,7 @@ import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { BRAND_NAME } from "../lib/brand";
 import { COUNTRIES } from "../lib/countries";
+import FormError from "../components/FormError";
 
 // Business (B2B) enquiry: a licensed company asks about products. Stored via
 // POST /api/v1/business-enquiries (rate limited per IP) and checked by staff
@@ -213,9 +214,7 @@ export default function BusinessEnquiry() {
         </p>
 
         {submit.isError && !(submit.error instanceof ApiError && submit.error.fields) && (
-          <p role="alert" className="text-sm text-red-700">
-            {submit.error instanceof ApiError ? submit.error.message : "Something went wrong. Please try again."}
-          </p>
+          <FormError error={submit.error} />
         )}
         {submit.isError && submit.error instanceof ApiError && submit.error.fields && (
           <p role="alert" className="text-sm text-red-700">Please correct the highlighted details.</p>

@@ -11,19 +11,17 @@
 //
 // `teal` is aliased to brand so older screens that still say `teal-600`
 // render in the same hue instead of a near-duplicate.
-const brand = {
-  50: "#f0f7f4",
-  100: "#dcede6",
-  200: "#badbcd",
-  300: "#8cc2ad",
-  400: "#57a287",
-  500: "#2f8569",
-  600: "#176b55",
-  700: "#135845",
-  800: "#124739",
-  900: "#103b30",
-  950: "#07221b",
-};
+// Every colour is a CSS variable (src/index.css), so one build can carry the
+// palette of the brand it is built for: MediCart keeps the values below
+// (:root), OneTrueDose sets its own on <html data-brand="otd">.
+const scale = (name, steps) =>
+  Object.fromEntries(steps.map((s) => [s, `rgb(var(--c-${name}-${s}) / <alpha-value>)`]));
+const brand = scale("brand", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
+const ink = scale("ink", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
+// accent — champagne, OneTrueDose only (MediCart maps it to brand). Small
+// signature marks: the dose dot, step numerals, rules on dark surfaces.
+// Text in accent uses 700+ (AA on white and canvas).
+const accent = scale("accent", [50, 100, 200, 300, 400, 500, 600, 700, 800]);
 
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
@@ -38,23 +36,11 @@ export default {
       colors: {
         brand,
         teal: brand,
-        ink: {
-          // Neutrals with a faint green cast, so surfaces sit with the brand
-          // instead of against it. 400 and up pass WCAG AA on white and canvas.
-          50: "#f8faf9",
-          100: "#f0f3f1",
-          200: "#e3e9e6",
-          300: "#c9d2ce",
-          400: "#5f6e68",
-          500: "#56645e",
-          600: "#46534e",
-          700: "#33403b",
-          800: "#22302b",
-          900: "#172521",
-        },
+        ink,
+        accent,
         save: { 50: "#ecfdf3", 100: "#d1fadf", 600: "#079455", 700: "#067647" },
         rx: { 50: "#fffaeb", 100: "#fef0c7", 200: "#fedf89", 600: "#b54708", 700: "#93370d", 800: "#7a2e0e" },
-        canvas: "#f8faf9",
+        canvas: "rgb(var(--c-canvas) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Inter", "Inter Fallback", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],

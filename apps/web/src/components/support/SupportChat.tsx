@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Loader2, MessageCircle, RotateCcw, Send, UserRound, X } from "lucide-react";
+import { ArrowLeft, Loader2, RotateCcw, Send, Sparkles, UserRound, X } from "lucide-react";
+import { LogoMark } from "../Logo";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { OPEN_SUPPORT, channelHref, chatSession, useSupportConfig, type SupportReply } from "../../lib/support";
 import { EnquiryStatusForm, SupportRequestForm } from "./SupportForms";
@@ -51,7 +52,8 @@ export default function SupportChat() {
     }
   }, [messages]);
   useEffect(() => {
-    if (open && view === "chat") scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    // A new chat opens at the welcome; a running one at the latest message.
+    if (open && view === "chat") scrollRef.current?.scrollTo({ top: messages.length === 0 ? 0 : scrollRef.current.scrollHeight });
   }, [messages, open, view]);
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -140,7 +142,8 @@ export default function SupportChat() {
           aria-haspopup="dialog"
           title={round ? "Ask OneTrueDose AI" : undefined}
         >
-          <MessageCircle size={18} aria-hidden />
+          {/* The same sparkle as "OneTrueDose AI" in the header menu. */}
+          <Sparkles size={18} aria-hidden />
           {/* Phones: a round button that leaves the products visible; the
               name stays for screen readers. */}
           <span className={round ? "sr-only" : "sr-only md:not-sr-only"}>Ask OneTrueDose AI</span>
@@ -153,14 +156,14 @@ export default function SupportChat() {
           aria-label="OneTrueDose AI assistant"
           className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-6 md:right-6 md:h-[min(80vh,620px)] md:w-[400px] md:rounded-2xl md:border md:border-ink-200 md:shadow-pop"
         >
-          <div className="flex shrink-0 items-center gap-2 border-b border-ink-200 bg-brand-700 px-3 py-2.5 text-white md:rounded-t-2xl" style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
+          <div className="flex shrink-0 items-center gap-2 border-b border-brand-950 bg-brand-900 px-3 py-2.5 text-white md:rounded-t-2xl" style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
             {view !== "chat" ? (
               <button type="button" onClick={() => setView("chat")} className="icon-btn h-9 w-9 text-white hover:bg-white/10 hover:text-white" aria-label="Back to chat">
                 <ArrowLeft size={18} />
               </button>
             ) : (
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15" aria-hidden>
-                <MessageCircle size={18} />
+              <span className="grid h-9 w-9 place-items-center" aria-hidden>
+                <LogoMark size={32} />
               </span>
             )}
             <div className="min-w-0 flex-1">

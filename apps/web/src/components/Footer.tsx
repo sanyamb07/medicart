@@ -18,7 +18,9 @@ export default function Footer() {
   });
 
   return (
-    <footer className="mt-16 bg-ink-900 text-ink-300 pb-20 md:pb-0">
+    <footer
+      className={`mt-16 pb-20 text-ink-300 md:pb-0 ${QUOTES_ONLY ? "border-t-2 border-accent-400 bg-brand-950" : "bg-ink-900"}`}
+    >
       <div className={`page grid grid-cols-2 gap-8 py-12 text-sm sm:grid-cols-4 ${QUOTES_ONLY ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         <div className="col-span-2 sm:col-span-4 lg:col-span-2 max-w-sm">
           <Logo tone="light" />
@@ -36,7 +38,7 @@ export default function Footer() {
               Registered pharmacist: {PHARMACIST}
             </p>
           )}
-          <p className="mt-4 rounded-xl border border-ink-700 px-3 py-2 text-xs leading-relaxed text-ink-300">
+          <p className="mt-4 rounded-xl border border-white/10 px-3 py-2 text-xs leading-relaxed text-ink-300">
             {CATALOGUE_ONLY ? CATALOGUE_NOTICE_LONG : t("footer.demo")}
           </p>
         </div>
@@ -108,7 +110,7 @@ export default function Footer() {
           <FooterLink to="/admin">{t("footer.staffLogin")}</FooterLink>
         </FooterCol>
       </div>
-      <div className="border-t border-ink-800">
+      <div className="border-t border-white/10">
         <div className="page flex flex-col gap-2 py-5 text-xs text-ink-300 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <p>

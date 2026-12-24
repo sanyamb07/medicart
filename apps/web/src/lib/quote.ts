@@ -102,6 +102,13 @@ export const quoteList = {
   remove(slug: string) {
     save(lines.filter((l) => l.slug !== slug));
   },
+  /** Undo of remove: the line goes back where it was, with its quantity. */
+  restore(line: QuoteLine, index: number) {
+    if (lines.some((l) => l.slug === line.slug) || lines.length >= MAX_QUOTE_LINES) return;
+    const next = [...lines];
+    next.splice(Math.min(index, next.length), 0, line);
+    save(next);
+  },
   removeRx() {
     save(lines.filter((l) => !l.rx));
   },

@@ -12,6 +12,7 @@ import { isBulk, packStep, unitWord } from "../lib/bulk";
 import { marketerShort } from "../lib/catalog";
 import { productAlt } from "../lib/seoText";
 import QuoteButton from "./QuoteButton";
+import { useQuoteList } from "../lib/quote";
 import WhatsAppButton from "./WhatsAppButton";
 
 // The storefront's one product card. Information order follows how people
@@ -23,6 +24,9 @@ export default function ProductCard({ product, eager = false, priority = false }
   const setQty = useSetCartQty();
   const { eta } = useDeliveryEstimate();
   const inCart = qtyOf(product.id);
+  // Selected: already on the quote list, so a long catalogue shows at a
+  // glance what has been picked.
+  const listed = useQuoteList().some((l) => l.slug === product.slug);
   const name = titleCase(product.name);
   const href = `/products/${product.slug}`;
   // Strength is often already in the name ("Paracip 500mg"); don't repeat it.
@@ -35,7 +39,7 @@ export default function ProductCard({ product, eager = false, priority = false }
   const isIllustration = !product.imageUrl || product.imageUrl.startsWith("/img/");
 
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] duration-200 hover:border-ink-300 hover:shadow-cardHover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-600 has-[a:focus-visible]:ring-offset-2">
+    <article className={`group relative flex h-full flex-col rounded-2xl border bg-white p-2 ${listed ? "border-brand-400 ring-1 ring-brand-400" : "border-ink-200 hover:border-ink-300"} transition-[box-shadow,border-color] duration-200 hover:shadow-cardHover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-600 has-[a:focus-visible]:ring-offset-2`}>
       <div className="relative">
         {/* One frame for every product: a soft neutral tile. Pack photos
             blend into it (multiply), illustrations sit on it and say so. */}

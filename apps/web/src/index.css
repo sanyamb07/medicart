@@ -43,6 +43,75 @@
 }
 
 @layer base {
+  /* Colour tokens (tailwind.config.js reads them as rgb triples). */
+  :root {
+    --c-brand-50: 240 247 244;
+    --c-brand-100: 220 237 230;
+    --c-brand-200: 186 219 205;
+    --c-brand-300: 140 194 173;
+    --c-brand-400: 87 162 135;
+    --c-brand-500: 47 133 105;
+    --c-brand-600: 23 107 85;
+    --c-brand-700: 19 88 69;
+    --c-brand-800: 18 71 57;
+    --c-brand-900: 16 59 48;
+    --c-brand-950: 7 34 27;
+    --c-ink-50: 248 250 249;
+    --c-ink-100: 240 243 241;
+    --c-ink-200: 227 233 230;
+    --c-ink-300: 201 210 206;
+    --c-ink-400: 95 110 104;
+    --c-ink-500: 86 100 94;
+    --c-ink-600: 70 83 78;
+    --c-ink-700: 51 64 59;
+    --c-ink-800: 34 48 43;
+    --c-ink-900: 23 37 33;
+    --c-canvas: 248 250 249;
+    --c-accent-50: 240 247 244;
+    --c-accent-100: 220 237 230;
+    --c-accent-200: 186 219 205;
+    --c-accent-300: 140 194 173;
+    --c-accent-400: 87 162 135;
+    --c-accent-500: 47 133 105;
+    --c-accent-600: 23 107 85;
+    --c-accent-700: 19 88 69;
+    --c-accent-800: 18 71 57;
+  }
+  html[data-brand="otd"] {
+    --c-brand-50: 238 245 241;
+    --c-brand-100: 215 233 224;
+    --c-brand-200: 176 211 195;
+    --c-brand-300: 128 182 160;
+    --c-brand-400: 79 146 122;
+    --c-brand-500: 43 116 93;
+    --c-brand-600: 20 92 72;
+    --c-brand-700: 15 76 59;
+    --c-brand-800: 12 61 48;
+    --c-brand-900: 10 50 39;
+    --c-brand-950: 5 32 26;
+    --c-ink-50: 250 249 246;
+    --c-ink-100: 243 241 236;
+    --c-ink-200: 231 227 219;
+    --c-ink-300: 207 201 190;
+    --c-ink-400: 107 106 99;
+    --c-ink-500: 94 93 87;
+    --c-ink-600: 75 74 69;
+    --c-ink-700: 56 56 51;
+    --c-ink-800: 38 39 34;
+    --c-ink-900: 27 28 24;
+    --c-canvas: 250 248 243;
+    --c-accent-50: 250 245 234;
+    --c-accent-100: 243 232 210;
+    --c-accent-200: 232 214 176;
+    --c-accent-300: 217 195 154;
+    --c-accent-400: 198 164 108;
+    --c-accent-500: 176 138 78;
+    --c-accent-600: 147 112 58;
+    --c-accent-700: 125 95 46;
+    --c-accent-800: 99 74 36;
+  }
+
+
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
@@ -117,6 +186,16 @@
   }
 
   /* ---------------------------------------------------------- type */
+  /* The dose dot: the logo's champagne dose in its emerald ring. On
+     OneTrueDose every section label starts with it; MediCart has none. */
+  html[data-brand="otd"] .eyebrow {
+    @apply flex items-center gap-2;
+  }
+  html[data-brand="otd"] .eyebrow::before {
+    content: "";
+    @apply h-2.5 w-2.5 shrink-0 rounded-full border-2 border-brand-600;
+    background: radial-gradient(circle, rgb(var(--c-accent-400)) 0 1.6px, transparent 2.1px);
+  }
   .eyebrow {
     @apply text-xs font-semibold uppercase tracking-[0.08em] text-brand-700;
   }

@@ -9,6 +9,7 @@ import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { CATALOGUE_NOTICE_LONG } from "../lib/features";
+import FormError from "../components/FormError";
 
 // Public enquiry form. In catalogue-only mode this is the one action a
 // visitor can take. Submissions land in the admin "Enquiries" screen
@@ -154,9 +155,7 @@ export default function Enquiry() {
         </p>
 
         {submit.isError && !(submit.error instanceof ApiError && submit.error.fields) && (
-          <p role="alert" className="text-sm text-red-700">
-            {submit.error instanceof ApiError ? submit.error.message : "Something went wrong. Please try again."}
-          </p>
+          <FormError error={submit.error} />
         )}
 
         <button type="submit" disabled={submit.isPending} className="btn btn-primary btn-lg w-full">

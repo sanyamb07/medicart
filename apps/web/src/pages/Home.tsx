@@ -28,6 +28,7 @@ import { rankEssentials } from "../lib/catalog";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
+import { useQuoteList } from "../lib/quote";
 import { clearRecentlyViewed, useRecentlyViewed, useSearchHistory, useWishlist } from "../lib/prefs";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
@@ -132,6 +133,7 @@ export default function Home() {
   const recommended = (anchor?.data.related ?? []).filter((p) => !recentSlugs.includes(p.slug));
 
   const returning = recentSlugs.length > 0;
+  const quoteLines = useQuoteList();
 
   // Monthly buyers: what this signed-in customer ordered before, with live
   // prices and stock (each product is loaded through the catalogue).
@@ -151,6 +153,26 @@ export default function Home() {
       <div>
         <Hero />
         <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
+          {/* Returning buyers pick up where they left off (this device only). */}
+          {(returning || quoteLines.length > 0) && (
+            <div className="space-y-6">
+              <ResumeQuote count={quoteLines.length} />
+              {returning && (
+                <ProductRail
+                  id="recent"
+                  title="Recently viewed"
+                  subtitle="On this device"
+                  products={recent.products}
+                  loading={recent.loading && recent.products.length === 0}
+                  action={
+                    <button onClick={clearRecentlyViewed} className="text-sm font-medium text-ink-500 hover:text-ink-800">
+                      Clear
+                    </button>
+                  }
+                />
+              )}
+            </div>
+          )}
           <HowItWorks />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
           <MakerGrid />
@@ -162,20 +184,6 @@ export default function Home() {
             products={packs.data?.data}
             loading={packs.isLoading}
           />
-          {returning && (
-            <ProductRail
-              id="recent"
-              title="Recently viewed"
-              subtitle="On this device"
-              products={recent.products}
-              loading={recent.loading && recent.products.length === 0}
-              action={
-                <button onClick={clearRecentlyViewed} className="text-sm font-medium text-ink-500 hover:text-ink-800">
-                  Clear
-                </button>
-              }
-            />
-          )}
           <WhyUs />
           <CatalogueFAQ />
         </div>
@@ -293,6 +301,31 @@ export default function Home() {
   );
 }
 
+// ---------------------------------------------------------------- resume
+
+/** The saved quote list, one tap from home. Nothing shows when it is empty. */
+function ResumeQuote({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/quote"
+      className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition-colors hover:border-brand-300 sm:p-5"
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-600 text-white">
+        <ClipboardList size={20} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink-900">
+          Your quote list has {count} {count === 1 ? "medicine" : "medicines"}
+        </span>
+        <span className="block text-sm text-ink-600">Saved on this device. Review the quantities and send it when ready.</span>
+      </span>
+      <span className="hidden shrink-0 text-sm font-semibold text-brand-700 sm:inline">Review and send</span>
+      <ChevronRight size={18} className="shrink-0 text-brand-700" aria-hidden />
+    </Link>
+  );
+}
+
 // ---------------------------------------------------------------- hero
 
 function Hero() {
@@ -302,19 +335,28 @@ function Hero() {
   const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 5);
 
   return (
-    <section className="relative border-b border-ink-200 bg-white">
+    <section className={`relative border-b border-ink-200 ${QUOTES_ONLY ? "bg-canvas" : "bg-white"}`}>
       {/* Calm, light backdrop: a faint grid fading out, no stock photo and no
           big colour field. The clip sits here so search results can overflow. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(23,37,33,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(23,37,33,0.045)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_80%_at_20%_0%,#000_40%,transparent_100%)]" />
-        <div className="absolute -right-32 -top-40 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,rgba(87,162,135,0.14),transparent)]" />
+        {QUOTES_ONLY ? (
+          // OneTrueDose: the open ring of the logo, drawn once and very faint.
+          <svg viewBox="0 0 36 36" className="absolute -right-40 -top-24 h-[44rem] w-[44rem] text-brand-700/[0.07] max-lg:-right-64 max-lg:-top-48 max-lg:h-[30rem] max-lg:w-[30rem]">
+            <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+            <circle cx="18" cy="18" r="3.4" className="fill-accent-400/40" />
+          </svg>
+        ) : (
+          <>
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(23,37,33,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(23,37,33,0.045)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_80%_at_20%_0%,#000_40%,transparent_100%)]" />
+            <div className="absolute -right-32 -top-40 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,rgba(87,162,135,0.14),transparent)]" />
+          </>
+        )}
       </div>
 
       <div className="page relative grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16 lg:py-16">
         {/* min-w-0: the side-scrolling chip row must not widen the grid column. */}
         <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-2">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden />
+          <p className="eyebrow">
             {QUOTES_ONLY ? "Medicine sourcing for licensed businesses" : MARKETPLACE ? "Connecting medicine buyers and suppliers" : CATALOGUE_ONLY ? "Medicine information catalogue" : <>Online pharmacy &amp; health store</>}
           </p>
           <h1 className="mt-4 text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-ink-900 [text-wrap:balance] sm:text-[2.75rem] lg:text-[3.4rem]">
@@ -478,7 +520,7 @@ function HowSteps({ title, steps }: { title: string; steps: { icon: typeof Shopp
               <Icon size={20} aria-hidden />
             </span>
             <span>
-              <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-500 tabular">Step {i + 1}</span>
+              <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-accent-700 tabular">Step {i + 1}</span>
               <span className="mt-1 block font-semibold text-ink-900">{step}</span>
               <span className="mt-1 block text-sm leading-relaxed text-ink-600">{body}</span>
             </span>

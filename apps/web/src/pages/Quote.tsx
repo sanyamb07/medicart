@@ -18,6 +18,8 @@ import { QUOTES_ONLY, SHOW_RX_LABEL, RX_TAG } from "../lib/features";
 import PhoneFields from "../components/PhoneFields";
 import { useSupportConfig } from "../lib/support";
 import { internationalNumber, useDetectedCountry } from "../lib/phone";
+import FormError from "../components/FormError";
+import { useToast } from "../components/Toast";
 
 // Quote list → a few details → straight to WhatsApp. Nothing is sold or
 // charged here: the supplier replies with price and stock. The form asks only
@@ -36,6 +38,11 @@ export default function Quote() {
   useSeo({ title: "Request a quote", description: QUOTES_ONLY ? "Send your product list and get price and stock from licensed suppliers on WhatsApp." : "Send your product list and get price and stock on WhatsApp.", path: "/quote", noindex: true });
   const lines = useQuoteList();
   const requests = useQuoteRequests();
+  const toast = useToast();
+  const removeLine = (l: QuoteLine, index: number) => {
+    quoteList.remove(l.slug);
+    toast({ tone: "success", title: `Removed ${titleCase(l.name)}`, action: { label: "Undo", onClick: () => quoteList.restore(l, index) } });
+  };
   const aiEnabled = useAiEnabled();
   // Only channels with a configured number or address (all of them until the settings load).
   const support = useSupportConfig();
@@ -141,9 +148,13 @@ export default function Quote() {
   }
 
   return (
-    <div className="page py-8">
-      <h1 className="text-3xl font-bold text-ink-900">Request a quote</h1>
-      <p className="mt-2 max-w-2xl text-ink-600">
+    <div className="page py-5 sm:py-8">
+      <h1 className="text-[1.75rem] font-bold leading-tight text-ink-900 sm:text-3xl">Request a quote</h1>
+      {/* Phones: one line, so the list itself is on the first screen. */}
+      <p className="mt-1.5 text-[15px] text-ink-600 sm:hidden">
+        {QUOTES_ONLY ? "A licensed supplier replies with price and stock. Nothing is charged here." : "We reply with price and stock. Nothing is charged here."}
+      </p>
+      <p className="mt-2 hidden max-w-2xl text-ink-600 sm:block">
         {QUOTES_ONLY
           ? "Set how much you need and tell us who you are. Send it on WhatsApp, by email or by text message, and a licensed supplier replies with price, stock and delivery time. OneTrueDose does not sell or charge anything."
           : "Set how much you need and tell us who you are. Send it on WhatsApp, by email or by text message, and we reply with price, stock and delivery time. Nothing is charged here."}
@@ -190,7 +201,7 @@ export default function Quote() {
             {lines.length + requests.length} {lines.length + requests.length === 1 ? "medicine" : "medicines"}
           </h2>
           <ul className="mt-2 divide-y divide-ink-100">
-            {lines.map((l) => {
+            {lines.map((l, index) => {
               const name = titleCase(l.name);
               const p = details.products.find((x) => x.slug === l.slug);
               const sub = p ? [p.genericName && titleCase(p.genericName), p.brandName ?? marketerShort(p.manufacturerInfo)].filter(Boolean).join(" · ") : "";
@@ -216,7 +227,7 @@ export default function Quote() {
                     <QtyInput value={l.qty} onChange={(q) => quoteList.setQty(l.slug, q)} />
                     <span className="w-16">{unitWord(l.dosageForm, l.qty)}</span>
                   </label>
-                  <button type="button" onClick={() => quoteList.remove(l.slug)} className="icon-btn text-ink-500 hover:text-red-700" aria-label={`Remove ${name}`}>
+                  <button type="button" onClick={() => removeLine(l, index)} className="icon-btn text-ink-500 hover:text-red-700" aria-label={`Remove ${name}`}>
                     <Trash2 size={18} aria-hidden />
                   </button>
                 </li>
@@ -328,10 +339,9 @@ export default function Quote() {
             <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
           </div>
           {send.isError && (!(send.error instanceof ApiError && send.error.fields) || otherErrs.length > 0) && (
-            <p role="alert" className="text-sm text-red-700">
-              {send.error instanceof ApiError ? send.error.message : "Something went wrong. Please try again."}
+            <FormError error={send.error}>
               {otherErrs.map(([k, m]) => ` ${FIELD_LABELS[k] ? `${FIELD_LABELS[k]}: ` : ""}${m}`)}
-            </p>
+            </FormError>
           )}
           {review ? (
             <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4" role="region" aria-label="Check and send">

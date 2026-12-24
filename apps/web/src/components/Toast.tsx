@@ -10,7 +10,8 @@ interface Toast {
   id: number;
   tone: Tone;
   title: string;
-  action?: { label: string; to: string };
+  /** A link (to) or an in-place action such as Undo (onClick). */
+  action?: { label: string; to?: string; onClick?: () => void };
 }
 
 const ToastContext = createContext<((t: Omit<Toast, "id">) => void) | null>(null);
@@ -27,7 +28,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       // The same message again replaces the one showing instead of stacking
       // ("Added to quote list" twice in a row is one toast, shown afresh).
       setToasts((ts) => [...ts.filter((o) => o.title !== t.title || o.tone !== t.tone).slice(-2), { ...t, id }]);
-      setTimeout(() => dismiss(id), 3200);
+      // An Undo needs time to be read and reached.
+      setTimeout(() => dismiss(id), t.action?.onClick ? 6000 : 3200);
     },
     [dismiss],
   );
@@ -55,7 +57,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 fill={t.tone === "wishlist" ? "currentColor" : "none"}
               />
               <p className="flex-1 text-sm font-medium">{t.title}</p>
-              {t.action && (
+              {t.action?.onClick && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    t.action?.onClick?.();
+                    dismiss(t.id);
+                  }}
+                  className="shrink-0 text-sm font-semibold text-brand-300 hover:text-brand-200"
+                >
+                  {t.action.label}
+                </button>
+              )}
+              {t.action?.to && (
                 <Link
                   to={t.action.to}
                   onClick={() => dismiss(t.id)}

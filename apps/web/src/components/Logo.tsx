@@ -2,6 +2,18 @@ import { Link } from "react-router-dom";
 import { BRAND_NAME, BRAND_PARTS } from "../lib/brand";
 
 export function LogoMark({ size = 36 }: { size?: number }) {
+  if (BRAND_NAME === "OneTrueDose") {
+    // The dose mark: one champagne dose held in an open ring. No cross, no
+    // pill clip-art; it reads at favicon size and is the same drawing as
+    // public/favicon-otd.svg.
+    return (
+      <svg width={size} height={size} viewBox="0 0 36 36" aria-hidden>
+        <rect width="36" height="36" rx="10" fill="rgb(var(--c-brand-700))" />
+        <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="#faf8f3" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="18" cy="18" r="3.4" fill="rgb(var(--c-accent-300))" />
+      </svg>
+    );
+  }
   // A rounded cross inside a soft square: reads as "health" at favicon size
   // without borrowing the red-cross emblem (which is legally protected).
   return (

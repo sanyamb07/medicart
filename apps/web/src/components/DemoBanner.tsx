@@ -9,12 +9,17 @@ import { CATALOGUE_NOTICE_SHORT, CATALOGUE_ONLY, ENQUIRY_PITCH, QUOTES_ONLY } fr
 export default function DemoBanner() {
   if (CATALOGUE_ONLY) {
     return (
-      <div className="border-b border-ink-200 bg-ink-100 text-xs text-ink-600">
+      // OneTrueDose: the deep emerald band that opens every page (the footer
+      // closes it in the same colour).
+      <div className={`text-xs ${QUOTES_ONLY ? "bg-brand-900 text-brand-100" : "border-b border-ink-200 bg-ink-100 text-ink-600"}`}>
         <div className="page flex items-center justify-center gap-2 py-2 text-center">
-          <Info size={13} className="shrink-0 text-ink-500" aria-hidden />
+          <Info size={13} className={`shrink-0 ${QUOTES_ONLY ? "text-accent-300" : "text-ink-500"}`} aria-hidden />
           <p>
-            <strong className="font-semibold text-ink-800">{CATALOGUE_NOTICE_SHORT}</strong>{" "}
-            <Link to="/enquiry" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">
+            <strong className={`font-semibold ${QUOTES_ONLY ? "text-white" : "text-ink-800"}`}>{CATALOGUE_NOTICE_SHORT}</strong>{" "}
+            <Link
+              to="/enquiry"
+              className={`font-medium underline underline-offset-2 ${QUOTES_ONLY ? "text-accent-200 decoration-accent-400/60 hover:text-white" : "text-brand-700 hover:text-brand-800"}`}
+            >
               {QUOTES_ONLY ? ENQUIRY_PITCH : "Questions? Send an enquiry."}
             </Link>
           </p>

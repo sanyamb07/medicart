@@ -34,6 +34,14 @@ export default defineConfig(({ mode, command, isSsrBuild }) => {
         ? `Search medicines by brand or salt and see pack and composition details. ${brand} is an information catalogue and does not sell or ship medicines.`
         : "Search medicines by brand or salt, compare prices against MRP, upload prescriptions for pharmacist review, and get health essentials delivered. MediCart is a demonstration platform.";
       let out = src.replace("%SITE_TITLE%", title).replace("%SITE_DESCRIPTION%", description);
+      // OneTrueDose carries its own palette (index.css, html[data-brand="otd"])
+      // and mark; MediCart keeps the original ones.
+      if (brand === "OneTrueDose") {
+        out = out
+          .replace("<html ", '<html data-brand="otd" ')
+          .replace('href="/favicon.svg"', 'href="/favicon-otd.svg"')
+          .replace('<meta name="theme-color" content="#176b55" />', '<meta name="theme-color" content="#0f4c3b" />');
+      }
       // Opening the TLS connection to the API while the JS bundle downloads
       // saves one round trip on the first catalogue request — on a far-away
       // edge (Sydney → origin) that is the most expensive one.
