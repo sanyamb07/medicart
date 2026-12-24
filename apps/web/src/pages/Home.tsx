@@ -341,9 +341,10 @@ function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         {QUOTES_ONLY ? (
           // OneTrueDose: the open ring of the logo, drawn once and very faint.
-          <svg viewBox="0 0 36 36" className="absolute -right-40 -top-24 h-[44rem] w-[44rem] text-brand-700/[0.07] max-lg:-right-64 max-lg:-top-48 max-lg:h-[30rem] max-lg:w-[30rem]">
+          <svg viewBox="0 0 36 36" className="absolute -right-40 -top-24 h-[44rem] w-[44rem] text-brand-700/[0.07] max-lg:-right-72 max-lg:-top-56 max-lg:h-[28rem] max-lg:w-[28rem]">
             <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-            <circle cx="18" cy="18" r="3.4" className="fill-accent-400/40" />
+            {/* The dose only where it sits clear of the text (wide screens). */}
+            <circle cx="18" cy="18" r="3.4" className="fill-accent-400/40 max-lg:hidden" />
           </svg>
         ) : (
           <>
