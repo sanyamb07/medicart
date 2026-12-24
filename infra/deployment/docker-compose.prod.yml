@@ -155,7 +155,7 @@ services:
   # (api.onetruedose.com → http://api:8080) is configured on the tunnel in the
   # Cloudflare dashboard. The token is a secret in .env.
   cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.12.2
     container_name: ${STACK_NAME:-medicart}-cloudflared
     profiles: ["tunnel"]
     restart: unless-stopped

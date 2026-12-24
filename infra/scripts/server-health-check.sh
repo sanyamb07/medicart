@@ -37,6 +37,12 @@ REMIND_H=24                 # an unresolved problem is repeated once a day
 
 MODE="${1:-report}"
 mkdir -p "$STATE" 2>/dev/null || STATE="$(mktemp -d)"
+# A manual report reads the saved state but must not change it, or it could
+# swallow an event (a restart, a failure streak) before the alert run sees it.
+if [ "$MODE" != --alert ]; then
+  tmp="$(mktemp -d)"; cp -a "$STATE"/. "$tmp"/ 2>/dev/null; STATE="$tmp"
+  trap 'rm -rf "$tmp"' EXIT
+fi
 NOW=$(date +%s)
 
 # ---------- helpers ----------
