@@ -65,7 +65,7 @@ var (
 		{regexp.MustCompile(`(?i)(\d)\s*per\s?cent\b`), "$1%"},
 		{regexp.MustCompile(`(?i)(\d)\s*m\s+g\b`), "$1 mg"},
 		// Written the way Hindi recognition spells English pack words.
-		{regexp.MustCompile(`(?i)\bta[bi]*b?lets?\b`), "tablet"},
+		{regexp.MustCompile(`(?i)\b(?:tabalet|taiblet|taibalet)(s?)\b`), "tablet$1"},
 		{regexp.MustCompile(`(?i)\bka(?:i)?psul\b`), "capsule"},
 		{regexp.MustCompile(`(?i)\bboks\b`), "box"},
 		{regexp.MustCompile(`(?i)\b(?:botal|shishi)\b`), "bottle"},
