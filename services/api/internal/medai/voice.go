@@ -37,6 +37,7 @@ func hintsOf(ctx context.Context) VoiceHints {
 var (
 	makerMarkRe = regexp.MustCompile("\x01\\d+\x02")
 	fromRe      = regexp.MustCompile(`(?i)\b(?:made by|manufactured by|marketed by|from|by)\s+([^,;\n\x01]+)`)
+	nextNameRe  = regexp.MustCompile(`^,\s*([A-Za-z]+)`)
 	stopRe      = regexp.MustCompile(`(?i)\s+(?:and|plus|also|next|then|or|with|please|quantity|for|x|\d.*|aur)\b.*$`)
 )
 
@@ -49,7 +50,7 @@ func (s *Service) prepare(ctx context.Context, businessID, text string) (string,
 	}
 	corrected := false
 	if source, _ := ctx.Value(sourceKey{}).(string); source == "voice" {
-		text, corrected = corrections(spokenNumbers(amounts(text)))
+		text, corrected = corrections(digitCommaRe.ReplaceAllString(spokenNumbers(amounts(punctuation(text))), "$1 $2"))
 	}
 	if !fromRe.MatchString(text) {
 		return text, nil, corrected, nil
@@ -76,6 +77,12 @@ func (s *Service) prepare(ctx context.Context, businessID, text string) (string,
 		end := at + loc[2]
 		for _, w := range words[:took] {
 			end += strings.Index(text[end:], w) + len(w)
+		}
+		// "Sanofi, India" for Sanofi India.
+		if c := nextNameRe.FindStringSubmatchIndex(text[end:]); c != nil && m.slug != "" {
+			if strings.HasPrefix(m.key+" ", norm(strings.Join(words[:took], " ")+" "+text[end+c[2]:end+c[3]])+" ") {
+				end += c[1]
+			}
 		}
 		m.said = strings.TrimSpace(text[start:end])
 		mark := " \x01" + strconv.Itoa(len(makers)) + "\x02 "

@@ -24,9 +24,10 @@ var (
 		regexp.MustCompile(`(?i)\b\d{1,3}\s*x\s*$`),
 		regexp.MustCompile(`(?i)^\s*[1-689]\s`), // "2 Dolo 650"; 7 Seas is a brand
 	}
-	packAfterRe = regexp.MustCompile(`(?i)^\s*(?:` + packWords + `)\b`)
-	formRe      = regexp.MustCompile(`(?i)\b(tablets?|tabs?|capsules?|caps?|syrup|suspension|injection|inj|cream|ointment|oint|gel|drops?|inhaler|spray|lotion|powder|sachets?)\b`)
-	wordRe      = regexp.MustCompile(`\b[A-Za-z]\d{1,2}\b|[A-Za-z][A-Za-z-]*`) // "B12" is one word
+	digitAfterRe = regexp.MustCompile(`(?i)\b([a-z][a-z-]{3,})\s+([1-9])\b`)
+	packAfterRe  = regexp.MustCompile(`(?i)^\s*(?:` + packWords + `)\b`)
+	formRe       = regexp.MustCompile(`(?i)\b(tablets?|tabs?|capsules?|caps?|syrup|suspension|injection|inj|cream|ointment|oint|gel|drops?|inhaler|spray|lotion|powder|sachets?)\b`)
+	wordRe       = regexp.MustCompile(`\b[A-Za-z]\d{1,2}\b|[A-Za-z][A-Za-z-]*`) // "B12" is one word
 )
 
 // packWords: strips and packs (English and Hindi), boxes, single units.
@@ -208,6 +209,13 @@ func readSpoken(text string) *Reading {
 				it.Quantity = strings.TrimSpace(m)
 				rest = strings.Replace(rest, m, " ", 1)
 				break
+			}
+		}
+		// "ten boxes of Eliquis 5": the amount is known, so the 5 is the strength.
+		if it.Strength == "" && packAnyRe.MatchString(it.Quantity) {
+			if m := digitAfterRe.FindStringSubmatch(rest); m != nil && !fillerWords[strings.ToLower(m[1])] {
+				it.Strength = m[2]
+				rest = strings.Replace(rest, m[0], m[1]+" ", 1)
 			}
 		}
 		if m := formRe.FindString(rest); m != "" {

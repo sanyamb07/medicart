@@ -127,6 +127,23 @@ func corrections(s string) (string, bool) {
 	return correctedRe.ReplaceAllString(s, "$2"), true
 }
 
+var (
+	endsRe       = regexp.MustCompile(`(?i)^\s*(?:[,.;?]|please\b|$)`)
+	greetingRe   = regexp.MustCompile(`(?i)^\s*(?:(?:hi|high|hello|hey|dear sirs?|good (?:morning|afternoon|evening|day))\b(?:\s+there\b)?[\s,.!]*)+`)
+	hyphenRe     = regexp.MustCompile(`(?i)([a-z]{3})-\s?(\d)`)
+	digitCommaRe = regexp.MustCompile(`(?i)([a-z]{4}\s+[1-9]),\s*(\d+\s*(?:` + packWords + `)\b)`)
+	commaDoseRe  = regexp.MustCompile(`(?i)([a-z]{3})[,.]\s+(\d+(?:\.\d+)?\s*(?:mg|milligram(?:me)?s?|mcg|micrograms?|grams?|iu|%))`)
+)
+
+// punctuation undoes what speech services add to a dictated list: a greeting,
+// "ivermectin-40", and the comma of a short pause before the strength.
+func punctuation(s string) string {
+	if t := greetingRe.ReplaceAllString(s, ""); t != "" {
+		s = t
+	}
+	return commaDoseRe.ReplaceAllString(hyphenRe.ReplaceAllString(s, "$1 $2"), "$1 $2")
+}
+
 // spokenText prepares a request, said or typed, for the free reader.
 func spokenText(s string) string {
 	s = accents.Replace(s)
@@ -277,6 +294,8 @@ func spokenNumbers(s string) string {
 			}
 		case unitAfterRe.MatchString(after), xBeforeRe.MatchString(before):
 		case afterName && ns[0].value >= 10 && !(len(words) == 1 && looseNumbers[words[0]]):
+		case afterName && len(words) == 1 && smallNumbers[words[0]] > 1 && !looseNumbers[words[0]] && endsRe.MatchString(after):
+			// "Eliquis five, three boxes"
 		case len(words) == 1 && startRe.MatchString(before) && ns[0].value <= 10 && words[0] != "one" && words[0] != "seven" &&
 			words[0] != "do" && words[0] != "che" && words[0] != "das" && next != nil && !fillerWords[strings.ToLower(next[1])]:
 			// "two Dolo and three Pan 40"
