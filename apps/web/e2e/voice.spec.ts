@@ -365,7 +365,7 @@ test("a lost connection keeps the words, and trying again adds to the list", asy
     heard.push(said);
     alts.push([...(r.request().postDataBuffer()?.toString("utf8") ?? "").matchAll(/name="alt"\r\n\r\n([^\r]*)/g)].map((m) => m[1]));
     const item = { asWritten: said, read: said, qty: 1, qtyUnit: "strip", confidence: "high", match: "none", confirm: "none", products: [] };
-    return r.fulfill({ headers: { "access-control-allow-origin": "http://localhost:5199", "access-control-allow-credentials": "true" }, json: { data: { items: [item], notes: [] } } });
+    return r.fulfill({ headers: { "access-control-allow-origin": new URL(page.url()).origin, "access-control-allow-credentials": "true" }, json: { data: { items: [item], notes: [] } } });
   });
   await page.evaluate(() => window.mic.hear("Dolo 650", true));
   await done(page);

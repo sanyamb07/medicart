@@ -127,6 +127,9 @@ By kind of request:
 | Whole enquiry | 36 | 11 → 64 | 11 → 61 | 33 → 53 | – | 39 → 50 | 0 → 17 | 3 → 44 | 23 | 11 |
 | French | 5 | 0 → 60 | 0 → 60 | 0 → 60 | – | 0 → 100 | 0 → 20 | 0 → 60 | 35 | 20 |
 
+The same clips through a weaker recogniser (Whisper base, WER 53): right
+medicine offered 10 → 66, everything right 5 → 50, wrong one suggested 4 → 12.
+
 Wrong medicine pre-selected: 0 in both versions. Empty transcripts: 0 of 266.
 Server time per request on a busy laptop: 0.15 s → 0.42 s. Whisper's own time
 (8.7 s on a laptop processor) says nothing about a browser's speech service.
