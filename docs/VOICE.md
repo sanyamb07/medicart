@@ -1,7 +1,7 @@
 # Voice input
 
 How speaking a medicine list works on OneTrueDose, why it is built this way,
-and how well it does. The two microphones (search box and `/ai`) share one
+and how well it does. The three microphones (search box, `/ai` and the assistant chat) share one
 implementation.
 
 ## What went wrong before
@@ -49,6 +49,15 @@ companies. Each API process checks once a minute whether products changed and
 rebuilds it then. There is no list of brands to maintain by hand. The only
 hand-kept lists are official substance synonyms (`names.go`) and French words
 (`french.go`).
+
+### The assistant chat
+
+The chat answers first, by its own rules, so symptoms, emergencies and
+questions are never treated as medicines. When it finds medicine names, or
+cannot place the words and they hold a listed medicine with a number, the
+words go through the same voice reading and the matches are shown. "Review and
+choose" opens `/ai` with them already looked up. The microphone stops when the
+chat closes.
 
 ### Adding a language
 

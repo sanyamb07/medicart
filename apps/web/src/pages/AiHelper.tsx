@@ -9,7 +9,7 @@ import { titleCase } from "../lib/categories";
 import { productPath } from "../lib/paths";
 import { quoteList, quoteOriginal, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
 import { useSeo } from "../lib/seo";
-import { hasDevanagari, micHelp, saveSpeechLang, SPEECH_LANGS, speechLang, useSpeech, type Heard } from "../lib/speech";
+import { addVoice, hasDevanagari, micHelp, saveSpeechLang, SPEECH_LANGS, speechLang, useSpeech, type Heard } from "../lib/speech";
 import { parseCommand, unitLabel } from "../lib/listCommands";
 import { QUOTES_ONLY, RX_TAG } from "../lib/features";
 import { OPEN_SUPPORT, askAssistant, isAssistantQuestion } from "../lib/support";
@@ -139,13 +139,7 @@ export default function AiHelper() {
     mutationFn: (v: { text: string; file: File | null; append: boolean; replace?: string; voice?: Heard }) => {
       const form = new FormData();
       form.append("message", v.text.trim());
-      // Counted separately in Staff Insights (how well spoken names match).
-      if (v.voice) {
-        form.append("source", "voice");
-        form.append("lang", v.voice.lang);
-        // The speech service's other guesses, but not once the buyer has corrected the words.
-        if (v.voice.text === v.text) v.voice.alternatives.slice(0, 4).forEach((a) => form.append("alt", a.slice(0, 2000)));
-      }
+      if (v.voice) addVoice(form, v.text, v.voice);
       if (v.file) form.append("file", v.file);
       return api.upload<Envelope<Answer>>("/api/v1/ai/ask", form);
     },
@@ -234,7 +228,14 @@ export default function AiHelper() {
     ranFor.current = visit;
     if (!first && arrived !== "PUSH") return;
     if (params.get("via") === "voice") {
-      const said = (state as { heard?: Heard } | null)?.heard;
+      const from = state as { heard?: Heard; checked?: boolean } | null;
+      const said = from?.heard;
+      if (from?.checked && said?.text === q) {
+        // From the assistant chat, where the words were checked already.
+        setSource("ai_voice");
+        setText(q);
+        return run(q, null, hasList.current, said);
+      }
       return heard(said?.text === q ? said : { text: q, alternatives: [], lang: "" });
     }
     setText(q);

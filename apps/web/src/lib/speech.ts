@@ -226,6 +226,14 @@ export interface Heard {
   lang: string;
 }
 
+/** Adds to a /ai/ask form what came with spoken words: the language and, unless the buyer corrected the words, the other guesses. */
+export function addVoice(form: FormData, text: string, heard: Heard) {
+  // Counted separately in Staff Insights (how well spoken names match).
+  form.append("source", "voice");
+  form.append("lang", heard.lang);
+  if (heard.text === text) heard.alternatives.slice(0, 4).forEach((a) => form.append("alt", a.slice(0, 2000)));
+}
+
 // Chrome and Edge (142 on) let a page say which words to expect. The names
 // come from the live catalogue, so new products are included by themselves.
 type PhraseCtor = new (phrase: string, boost: number) => unknown;

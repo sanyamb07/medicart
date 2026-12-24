@@ -382,3 +382,96 @@ test("a lost connection keeps the words, and trying again adds to the list", asy
   expect(alts[1]).toEqual(["Pen 40"]);
   await expect(page.getByRole("heading", { name: /Check your list/ })).toContainText("2 medicines");
 });
+
+/* The assistant chat's microphone. */
+const chatHeaders = (page: Page) => ({ "access-control-allow-origin": new URL(page.url()).origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "*" });
+async function openChat(page: Page, reply: object) {
+  const chats: string[] = [];
+  const heard = await open(page, { path: "/products" });
+  await page.route("**/api/v1/support/config", (r) =>
+    r.fulfill({ headers: chatHeaders(page), json: { data: { enabled: true, welcome: "Hello", quickActions: ["How do I request a quotation?"], channels: [], categories: [], reportTypes: [], staffAlerts: false } } }),
+  );
+  await page.route("**/api/v1/support/chat", (r) => {
+    if (r.request().method() !== "POST") return r.fulfill({ status: 204, headers: chatHeaders(page) });
+    chats.push(r.request().postDataJSON().message);
+    return r.fulfill({ headers: chatHeaders(page), json: { data: { suggestions: [], links: [], answered: true, ...reply } } });
+  });
+  await page.route("**/api/v1/ai/ask", (r) => {
+    const body = r.request().postDataBuffer()?.toString("utf8") ?? "";
+    const all = (n: string) => [...body.matchAll(new RegExp(`name="${n}"\\r\\n\\r\\n([^\\r]*)`, "g"))].map((m) => m[1]);
+    heard.push([all("message")[0], all("source")[0], all("lang")[0], ...all("alt")].join("|"));
+    const product = { id: "p1", slug: "telma-40mg", name: "TELMA 40MG", strength: "40MG", requiresPrescription: true };
+    const item = { asWritten: "tell ma 40", read: "tell ma · 40", qty: 2, qtyUnit: "box", confidence: "high", match: "possible", confirm: "choose", unclear: "I heard “tell ma”. Did you mean Telma?", products: [product] };
+    return r.fulfill({ headers: chatHeaders(page), json: { data: { kind: "request", readBy: "rules", items: [item], notes: [] } } });
+  });
+  await page.reload();
+  const launcher = page.getByRole("button", { name: "Ask OneTrueDose AI" });
+  await page.locator("h1").first().waitFor();
+  // Only the quote-only site has the assistant chat; its quote list link says which site this is.
+  test.skip((await page.locator('a[href="/quote"]').count()) === 0, "this site has no assistant chat");
+  await launcher.click();
+  const chat = page.getByRole("dialog", { name: /assistant/ });
+  const mic = chat.getByRole("button", { name: "Speak your question or medicines" });
+  const speak = async (words: string, others: string[] = []) => {
+    const n = await page.evaluate(() => window.mic.sessions);
+    await mic.click();
+    await sessions(page, n + 1);
+    await expect(chat.getByText("Listening… say your medicines or your question")).toBeVisible();
+    await page.evaluate(([w, o]) => window.mic.hear(w as string, true, o as string[]), [words, others] as const);
+    await chat.getByRole("button", { name: "Stop listening" }).click();
+    await expect(chat.getByText("Is this what you said?")).toBeVisible();
+  };
+  return { chat, mic, speak, chats, heard };
+}
+
+test("chat microphone: a misheard medicine is asked about, and goes on to the finder", async ({ page }) => {
+  const { chat, speak, chats, heard } = await openChat(page, { text: "I looked these up.", names: ["tell ma 40"], action: "find_medicines", kind: "medicine_redirect" });
+  await speak("tell ma 40 two boxes", ["Telma 40 two boxes"]);
+  expect([chats, heard]).toEqual([[], []]); // nothing is sent before it is checked
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(chat.getByText("Did you mean Telma?")).toBeVisible();
+  await expect(chat.getByText("2 boxes")).toBeVisible();
+  expect(chats).toEqual(["tell ma 40 two boxes"]);
+  expect(heard).toEqual(["tell ma 40 two boxes|voice|en-IN|Telma 40 two boxes"]);
+  await chat.getByRole("link", { name: "Review and choose" }).click();
+  await expect(page).toHaveURL(/\/ai\?/);
+  await expect(page.getByRole("heading", { name: /Check your list/ })).toBeVisible(); // checked already: not asked twice
+  expect(heard[1]).toBe(heard[0]);
+});
+
+test("chat microphone: words the chat can't place are tried as medicines", async ({ page }) => {
+  const { chat, speak } = await openChat(page, { text: "I don't know that.", answered: false, action: "human", kind: "unanswered" });
+  await speak("could you get me tell ma forty");
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(chat.getByText("Did you mean Telma?")).toBeVisible();
+  await expect(chat.getByText("I don't know that.")).toBeHidden();
+});
+
+test("chat microphone: symptoms and questions keep the chat's own answer", async ({ page }) => {
+  const { chat, speak, chats, heard } = await openChat(page, { text: "Call for help now.", kind: "emergency" });
+  await speak("I have chest pain");
+  await chat.getByRole("textbox", { name: "Your question" }).press("Enter");
+  await expect(chat.getByText("Call for help now.")).toBeVisible();
+  expect(chats).toEqual(["I have chest pain"]);
+  expect(heard).toEqual([]);
+});
+
+test("chat microphone: corrected words are sent without the other guesses", async ({ page }) => {
+  const { chat, speak, heard } = await openChat(page, { text: "I looked these up.", names: ["Telma 80"], kind: "medicine_redirect" });
+  await speak("tell ma 40", ["Telma 40"]);
+  await chat.getByRole("textbox", { name: "Your question" }).fill("Telma 80");
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => heard).toEqual(["Telma 80|voice|en-IN"]);
+});
+
+test("chat microphone: stops when the chat is closed", async ({ page }) => {
+  const { chat, mic } = await openChat(page, { text: "" });
+  await mic.click();
+  await sessions(page, 1);
+  await chat.getByRole("button", { name: "Pause" }).click();
+  await chat.getByRole("button", { name: "Resume" }).click();
+  await sessions(page, 2);
+  await chat.getByRole("button", { name: "Close chat" }).click();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => [window.mic.live, window.mic.sessions])).toEqual([false, 2]);
+});

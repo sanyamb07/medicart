@@ -5,7 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { meaningful } from "../lib/meaningful";
 import { ArrowUpLeft, Clock, Factory, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
-import { micHelp, speechLang, useSpeech } from "../lib/speech";
+import { speechLang, useSpeech } from "../lib/speech";
+import { MicPanel } from "./MicPanel";
 import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, MakerSummary, Product } from "../types";
@@ -317,42 +318,11 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
       </div>
 
       {micPanel && (
-        <div role="status" className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop">
-          {speech.state === "asking" ? (
-            <p className="font-medium text-ink-900">Allow the microphone when your browser asks.</p>
-          ) : speech.state === "starting" ? (
-            <p className="font-medium text-ink-900">Starting the microphone…</p>
-          ) : speech.listening ? (
-            <>
-              <p className="font-medium text-ink-900">{speech.interim || (speech.state === "paused" ? "Paused" : "Listening… say your medicines")}</p>
-              <p className="mt-0.5 text-xs text-ink-500">
-                {speech.silent ? "I can't hear anything yet. Check your microphone or move closer." : "Tap the square when you're done. You'll check the words first."}
-              </p>
-              <div className="mt-1.5 flex gap-4 text-xs font-medium text-brand-700">
-                <button type="button" className="min-h-8 hover:underline" onClick={speech.state === "paused" ? speech.resume : speech.pause}>
-                  {speech.state === "paused" ? "Resume" : "Pause"}
-                </button>
-                <button type="button" className="min-h-8 hover:underline" onClick={speech.cancel}>
-                  Cancel
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="font-medium text-red-700">{speech.error}</p>
-              {speech.state === "blocked" && (
-                <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-xs text-ink-600">
-                  {micHelp().map((h) => (
-                    <li key={h}>{h}</li>
-                  ))}
-                </ol>
-              )}
-              <button type="button" className="mt-2 text-xs font-medium text-brand-700 hover:underline" onClick={speech.reset}>
-                Type instead
-              </button>
-            </>
-          )}
-        </div>
+        <MicPanel
+          speech={speech}
+          hint="Listening… say your medicines"
+          className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop"
+        />
       )}
       {open && !micPanel && options.length > 0 && (
         <div

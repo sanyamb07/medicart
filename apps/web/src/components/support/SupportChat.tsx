@@ -1,18 +1,49 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "../../lib/analytics";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Loader2, RotateCcw, Send, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowLeft, Loader2, Mic, RotateCcw, Send, Sparkles, Square, UserRound, X } from "lucide-react";
 import { LogoMark } from "../Logo";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { OPEN_SUPPORT, channelHref, chatSession, useSupportConfig, type SupportReply } from "../../lib/support";
 import { EnquiryStatusForm, SupportRequestForm } from "./SupportForms";
 import { MatchPreview } from "./MatchPreview";
+import { SpokenMatches, type SpokenItem } from "./SpokenMatches";
+import { MicPanel } from "../MicPanel";
+import { useAiEnabled } from "../../lib/ai";
+import { addVoice, speechLang, useSpeech, type Heard } from "../../lib/speech";
+import type { Unit } from "../../lib/listCommands";
+import type { Product } from "../../types";
 
-type Msg = { id: number; role: "user" | "assistant"; text: string; reply?: SupportReply };
+type Msg = { id: number; role: "user" | "assistant"; text: string; reply?: SupportReply; spoken?: { heard: Heard; items: SpokenItem[] } };
 type View = "chat" | "human" | "status" | "report";
 
 const STORE = "otd-support-chat";
 const MAX_KEPT = 40;
+const MAX_CHARS = 500;
+
+/** Medicines in spoken words, read as the other microphones read them; nothing when there are none or it can't be asked. */
+async function spokenItems(heard: Heard): Promise<SpokenItem[]> {
+  const form = new FormData();
+  form.append("message", heard.text);
+  addVoice(form, heard.text, heard);
+  try {
+    const res = await api.upload<Envelope<{ items: { read: string; qty: number; qtyUnit: Unit; unclear?: string; products: Product[] }[] }>>("/api/v1/ai/ask", form);
+    return res.data.items.slice(0, 5).map((it) => ({
+      read: it.read,
+      qty: it.qty,
+      unit: it.qtyUnit || "strip",
+      note: it.unclear ?? "",
+      products: it.products.slice(0, 3).map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        detail: [p.strength, p.dosageForm, p.manufacturer].filter(Boolean).join(" · "),
+        rx: p.requiresPrescription,
+      })),
+    }));
+  } catch {
+    return []; // the chat's own answer still stands
+  }
+}
 
 function load(): Msg[] {
   try {
@@ -39,7 +70,7 @@ export default function SupportChat() {
   const [sending, setSending] = useState(false);
   const [prefill, setPrefill] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pending = useRef("");
   const [askSoon, setAskSoon] = useState(0);
@@ -69,6 +100,19 @@ export default function SupportChat() {
     window.addEventListener(OPEN_SUPPORT, onOpen);
     return () => window.removeEventListener(OPEN_SUPPORT, onOpen);
   }, []);
+  // Spoken words wait in the box to be checked, as at the other microphones.
+  const aiEnabled = useAiEnabled();
+  const [said, setSaid] = useState<Heard | null>(null);
+  const speech = useSpeech((heard) => {
+    const text = heard.text.slice(0, MAX_CHARS);
+    setInput(text);
+    setSaid({ ...heard, text });
+    speech.reset();
+  });
+  const { cancel: cancelMic, listening } = speech;
+  useEffect(() => {
+    if (!open || view !== "chat") cancelMic(); // never listening out of sight
+  }, [open, view, cancelMic]);
   const close = useCallback(() => {
     setOpen(false);
     setView("chat");
@@ -87,6 +131,9 @@ export default function SupportChat() {
   async function send(text: string, quick = false) {
     const t = text.trim();
     if (!t || sending) return;
+    const heard: Heard | null = said && !quick ? (said.text === t ? said : { text: t, alternatives: [], lang: said.lang }) : null;
+    setSaid(null);
+    if (listening) cancelMic();
     setMessages((m) => [...m, { id: nextId.current++, role: "user", text: t }]);
     setInput("");
     // A count and whether it was a suggested question: never the message.
@@ -94,7 +141,20 @@ export default function SupportChat() {
     setSending(true);
     try {
       const res = await api.post<Envelope<SupportReply>>("/api/v1/support/chat", { message: t, last, session: chatSession(), quick });
-      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text: res.data.text, reply: res.data }]);
+      let reply = res.data;
+      let spoken: Msg["spoken"];
+      // The chat's own rules come first (symptoms, emergencies, questions).
+      // Medicines, or words it could not place, get the voice reading.
+      if (heard && aiEnabled && (reply.names?.length || !reply.answered)) {
+        const items = await spokenItems(heard);
+        const found = items.some((it) => it.products.length > 0);
+        if (reply.names?.length ? items.length > 0 : found && items.some((it) => /\d/.test(it.read))) {
+          spoken = { heard, items };
+          if (!reply.answered)
+            reply = { ...reply, answered: true, kind: "medicine_redirect", action: undefined, links: [], suggestions: [], text: "If you're asking for medicines, this is what I heard. Nothing is added: you choose each product yourself on the next screen." };
+        }
+      }
+      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text: reply.text, reply, spoken }]);
     } catch (e) {
       const text =
         e instanceof ApiError && e.status === 429
@@ -194,7 +254,7 @@ export default function SupportChat() {
               <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-ink-50 px-3 py-3" aria-live="polite" aria-relevant="additions">
                 <Bubble role="assistant">
                   <p className="whitespace-pre-line">{config.data.welcome}</p>
-                  <p className="mt-1.5 text-xs text-ink-500">You can type in English, Hindi or Hinglish. Answers are in English.</p>
+                  <p className="mt-1.5 text-xs text-ink-500">You can type{speech.supported ? " or speak" : ""} in English, Hindi or Hinglish. Answers are in English.</p>
                 </Bubble>
                 {messages.length === 0 && (
                   <div className="flex flex-wrap gap-1.5" aria-label="Suggested questions">
@@ -221,7 +281,8 @@ export default function SupportChat() {
                   ) : (
                     <Bubble key={m.id} role="assistant" unanswered={m.reply ? !m.reply.answered : false} urgent={m.reply?.kind === "emergency"}>
                       <p className="whitespace-pre-line">{m.text}</p>
-                      {m.reply?.names && m.reply.names.length > 0 && <MatchPreview names={m.reply.names} text={m.reply.prefill || m.reply.names.join(", ")} onGo={close} />}
+                      {m.spoken && <SpokenMatches items={m.spoken.items} heard={m.spoken.heard} onGo={close} />}
+                      {!m.spoken && m.reply?.names && m.reply.names.length > 0 && <MatchPreview names={m.reply.names} text={m.reply.prefill || m.reply.names.join(", ")} onGo={close} />}
                       {m.reply?.kind === "emergency" && (
                         // One button per market's emergency number; the text above names them too.
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -268,32 +329,65 @@ export default function SupportChat() {
                 )}
               </div>
               <div className="shrink-0 border-t border-ink-200 bg-white p-2.5" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}>
+                {(listening || speech.error) && (
+                  <MicPanel speech={speech} hint="Listening… say your medicines or your question" className="mb-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2.5 text-sm" />
+                )}
+                {said && !listening && (
+                  <p role="status" className="mb-1.5 text-xs text-ink-700">
+                    <strong className="font-semibold">Is this what you said?</strong> Correct any word, then send.
+                  </p>
+                )}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     send(input);
                   }}
-                  className="flex gap-2"
+                  className="flex items-end gap-2"
                 >
                   <label htmlFor="support-input" className="sr-only">
                     Your question
                   </label>
-                  <input
+                  <textarea
                     id="support-input"
+                    rows={said ? 3 : 1}
                     ref={inputRef}
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    maxLength={500}
-                    placeholder="Ask a question or describe how you feel…"
+                    onChange={(e) => {
+                      setInput(e.target.value);
+                      if (!e.target.value) setSaid(null);
+                      if (speech.error) speech.reset(); // typing instead
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        send(input);
+                      }
+                    }}
+                    maxLength={MAX_CHARS}
+                    placeholder="Medicines or a question…"
                     autoComplete="off"
-                    className="input h-11 flex-1 text-sm"
+                    className={`input flex-1 resize-none py-2.5 text-sm ${said ? "" : "h-11"}`}
                   />
-                  <button type="submit" disabled={sending || !input.trim()} className="btn btn-primary h-11 w-11 px-0" aria-label="Send">
+                  {speech.supported && (
+                    <button
+                      type="button"
+                      onClick={() => (listening ? speech.stop() : void speech.start(speechLang()))}
+                      aria-label={listening ? "Stop listening" : "Speak your question or medicines"}
+                      aria-pressed={listening}
+                      title={listening ? "Stop listening" : "Speak"}
+                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
+                        listening ? `${speech.hearing ? "animate-pulse " : ""}bg-red-600 text-white` : "text-brand-700 hover:bg-brand-50"
+                      }`}
+                    >
+                      {listening ? <Square size={14} aria-hidden /> : <Mic size={18} aria-hidden />}
+                    </button>
+                  )}
+                  <button type="submit" disabled={sending || listening || !input.trim()} className="btn btn-primary h-11 w-11 shrink-0 px-0" aria-label="Send">
                     <Send size={17} aria-hidden />
                   </button>
                 </form>
                 <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-ink-500">
-                  <span>Type medicines, a question, or how you feel.</span>
+                  <span>{speech.supported ? "Say or type" : "Type"} medicines, a question, or how you feel.</span>
                   <button type="button" onClick={() => setView("human")} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                     <UserRound size={12} aria-hidden /> Talk to a human
                   </button>
