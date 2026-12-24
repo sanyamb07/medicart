@@ -22,8 +22,10 @@ var devVowels = map[rune]string{
 	'ऑ': "o", 'ऍ': "e",
 }
 
+// "ै" is written "a": in the English names people say here it is the a of
+// "Pan" and "tablet" (पैन, टैबलेट).
 var devSigns = map[rune]string{
-	'ा': "a", 'ि': "i", 'ी': "i", 'ु': "u", 'ू': "u", 'े': "e", 'ै': "ai", 'ो': "o", 'ौ': "au", 'ृ': "ri",
+	'ा': "a", 'ि': "i", 'ी': "i", 'ु': "u", 'ू': "u", 'े': "e", 'ै': "a", 'ो': "o", 'ौ': "au", 'ृ': "ri",
 	'ॉ': "o", 'ॅ': "e",
 }
 

@@ -133,7 +133,8 @@ type ReadItem struct {
 	Unclear     string `json:"unclear"`
 	// either: the free reader can't tell a brand from a composition, so the
 	// name is tried as a brand first, then as a composition.
-	either bool
+	either   bool
+	sentence bool // more words than a product name has (free reader)
 }
 
 var readingSchema = json.RawMessage(`{
@@ -330,7 +331,12 @@ func (s *Service) Ask(ctx context.Context, businessID, text string, file *Upload
 			r, err, readBy = readWithRules(text), nil, "rules"
 		}
 	default:
-		r, readBy = readWithRules(text), "rules"
+		readBy = "rules"
+		if source, _ := ctx.Value(sourceKey{}).(string); source == "voice" {
+			r, err = s.splitNames(ctx, businessID, readSpoken(text))
+		} else {
+			r = readWithRules(text)
+		}
 	}
 	if err != nil {
 		return nil, err

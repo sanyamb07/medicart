@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { meaningful } from "../lib/meaningful";
 import { ArrowUpLeft, Clock, Factory, FlaskConical, LayoutGrid, Loader2, Mic, Search, Square, TrendingUp, X } from "lucide-react";
-import { defaultSpeechLang, micHelp, useSpeech } from "../lib/speech";
+import { micHelp, speechLang, useSpeech } from "../lib/speech";
 import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, MakerSummary, Product } from "../types";
@@ -55,8 +55,17 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   // Speak a list: it opens Find my medicines (/ai) with what was said, where
   // the buyer checks it before anything is added.
   const aiEnabled = useAiEnabled();
-  const speech = useSpeech((t) => navigate(`/ai?q=${encodeURIComponent(t)}&via=voice`));
+  const speech = useSpeech((t) => {
+    setQ("");
+    navigate(`/ai?q=${encodeURIComponent(t.slice(0, 2000))}&via=voice`);
+  });
   const mic = aiEnabled && speech.supported;
+  const micPanel = mic && (speech.listening || !!speech.error);
+  const talk = () => {
+    if (speech.listening) return speech.stop();
+    setOpen(false); // the suggestions would cover what is being heard
+    void speech.start(speechLang());
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 180);
@@ -244,6 +253,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
             setQ(e.target.value);
             setOpen(true);
             setActive(-1);
+            if (speech.error) speech.reset(); // typing instead
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
@@ -253,11 +263,11 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           spellCheck={false}
           placeholder={hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
           className={`h-full w-full min-w-0 bg-transparent outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
-            hero ? (mic ? "pl-14 pr-44 text-base sm:text-lg" : "pl-14 pr-32 text-base sm:text-lg") : mic ? "pl-10 pr-20 text-[15px]" : "pl-10 pr-10 text-[15px]"
+            hero ? (mic ? "pl-14 pr-48 text-base sm:text-lg" : "pl-14 pr-32 text-base sm:text-lg") : mic ? "pl-10 pr-[5.5rem] text-[15px]" : "pl-10 pr-10 text-[15px]"
           }`}
           role="combobox"
           aria-label="Search medicines and health products"
-          aria-expanded={open && options.length > 0}
+          aria-expanded={open && !micPanel && options.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? optId(active) : undefined}
@@ -280,11 +290,11 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           {mic && (
             <button
               type="button"
-              onClick={() => (speech.listening ? speech.stop() : void speech.start(defaultSpeechLang()))}
+              onClick={talk}
               aria-label={speech.listening ? "Stop listening" : "Search by voice: say your medicines"}
               aria-pressed={speech.listening}
               title={speech.listening ? speech.interim || "Listening…" : "Say your medicines"}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${
                 speech.listening ? "animate-pulse bg-red-600 text-white" : "text-brand-700 hover:bg-brand-50"
               }`}
             >
@@ -304,7 +314,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
         </div>
       </div>
 
-      {mic && (speech.listening || speech.error) && (
+      {micPanel && (
         <div role="status" className="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-ink-200 bg-white px-4 py-3 text-left text-sm shadow-pop">
           {speech.state === "asking" ? (
             <p className="font-medium text-ink-900">Allow the microphone when your browser asks.</p>
@@ -332,7 +342,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           )}
         </div>
       )}
-      {open && options.length > 0 && (
+      {open && !micPanel && options.length > 0 && (
         <div
           className={`absolute left-0 right-0 z-50 mt-2 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl border border-ink-200 bg-white py-2 shadow-pop animate-pop-in text-left`}
         >

@@ -19,14 +19,14 @@ declare global {
   }
 }
 
-async function open(page: Page, opts: { manualStart?: boolean; android?: boolean } = {}) {
+async function open(page: Page, opts: { manualStart?: boolean; android?: boolean; path?: string } = {}) {
   const heard: string[] = [];
   const cors = () => ({ "access-control-allow-origin": new URL(page.url()).origin, "access-control-allow-credentials": "true" });
   await page.route("**/api/v1/ai/status", (r) => r.fulfill({ headers: cors(), json: { data: { enabled: true, photos: false } } }));
   await page.route("**/api/v1/ai/ask", (r) => {
     if (r.request().method() !== "POST") return r.continue();
     heard.push(/name="message"\r\n\r\n([\s\S]*?)\r\n--/.exec(r.request().postDataBuffer()?.toString("utf8") ?? "")?.[1] ?? "");
-    return r.fulfill({ headers: cors(), json: { data: { items: [], reply: "" } } });
+    return r.fulfill({ headers: cors(), json: { data: { kind: "request", readBy: "rules", items: [], notes: [], unreadable: "" } } });
   });
   await page.addInitScript(({ manualStart, android }) => {
     if (android) Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Linux; Android 14) Chrome/140 Mobile" });
@@ -75,7 +75,8 @@ async function open(page: Page, opts: { manualStart?: boolean; android?: boolean
       }
     };
   }, opts);
-  await page.goto("/ai");
+  await page.goto(opts.path ?? "/ai");
+  if (opts.path) return heard; // the test taps the search microphone itself
   await page.getByRole("button", { name: "Speak your medicines" }).click();
   await page.waitForFunction(() => window.mic.sessions === 1);
   return heard;
@@ -158,4 +159,68 @@ test.describe("a phone in India set to US English", () => {
     await open(page);
     expect(await page.evaluate(() => window.mic.langs[0])).toBe("en-IN");
   });
+});
+
+// The same microphone in the search box, on every page and on the home page.
+const searchMic = (page: Page, nth: "first" | "last" = "first") =>
+  page.getByRole("button", { name: "Search by voice: say your medicines" }).locator("visible=true")[nth]();
+const sessions = (page: Page, n: number) => page.waitForFunction((k) => window.mic.sessions === k, n, { timeout: 3000 });
+
+for (const [where, nth] of [["header", "first"], ["home page", "last"]] as const) {
+  test(`${where} search: hears a whole list with pauses and looks it up`, async ({ page }) => {
+    const heard = await open(page, { path: "/" });
+    await searchMic(page, nth).click();
+    await sessions(page, 1);
+    await expect(page.getByText("Listening… say your medicines")).toBeVisible();
+    await page.evaluate(() => {
+      window.mic.hear("Dolo 650 two strips", true);
+      window.mic.end();
+    });
+    await sessions(page, 2);
+    await page.evaluate(() => window.mic.hear("Pan 40 five strips"));
+    await expect(page.getByText("Dolo 650 two strips Pan 40 five strips")).toBeVisible();
+    await stop(page);
+    await expect(page).toHaveURL(/\/ai\?/);
+    await expect.poll(() => heard).toEqual(["Dolo 650 two strips Pan 40 five strips"]);
+  });
+}
+
+test("search suggestions don't cover what is being heard", async ({ page }) => {
+  await open(page, { path: "/products" });
+  await page.getByRole("combobox").locator("visible=true").first().click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await searchMic(page).click();
+  await expect(page.getByText("Listening… say your medicines")).toBeVisible();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("search microphone works again on the assistant page", async ({ page }) => {
+  const heard = await open(page, { path: "/ai?q=Dolo%20650&via=voice" });
+  await expect.poll(() => heard).toEqual(["Dolo 650"]);
+  for (const n of [1, 2]) {
+    await searchMic(page).click();
+    await sessions(page, n);
+    await page.evaluate(() => window.mic.hear("Pan 40", true));
+    await stop(page);
+    await expect.poll(() => heard.length).toBe(n + 1);
+  }
+  expect(heard).toEqual(["Dolo 650", "Pan 40", "Pan 40"]);
+});
+
+test("starting one microphone stops the other", async ({ page }) => {
+  await open(page); // the assistant's own microphone is listening
+  await searchMic(page).click();
+  await sessions(page, 2);
+  await expect(page.getByRole("button", { name: "Speak your medicines" })).toBeVisible();
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => window.mic.sessions)).toBe(2);
+});
+
+test("the language chosen on the assistant page is used in search too", async ({ page }) => {
+  await open(page, { path: "/ai" });
+  await page.getByLabel("Speech language").selectOption("hi-IN");
+  await page.goto("/products");
+  await searchMic(page).click();
+  await sessions(page, 1);
+  expect(await page.evaluate(() => window.mic.langs[0])).toBe("hi-IN");
 });

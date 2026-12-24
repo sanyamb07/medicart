@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, ClipboardList, FileText, ImageUp, Info, Keyboard, Loader2, Mic, MicOff, Pencil, SearchX, ShieldCheck, Sparkles, Square, Stethoscope, Trash2, X } from "lucide-react";
 import { api, ApiError, type Envelope } from "../lib/api";
@@ -9,7 +9,7 @@ import { titleCase } from "../lib/categories";
 import { productPath } from "../lib/paths";
 import { quoteList, quoteOriginal, quoteRequests, quoteSource, type QuoteSource } from "../lib/quote";
 import { useSeo } from "../lib/seo";
-import { defaultSpeechLang, hasDevanagari, micHelp, SPEECH_LANGS, useSpeech } from "../lib/speech";
+import { hasDevanagari, micHelp, saveSpeechLang, SPEECH_LANGS, speechLang, useSpeech } from "../lib/speech";
 import { parseCommand, unitLabel } from "../lib/listCommands";
 import { QUOTES_ONLY, RX_TAG } from "../lib/features";
 import { OPEN_SUPPORT, askAssistant, isAssistantQuestion } from "../lib/support";
@@ -127,7 +127,7 @@ export default function AiHelper() {
   const [source, setSource] = useState<QuoteSource>("ai_text");
   const [file, setFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [lang, setLang] = useState(defaultSpeechLang);
+  const [lang, setLang] = useState(speechLang);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [unreadable, setUnreadable] = useState("");
@@ -180,25 +180,24 @@ export default function AiHelper() {
 
   // Speaking again adds to the list already there; it never wipes it.
   const hasList = useRef(false);
-  const speech = useSpeech(
-    useCallback(
-      (t: string) => {
-        setSource("ai_voice");
-        if (hasList.current) {
-          if (instructRef.current(t)) {
-            micResetRef.current();
-            return;
-          }
-          setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
-          run(t, null, true, true);
-        } else {
-          setText(t);
-          run(t, null, false, true);
+  const heard = useCallback(
+    (t: string) => {
+      setSource("ai_voice");
+      if (hasList.current) {
+        if (instructRef.current(t)) {
+          micResetRef.current();
+          return;
         }
-      },
-      [run],
-    ),
+        setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
+        run(t, null, true, true);
+      } else {
+        setText(t);
+        run(t, null, false, true);
+      }
+    },
+    [run],
   );
+  const speech = useSpeech(heard);
   useEffect(() => {
     hasList.current = drafts.length > 0;
   }, [drafts]);
@@ -220,17 +219,22 @@ export default function AiHelper() {
     textArea.current?.focus();
   };
 
-  // From the search box microphone: /ai?q=...&via=voice runs straight away.
-  const started = useRef(false);
+  // From the search box microphone: /ai?q=...&via=voice runs straight away,
+  // and again each time the buyer speaks there with this page open. Going
+  // back to an earlier address is not speaking again.
+  const { key: visit } = useLocation();
+  const arrived = useNavigationType();
+  const ranFor = useRef<string | null>(null);
   useEffect(() => {
     const q = params.get("q");
-    if (started.current || !q) return;
-    started.current = true;
+    if (!q || ranFor.current === visit) return;
+    const first = ranFor.current === null;
+    ranFor.current = visit;
+    if (!first && arrived !== "PUSH") return;
+    if (params.get("via") === "voice") return heard(q);
     setText(q);
-    const voice = params.get("via") === "voice";
-    if (voice) setSource("ai_voice");
-    run(q, null, false, voice);
-  }, [params, run]);
+    run(q, null, false, false);
+  }, [params, run, heard, visit, arrived]);
 
   const draftsRef = useRef<Draft[]>([]);
   const listTop = useRef<HTMLHeadingElement>(null);
@@ -473,7 +477,10 @@ export default function AiHelper() {
                 <select
                   className="h-10 rounded-full border border-ink-200 bg-white px-3 text-sm text-ink-700"
                   value={lang}
-                  onChange={(e) => setLang(e.target.value)}
+                  onChange={(e) => {
+                    setLang(e.target.value);
+                    saveSpeechLang(e.target.value);
+                  }}
                   disabled={micBusy}
                 >
                   {SPEECH_LANGS.map((l) => (

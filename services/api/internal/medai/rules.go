@@ -2,7 +2,6 @@ package medai
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 )
 
@@ -11,11 +10,11 @@ import (
 // name is. It errs towards finding nothing rather than guessing.
 
 var (
-	splitRe = regexp.MustCompile(`(?i)\n|;|,|\+|\band\b|\bplus\b|\balso\b`)
+	splitRe = regexp.MustCompile(`(?i)\n|;|,|\+|\band\b|\bplus\b|\balso\b|\bcomma\b|\bnext\b|\bthen\b|\bfull stop\b|\baur\b|\bphir\b`)
 	// "650 mg", "0.05%", "500mg/5ml", "40 iu"
 	strengthRe = regexp.MustCompile(`(?i)\b(\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|gm|ml|iu|%)(?:\s*/\s*\d+(?:\.\d+)?\s*(?:mg|ml|g))?)`)
 	// a bare number right after a word: "Dolo 650", "Pan 40" (not "Crocin 10 strips")
-	bareStrengthRe = regexp.MustCompile(`(?i)\b[a-z][a-z-]+\s+(\d{2,4}(?:\.\d+)?)\b`)
+	bareStrengthRe = regexp.MustCompile(`(?i)\b(?:[a-z][a-z-]+|[a-wyz]\d{0,2})\s+(\d{2,4}(?:\.\d+)?)\b`)
 	// "2 strips", "2 patte", "x 10", "qty 3", and "10 x" only at the end.
 	// Strength is read first, so "Glycomet 500 x 3" is 3 of Glycomet 500.
 	qtyRes = []*regexp.Regexp{
@@ -23,58 +22,46 @@ var (
 		regexp.MustCompile(`(?i)\bx\s*\d{1,3}\b`),
 		regexp.MustCompile(`(?i)\bqty\.?\s*\d{1,3}\b`),
 		regexp.MustCompile(`(?i)\b\d{1,3}\s*x\s*$`),
+		regexp.MustCompile(`(?i)^\s*[1-689]\s`), // "2 Dolo 650"; 7 Seas is a brand
 	}
 	packAfterRe = regexp.MustCompile(`(?i)^\s*(?:` + packWords + `)\b`)
-	// Number words a speech transcript (or a typist) may use before a pack word.
-	numberWordRe  = regexp.MustCompile(`(?i)\b(` + numberWordAlt + `)\s+((?:` + packWords + `)\b)`)
-	xNumberWordRe = regexp.MustCompile(`(?i)\bx\s+(` + numberWordAlt + `)\b`)
-	formRe        = regexp.MustCompile(`(?i)\b(tablets?|tabs?|capsules?|caps?|syrup|suspension|injection|inj|cream|ointment|oint|gel|drops?|inhaler|spray|lotion|powder|sachets?)\b`)
-	wordRe        = regexp.MustCompile(`[A-Za-z][A-Za-z-]*`)
+	formRe      = regexp.MustCompile(`(?i)\b(tablets?|tabs?|capsules?|caps?|syrup|suspension|injection|inj|cream|ointment|oint|gel|drops?|inhaler|spray|lotion|powder|sachets?)\b`)
+	wordRe      = regexp.MustCompile(`\b[A-Za-z]\d{1,2}\b|[A-Za-z][A-Za-z-]*`) // "B12" is one word
 )
 
 // packWords: strips and packs (English and Hindi), boxes, single units.
 const packWords = `strips?|patt[aei]|pattey|packs?|packets?|boxes|box|dabb[ae]|dibb[ae]|bottles?|tubes?|vials?|` +
 	`units?|pcs|pieces|nos|tablets|tabs|capsules|caps|pills|goli|goliyan|goliyaan`
 
-var numberWords = map[string]int{
-	"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-	"eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100,
-	"ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "che": 6, "saat": 7,
-	"aath": 8, "nau": 9, "das": 10, "bees": 20, "pachas": 50, "sau": 100,
-}
-
-const numberWordAlt = `one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty|hundred|` +
-	`ek|do|teen|chaar|char|paanch|panch|chhe|che|saat|aath|nau|das|bees|pachas|sau`
-
-// spokenNumbers turns "two strips" / "do patte" / "x five" into digits.
-func spokenNumbers(s string) string {
-	num := func(w string) string { return strconv.Itoa(numberWords[strings.ToLower(w)]) }
-	s = numberWordRe.ReplaceAllStringFunc(s, func(m string) string {
-		sm := numberWordRe.FindStringSubmatch(m)
-		return num(sm[1]) + " " + sm[2]
-	})
-	return xNumberWordRe.ReplaceAllStringFunc(s, func(m string) string {
-		return "x " + num(xNumberWordRe.FindStringSubmatch(m)[1])
-	})
-}
-
 // splitRun splits a list with no commas, as speech recognition gives it
 // ("dolo 650 2 strips pan 40 5 strips"): a new name word after an item that
-// already has a name and a number starts the next item.
+// already has a name and a number starts the next item. When quantities are
+// said first ("2 strips dolo 650 5 strips pan 40"), the last one goes along.
 func splitRun(part string) []string {
 	var out, cur []string
-	hasName, hasNum := false, false
+	hasName, qtyFirst := false, false
+	lastNum, nums := 0, 0 // where the last number is in cur; how many since the name
 	for _, tok := range strings.Fields(part) {
 		lt := strings.ToLower(strings.Trim(tok, ".!?"))
 		isNum := lt != "" && lt[0] >= '0' && lt[0] <= '9'
 		isWord := wordOnlyRe.MatchString(lt) && !fillerWords[lt] && !packAfterRe.MatchString(lt) && len(lt) > 1
-		if isWord && hasName && hasNum {
+		if isWord && hasName && nums > 0 {
+			var next []string
+			if qtyFirst && (nums > 1 || nums == 1 && lastNum+1 < len(cur) && packAfterRe.MatchString(cur[lastNum+1])) {
+				cur, next = cur[:lastNum], append(next, cur[lastNum:]...)
+			}
 			out = append(out, strings.Join(cur, " "))
-			cur, hasName, hasNum = nil, false, false
+			cur, hasName, qtyFirst, nums = next, false, len(next) > 0, 0
+		}
+		if isNum {
+			qtyFirst = qtyFirst || !hasName
+			lastNum = len(cur)
+			if hasName {
+				nums++
+			}
 		}
 		cur = append(cur, tok)
 		hasName = hasName || isWord
-		hasNum = hasNum || isNum
 	}
 	if len(cur) > 0 {
 		out = append(out, strings.Join(cur, " "))
@@ -109,7 +96,7 @@ func init() {
 		dose doses dosage interaction interactions pregnant pregnancy breastfeeding instead substitute alternative replace
 		times time day days daily often long kids kid child children used use treat cure symptom symptoms allergy allergic
 		whole full complete everything got patta patte patti pattey dabba dabbe dibba dibbe goli goliyan goliyaan chahiye
-		chaiye chahie chahiyen aur bhi ka ki ke hai hain mujhe hume humein dena dijiye bhejo bhejiye bhej lena wala wali wale
+		chaiye chahie chahiyen aur bhi ha han each ko ham hum humko mujhko ka ki ke hai hain mujhe hume humein dena dijiye bhejo bhejiye bhej lena wala wali wale
 		kripya please pill pills`) {
 		fillerWords[w] = true
 	}
@@ -130,7 +117,54 @@ var questionWords = []struct {
 	{"complete_prescription", []string{"whole prescription", "full prescription", "complete prescription", "all medicines", "all the medicines", "everything on"}},
 }
 
+// maxSpokenNames: more words than this in a row are talk, not a list.
+const maxSpokenNames = 12
+
+// nameWords keeps the words that can be part of a product's name. A single
+// letter counts right after a name: "Pan D" is not Pan, nor "Vitamin C" Vitamin.
+func nameWords(s string) []string {
+	var name []string
+	end := -1
+	for _, loc := range wordRe.FindAllStringIndex(s, -1) {
+		w := s[loc[0]:loc[1]]
+		lw := strings.ToLower(w)
+		switch {
+		case len(lw) == 1:
+			next := end >= 0 && strings.TrimSpace(s[end:loc[0]]) == "" && len(name[len(name)-1]) > 1
+			vitamin := next && strings.EqualFold(name[len(name)-1], "vitamin")
+			if next && (vitamin || !strings.Contains("aisxgmu", lw)) {
+				name = append(name, w)
+			}
+			end = -1
+		case fillerWords[lw]:
+			end = -1
+		default:
+			name = append(name, w)
+			end = loc[1]
+		}
+	}
+	return name
+}
+
+// readWithRules reads one product name per item.
 func readWithRules(text string) *Reading {
+	r := readSpoken(text)
+	items := r.Items[:0]
+	for _, it := range r.Items {
+		if !it.sentence {
+			items = append(items, it)
+		}
+	}
+	r.Items = items
+	if len(r.Items) == 0 && len(r.Questions) > 0 {
+		r.Kind = "question"
+	}
+	return r
+}
+
+// readSpoken also keeps long runs of names, marked as such: the caller looks
+// for the names in the catalogue (splitNames).
+func readSpoken(text string) *Reading {
 	r := &Reading{Kind: "request", Questions: []string{}, Items: []ReadItem{}}
 	if hasDevanagari(text) {
 		text = transliterate(text)
@@ -145,9 +179,10 @@ func readWithRules(text string) *Reading {
 		}
 	}
 	var segs []string
-	for _, part := range splitRe.Split(spokenNumbers(text), -1) {
+	for _, part := range splitRe.Split(spokenText(text), -1) {
 		segs = append(segs, splitRun(part)...)
 	}
+	afterItem := false // the segment before this one was an item
 	for _, seg := range segs {
 		seg = strings.TrimSpace(seg)
 		if seg == "" {
@@ -172,17 +207,24 @@ func readWithRules(text string) *Reading {
 		if m := formRe.FindString(rest); m != "" {
 			it.Form = strings.ToLower(m)
 		}
-		var name []string
-		for _, w := range wordRe.FindAllString(rest, -1) {
-			if lw := strings.ToLower(w); !fillerWords[lw] && len(lw) > 1 {
-				name = append(name, w)
+		name := nameWords(rest)
+		if len(name) == 0 {
+			// "Dolo 650, 2 strips": a quantity on its own is for the item before it.
+			if n := len(r.Items); afterItem && it.Quantity != "" && it.Strength == "" && r.Items[n-1].Quantity == "" {
+				r.Items[n-1].Quantity = it.Quantity
+				r.Items[n-1].AsWritten += ", " + seg
 			}
+			afterItem = false
+			continue
 		}
-		if len(name) == 0 || len(name) > 5 { // nothing left, or a sentence rather than a product
+		it.sentence = len(name) > 5 // a sentence rather than a product, or several names said in a row
+		if len(name) > maxSpokenNames {
+			afterItem = false
 			continue
 		}
 		it.Brand = strings.Join(name, " ")
 		r.Items = append(r.Items, it)
+		afterItem = true
 	}
 	if len(r.Items) == 0 && len(r.Questions) > 0 {
 		r.Kind = "question"

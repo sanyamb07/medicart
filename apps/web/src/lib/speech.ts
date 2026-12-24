@@ -63,6 +63,26 @@ export function defaultSpeechLang(): string {
   return byRegion?.code ?? "en-US";
 }
 
+const LANG_KEY = "otd:speech-lang";
+
+/** The language last chosen on this device, else the likely one. Used by every microphone. */
+export function speechLang(): string {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (SPEECH_LANGS.some((l) => l.code === saved)) return saved!;
+  } catch {
+    // storage is off: nothing to remember
+  }
+  return defaultSpeechLang();
+}
+export function saveSpeechLang(code: string) {
+  try {
+    localStorage.setItem(LANG_KEY, code);
+  } catch {
+    // storage is off: it lasts for this page
+  }
+}
+
 export type MicState = "idle" | "asking" | "starting" | "listening" | "processing" | "blocked" | "error";
 
 /** How to switch the microphone back on, for the browser in use. */
@@ -160,6 +180,10 @@ const LIMIT_MS = 120_000;
 const RESTART_MS = 150;
 const MAX_RETRIES = 3; // microphone busy or snatched away, in a row
 
+// A browser listens for one microphone button at a time (the page can show
+// two: the search box and the assistant). Starting one stops the other.
+let stopOther: { owner: object; stop: () => void } | null = null;
+
 /** One tap of the microphone. The browser may need several recognition sessions to cover it. */
 interface Run {
   rec: Recognition | null;
@@ -224,7 +248,17 @@ export function useSpeech(onFinal: (text: string) => void) {
         fail("error", "The microphone only works on a secure (https) page. Type your medicines instead.");
         return;
       }
+      if (stopOther && stopOther.owner !== run) stopOther.stop();
       drop();
+      stopOther = {
+        owner: run,
+        stop: () => {
+          if (!run.current) return;
+          drop();
+          setInterim("");
+          setState("idle");
+        },
+      };
       const words = () => `${me.before} ${me.now}`.trim();
       const me: Run = {
         rec: null,
