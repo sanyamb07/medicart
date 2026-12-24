@@ -166,3 +166,49 @@ test("a product removed from the quote list comes back with Undo", async ({ page
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByLabel(/^Quantity of/).first()).toHaveValue("40");
 });
+
+test("a sent enquiry is kept on this device, and can be sent again", async ({ page }) => {
+  await from(page, "GB");
+  await openProduct(page);
+  const name = (await page.locator("h1").innerText()).trim();
+  const sent = await capture(page, "quote");
+  await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
+  await page.goto("/quote");
+  await page.getByLabel(/^Quantity of/).first().fill("60");
+  // A buyer outside India gives business details.
+  await page.getByRole("textbox", { name: "Contact person" }).fill("Asha Buyer");
+  await page.getByRole("textbox", { name: "Business email" }).fill("asha@example.com");
+  await page.getByLabel("Phone number").fill("7700 900123");
+  await page.getByRole("textbox", { name: "Company name" }).fill("Example Pharmacy Ltd");
+  await page.getByRole("textbox", { name: "Licence or registration number" }).fill("TEST-0001");
+  await page.getByRole("combobox", { name: "Type of business" }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect.poll(() => sent.length).toBe(1);
+
+  await page.goto("/enquiry-status");
+  const past = page.getByRole("region", { name: "Sent from this device" });
+  await expect(past).toContainText("QR-TEST0001");
+  // Contact details are not kept on the device.
+  const stored = await page.evaluate(() => localStorage.getItem("otd_sent_enquiries") ?? "");
+  expect(stored).not.toContain("asha@example.com");
+  expect(stored).not.toContain("Asha Buyer");
+
+  await past.getByRole("button", { name: "Check status" }).click();
+  await expect(page.getByLabel(/reference/i).first()).toHaveValue("QR-TEST0001");
+
+  await past.getByRole("button", { name: "Enquire again" }).click();
+  await expect(page).toHaveURL(/\/quote$/);
+  await expect(page.getByLabel(/^Quantity of/).first()).toHaveValue("60");
+  await expect(page.locator("main")).toContainText(new RegExp(name.split(" ")[0], "i"));
+});
+
+test("a manufacturer can be saved and appears on the Saved page", async ({ page }) => {
+  await page.goto("/manufacturers");
+  await page.locator('main a[href^="/manufacturer/"]').first().click();
+  const maker = (await page.locator("h1").innerText()).trim();
+  await page.getByRole("button", { name: "Save manufacturer" }).click();
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/wishlist");
+  await expect(page.getByRole("region", { name: /Manufacturers/ })).toContainText(maker);
+});

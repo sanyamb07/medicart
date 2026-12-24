@@ -183,6 +183,8 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   }
 
   function choose(o: Option) {
+    // Which kind of suggestion was picked, and where in the list: never the text.
+    track("search_result_selected", { kind: o.kind, position: Math.max(0, options.indexOf(o)) });
     switch (o.kind) {
       case "generic":
         // A salt opens the side-by-side comparison (grouped by strength,

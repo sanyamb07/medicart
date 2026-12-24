@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/sanyam/medicart/services/api/internal/httpx"
@@ -91,16 +92,25 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		if len([]rune(q)) >= 3 {
 			pfx = addArg(likeEscape(strings.ToLower(q)))
 		}
+		// A strength typed with the name ("pan 40", "amoxicillin 500") lifts
+		// the products of that strength above the name's other strengths.
+		// It only reorders matches; it never adds one.
+		str := "NULL::text"
+		if n := queryStrength(q); n != "" {
+			str = addArg(n)
+		}
 		with = strings.ReplaceAll(strings.ReplaceAll(`WITH hits AS MATERIALIZED (
 			SELECT p.id,
 			       ts_rank(p.search_vector, websearch_to_tsquery('simple', $q)) +
 			       GREATEST(similarity(p.name, $q), similarity(coalesce(p.generic_name,''), $q),
 			                strict_word_similarity($q, p.name), strict_word_similarity($q, coalesce(p.generic_name,''))) +
-			       CASE WHEN p.name ILIKE $p || '%' THEN 0.5 WHEN p.name ILIKE '% ' || $p || '%' THEN 0.25 ELSE 0 END AS rank
+			       CASE WHEN p.name ILIKE $p || '%' THEN 0.5 WHEN p.name ILIKE '% ' || $p || '%' THEN 0.25 ELSE 0 END +
+			       CASE WHEN $s::text IS NOT NULL AND (coalesce(p.strength,'') || ' ' || p.name) ~ ('(^|[^0-9.])' || $s || '([^0-9.]|$)') THEN 0.4 ELSE 0 END AS rank
 			  FROM products p
 			 WHERE p.search_vector @@ websearch_to_tsquery('simple', $q)
 			    OR p.name % $q OR p.generic_name % $q OR $q <<% p.name OR $q <<% p.generic_name
 			    OR p.name ILIKE $p || '%' OR p.name ILIKE '% ' || $p || '%')`, "$q", ph), "$p", pfx)
+		with = strings.ReplaceAll(with, "$s", str)
 		hits = "JOIN hits ON hits.id = p.id"
 		rankSel = "hits.rank::float8"
 		if f.Sort == "" || f.Sort == "relevance" {
@@ -416,6 +426,33 @@ func (r *Repo) SetListing(ctx context.Context, businessID, productID string, in 
 
 // likeEscape makes s safe as a LIKE pattern prefix (backslash is the default
 // escape character).
+// queryStrength is the strength typed after a name: the first number that
+// stands as its own word after the first word ("pan 40", "amoxicillin
+// 500mg", "vitamin d3 60000" -> "40", "500", "60000"), or one glued to a
+// word of three or more letters ("pan40" -> "40"). "" when there is none.
+func queryStrength(q string) string {
+	words := strings.Fields(strings.ToLower(q))
+	for i, w := range words {
+		if i == 0 {
+			continue
+		}
+		if m := strengthWordRe.FindStringSubmatch(w); m != nil {
+			return m[1]
+		}
+	}
+	for _, w := range words {
+		if m := gluedStrengthRe.FindStringSubmatch(w); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+var (
+	strengthWordRe  = regexp.MustCompile(`^([0-9]{1,6}(?:\.[0-9]+)?)(?:mg|mcg|g|ml|iu|%)?$`)
+	gluedStrengthRe = regexp.MustCompile(`^[a-z]{3,}([0-9]{1,6}(?:\.[0-9]+)?)(?:mg|mcg|g|ml|iu)?$`)
+)
+
 func likeEscape(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

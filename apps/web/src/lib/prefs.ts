@@ -10,7 +10,7 @@
 // stay the same.
 import { useSyncExternalStore } from "react";
 
-type Key = "wishlist" | "recent" | "searches" | "saved" | "pin";
+type Key = "wishlist" | "recent" | "searches" | "saved" | "pin" | "makers";
 
 const STORAGE_KEYS: Record<Key, string> = {
   wishlist: "mc_wishlist",
@@ -18,9 +18,10 @@ const STORAGE_KEYS: Record<Key, string> = {
   searches: "mc_search_history",
   saved: "mc_saved_for_later",
   pin: "mc_pin",
+  makers: "otd_saved_makers",
 };
 
-const LIMITS: Partial<Record<Key, number>> = { recent: 12, searches: 8, wishlist: 100, saved: 50 };
+const LIMITS: Partial<Record<Key, number>> = { recent: 12, searches: 8, wishlist: 100, saved: 50, makers: 50 };
 
 const listeners = new Set<() => void>();
 const cache = new Map<Key, unknown>();
@@ -113,6 +114,26 @@ export function useWishlist() {
       return true;
     },
     remove: (slug: string) => removeFrom("wishlist", slug),
+  };
+}
+
+// ---------------------------------------------------------------- saved manufacturers
+
+/** Companies a buyer sources from, saved on this device (slugs, newest first). */
+export function useSavedMakers() {
+  const slugs = useList("makers");
+  return {
+    slugs,
+    has: (slug: string) => slugs.includes(slug),
+    /** Returns true when the manufacturer is now saved. */
+    toggle: (slug: string) => {
+      if (read<string[]>("makers", EMPTY).includes(slug)) {
+        removeFrom("makers", slug);
+        return false;
+      }
+      pushFront("makers", slug);
+      return true;
+    },
   };
 }
 

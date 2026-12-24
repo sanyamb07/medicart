@@ -2,7 +2,7 @@ import { useProductsBySlug } from "../components/ProductRail";
 import { ProductImage } from "../components/product/bits";
 import { productImage } from "../lib/illustration";
 import { marketerShort } from "../lib/catalog";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
@@ -19,6 +19,8 @@ import PhoneFields from "../components/PhoneFields";
 import { useSupportConfig } from "../lib/support";
 import { internationalNumber, useDetectedCountry } from "../lib/phone";
 import FormError from "../components/FormError";
+import { track } from "../lib/analytics";
+import { sentEnquiries } from "../lib/sentEnquiries";
 import { useToast } from "../components/Toast";
 
 // Quote list → a few details → straight to WhatsApp. Nothing is sold or
@@ -106,6 +108,10 @@ export default function Quote() {
     },
     onSuccess: (res, via) => {
       setSentList({ lines, requests, files: attachments.length, at: new Date() });
+      track("quote_sent", { lines: lines.length, written: requests.length, channel: via, country, files: attachments.length });
+      // On this device only: the reference and the list, for status checks
+      // and "Enquire again" (no contact details).
+      sentEnquiries.record({ reference: res.data.reference, sentAt: Date.now(), channel: via, lines, requests: requests.map((r) => ({ text: r.text, qty: r.qty })) });
       quoteList.clear();
       quoteRequests.clear();
       quoteSource.clear();
@@ -118,6 +124,16 @@ export default function Quote() {
       if (link) window.location.assign(link);
     },
   });
+  useEffect(() => {
+    if (send.isError) track("quote_failed", { status: send.error instanceof ApiError ? send.error.status : 0 });
+  }, [send.isError, send.error]);
+  // Once per visit to the page, with what was on the list when it opened.
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || (lines.length === 0 && requests.length === 0)) return;
+    viewed.current = true;
+    track("quote_list_viewed", { lines: lines.length, written: requests.length });
+  }, [lines.length, requests.length]);
   const fieldErr = (k: string) => (send.error instanceof ApiError ? send.error.fields?.[k] : undefined);
   // Field errors with no input of their own to appear next to.
   const otherErrs = send.error instanceof ApiError ? Object.entries(send.error.fields ?? {}).filter(([k]) => !SHOWN_FIELDS.includes(k)) : [];
@@ -193,7 +209,10 @@ export default function Quote() {
           // The button pressed picks the channel (Enter in a field = WhatsApp).
           const via = ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") as Channel | null) ?? "whatsapp";
           setChannel(via);
-          if (!blocked) setReview(via);
+          if (!blocked) {
+            setReview(via);
+            track("quote_review_opened", { lines: lines.length + requests.length, channel: via });
+          }
         }}
       >
         <section className="card p-5 sm:p-6" aria-labelledby="quote-items">
@@ -575,7 +594,13 @@ function Sent({ data, channel, sent }: { data: Links; channel: Channel; sent: Se
           </li>
           <li className="flex gap-2">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{link ? 3 : 2}</span>
-            <span>Quote the reference {data.reference} in any message about this request.</span>
+            <span>
+              Quote the reference {data.reference} in any message about this request. It's saved under{" "}
+              <Link to="/enquiry-status" className="font-medium text-brand-700 underline underline-offset-2">
+                Your enquiries
+              </Link>{" "}
+              on this device, where you can check its status or send the same list again.
+            </span>
           </li>
         </ol>
         {link && (

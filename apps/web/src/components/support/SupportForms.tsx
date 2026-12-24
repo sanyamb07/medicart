@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { track } from "../../lib/analytics";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { CATEGORY_LABEL, REPORT_LABEL, channelHref, useSupportConfig, type EnquiryStatus } from "../../lib/support";
@@ -87,6 +88,7 @@ export function SupportRequestForm({
         summary: form.includeSummary && summary ? summary : "",
         website: form.website,
       });
+      track("support_request_sent", { kind, category: kind === "help" ? form.category || null : null });
       setDone(res.data);
       onDone?.(res.data.reference);
     } catch (e2) {

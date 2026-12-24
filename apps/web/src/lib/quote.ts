@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Product } from "../types";
 import { packStep } from "./bulk";
+import { track } from "./analytics";
 
 export interface QuoteLine {
   slug: string;
@@ -94,6 +95,7 @@ export const quoteList = {
     }
     if (lines.length >= MAX_QUOTE_LINES) return false;
     save([...lines, { slug: p.slug, name: p.name, dosageForm: p.dosageForm, rx: p.requiresPrescription, controlled: !!p.controlled, qty: packStep(p.dosageForm), ...m }]);
+    track("quote_added", { slug: p.slug, via: m.method ?? "catalogue", lines: lines.length });
     return true;
   },
   setQty(slug: string, qty: number) {
@@ -101,6 +103,21 @@ export const quoteList = {
   },
   remove(slug: string) {
     save(lines.filter((l) => l.slug !== slug));
+  },
+  /** Enquire again: earlier lines join the list with their quantities.
+   *  A product already on the list keeps its current quantity. Returns how
+   *  many were added (the list holds at most MAX_QUOTE_LINES). */
+  addLines(earlier: QuoteLine[]): number {
+    const have = new Set(lines.map((l) => l.slug));
+    const add = earlier
+      .filter((l) => !have.has(l.slug))
+      .slice(0, Math.max(0, MAX_QUOTE_LINES - lines.length))
+      .map((l) => ({ slug: l.slug, name: l.name, dosageForm: l.dosageForm, rx: l.rx, controlled: l.controlled, qty: l.qty }));
+    if (add.length) {
+      save([...lines, ...add]);
+      track("quote_repeated", { lines: add.length });
+    }
+    return add.length;
   },
   /** Undo of remove: the line goes back where it was, with its quantity. */
   restore(line: QuoteLine, index: number) {

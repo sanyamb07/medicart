@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { track } from "../lib/analytics";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, MessageSquareText } from "lucide-react";
@@ -66,6 +67,8 @@ export default function Enquiry() {
 
   const submit = useMutation({
     mutationFn: () => api.post<Envelope<{ received: boolean }>>("/api/v1/enquiries", { ...form, productSlug: product ? productSlug : "" }),
+    onSuccess: () => track("contact_enquiry_sent", { product: !!product }),
+    onError: (e) => track("contact_enquiry_failed", { status: e instanceof ApiError ? e.status : 0 }),
   });
   const fieldErr = (k: string) => (submit.error instanceof ApiError ? submit.error.fields?.[k] : undefined);
 

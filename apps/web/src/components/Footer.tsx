@@ -6,7 +6,7 @@ import Logo from "./Logo";
 import CountrySelector from "./CountrySelector";
 import { useMarket } from "../hooks/useMarket";
 import { CATALOGUE_NOTICE_LONG, CATALOGUE_ONLY, ENQUIRY_MARKETS, LIMITED_ORDERING, PHARMACIST, PHARMACY_LICENCE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
-import { BRAND_NAME } from "../lib/brand";
+import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { categoryPath } from "../lib/paths";
 
 export default function Footer() {
@@ -66,9 +66,17 @@ export default function Footer() {
         {CATALOGUE_ONLY ? (
           <FooterCol title="Contact">
             <FooterLink to="/enquiry">Make an enquiry</FooterLink>
+            {QUOTES_ONLY && CONTACT_EMAIL && (
+              <li>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="break-all text-ink-300 transition-colors hover:text-white">
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
+            )}
             {LIMITED_ORDERING && <FooterLink to="/products?order=1">Order online</FooterLink>}
             {LIMITED_ORDERING && <FooterLink to="/track">{t("nav.trackOrder")}</FooterLink>}
-            <FooterLink to="/wishlist">{t("nav.wishlist")}</FooterLink>
+            {QUOTES_ONLY && <FooterLink to="/enquiry-status">Your enquiries</FooterLink>}
+            <FooterLink to="/wishlist">{QUOTES_ONLY ? "Saved" : t("nav.wishlist")}</FooterLink>
           </FooterCol>
         ) : (
         <FooterCol title={t("footer.yourOrders")}>

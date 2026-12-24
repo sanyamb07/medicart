@@ -41,6 +41,23 @@ var allowedEvents = map[string]bool{
 	"business_enquiry_started":   true,
 	"business_enquiry_submitted": true,
 	"business_enquiry_failed":    true,
+	// The quote list (docs/design/onetruedose-measurement.md): counts, a
+	// channel and a country code only.
+	"quote_added":         true,
+	"quote_list_viewed":   true,
+	"quote_review_opened": true,
+	"quote_sent":          true,
+	"quote_failed":        true,
+	"quote_repeated":      true,
+	"maker_saved":         true,
+	// Discovery, help and contact: kinds, positions and counts only.
+	"home_viewed":            true,
+	"search_result_selected": true,
+	"assistant_opened":       true,
+	"assistant_message_sent": true,
+	"support_request_sent":   true,
+	"contact_enquiry_sent":   true,
+	"contact_enquiry_failed": true,
 }
 
 const (
