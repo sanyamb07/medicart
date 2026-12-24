@@ -135,11 +135,14 @@ services:
     image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4.7}
     container_name: ${STACK_NAME:-medicart}-clamav
     restart: unless-stopped
-    # Signatures take ~1 GB and the daily reload briefly holds two copies:
-    # measured peak 2,065 MB. Over 2.5 GB it may use up to 1.5 GB of swap
-    # (slower) rather than be killed. Recheck the peak if signatures grow.
+    # Signatures take ~1 GB. By default the daily reload holds two copies
+    # (measured peak 2,065 MB); ConcurrentDatabaseReload=no swaps them one at a
+    # time (peak ~1 GB), pausing scans for the reload instead. The 2.5 GB limit
+    # (+1.5 GB swap) stays as a safety margin. Recheck the peak if signatures grow.
     mem_limit: 2560m
     memswap_limit: 4g
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
     volumes:
       - clamav_db:/var/lib/clamav
     healthcheck:

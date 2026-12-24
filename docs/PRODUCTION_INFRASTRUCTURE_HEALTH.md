@@ -52,6 +52,7 @@ First audit and changes: 24 December 2026. Commands run on the production server
 | E | Memory limits applied live (`docker update`) and in compose | none | see table below |
 | B | `server-health-check.sh` every 5 min, Telegram on change | none | simulated API outage: 1 alert after 2 failures, no repeat, 1 recovery message |
 | H | `pg_stat_statements`, `track_io_timing`, `log_lock_waits`, `log_temp_files=10MB` | DB restart ~1 s | 3,312 products / 15 enquiries before and after; settings active; API 0 errors |
+| I | ClamAV `ConcurrentDatabaseReload no` (owner's request): signatures reload one copy at a time | ClamAV restart, scans back after 34 s; each daily reload pauses scans ~20 s (API scan timeout 30 s) | reload peak 2,065 → 1,193 MB; 0 OOM kills; healthy |
 | F | cloudflared 2025.11.1 → 2026.12.2 | ~1 s (2 failed probes at 0.5 s interval) | 4 ready edge connections before and after |
 
 ### Memory limits (checked against measured peaks)
@@ -59,7 +60,7 @@ First audit and changes: 24 December 2026. Commands run on the production server
 | Container | Measured peak | Limit | Notes |
 |---|---|---|---|
 | API | 92 MB | 512 MB RAM + 512 MB swap | 5.5× headroom |
-| ClamAV | 2,065 MB (reload) | 2,560 MB RAM + 1.5 GB swap | over the RAM limit it swaps (slower), it is not killed |
+| ClamAV | 1,193 MB (reload, since 24 Dec; was 2,065 MB) | 2,560 MB RAM + 1.5 GB swap | over the RAM limit it swaps (slower), it is not killed |
 | Tunnel | 43 MB | 256 MB RAM + 256 MB swap | |
 | Database | 257 MB | no cap; 512 MB reservation, `oom_score_adj -500` | reclaimed from last, killed last |
 
@@ -167,7 +168,7 @@ Never: `docker compose down -v`, `docker volume rm`, `docker system prune --volu
 1. Single server: a host failure means downtime until restore (RTO ≈ 1–2 h with the procedure above; RPO ≤ 24 h). The static website stays up on Cloudflare Pages.
 2. No external uptime monitor yet (the health check cannot report its own server being down).
 3. Restore decrypt test needs the owner's passphrase (see above).
-4. ClamAV signatures grow; the 2.5 GB limit has 21% headroom over today's peak.
+4. ClamAV pauses scanning ~20 s during its daily reload; an upload in that window waits, and would fail only if the pause passed the API's 30 s scan timeout (signatures grow slowly; recheck quarterly). Undo: remove `CLAMD_CONF_ConcurrentDatabaseReload` from the compose file and recreate `clamav`.
 5. Build cache of 17 GB until it ages out (first weekly runs on 27 Dec and 3 Jan).
 6. The NUL-byte search error (app fix).
 7. The deploy pipeline builds images on this 4 GB server; a large build at the same time as a ClamAV reload is the most memory-hungry moment.
