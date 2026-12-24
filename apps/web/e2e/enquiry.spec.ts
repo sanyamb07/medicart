@@ -136,3 +136,33 @@ test("an error in a field without its own message is still shown", async ({ page
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect(page.getByRole("alert")).toContainText("Must be at most 1000 characters.");
 });
+
+test("a failed send says nothing was sent and keeps the details", async ({ page }) => {
+  await from(page, "IN");
+  await openProduct(page);
+  await page.route("**/api/v1/enquiries/quote", (r) => (r.request().method() !== "POST" ? r.continue() : r.abort()));
+  await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
+  await page.goto("/quote");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Asha Buyer");
+  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByLabel("Phone number").fill("98123 45678");
+  await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("nothing was sent");
+  await expect(alert).toBeInViewport();
+  await page.getByRole("button", { name: "Continue editing" }).click();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Asha Buyer");
+});
+
+test("a product removed from the quote list comes back with Undo", async ({ page }) => {
+  await openProduct(page);
+  await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();
+  await page.goto("/quote");
+  const qty = page.getByLabel(/^Quantity of/).first();
+  await qty.fill("40");
+  await page.getByRole("button", { name: /^Remove / }).first().click();
+  await expect(page.getByLabel(/^Quantity of/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByLabel(/^Quantity of/).first()).toHaveValue("40");
+});

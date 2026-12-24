@@ -242,6 +242,9 @@ async function main() {
       ...withdrawn.map((slug) => `/products/${slug} /products 302`),
       "/category /categories 301",
       "/manufacturer /manufacturers 301",
+      // Guessable addresses for help: the Trust & safety page has contact and reporting.
+      "/help /trust 302",
+      "/support /trust 302",
       "/products/page/1 /products 301",
       "/category/:slug/page/1 /category/:slug 301",
       "/manufacturer/:slug/page/1 /manufacturer/:slug 301",

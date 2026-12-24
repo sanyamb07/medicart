@@ -630,9 +630,11 @@ function Pagination({ page, totalPages, hrefFor }: { page: number; totalPages: n
         {children}
       </Link>
     ) : (
-      <span className="btn btn-sm btn-secondary opacity-40" aria-hidden>
+      // A disabled button, not faded text: it keeps its place in the row and
+      // is exempt from text contrast as an inactive control.
+      <button type="button" disabled className="btn btn-sm btn-secondary" aria-label={label}>
         {children}
-      </span>
+      </button>
     );
   return (
     <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-1.5">

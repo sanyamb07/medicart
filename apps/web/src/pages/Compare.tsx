@@ -91,7 +91,7 @@ export default function Compare() {
   const key = compositionKey(salt);
 
   useSeo({
-    title: salt ? `Compare ${titleCase(salt)} brands` : "Compare medicines",
+    title: salt ? `Compare ${saltTitle(salt)} brands` : "Compare medicines",
     description: salt
       ? `Brands containing ${titleCase(salt)}, grouped by exact strength and form. Ask a pharmacist before switching a prescribed medicine.`
       : undefined,
@@ -137,7 +137,7 @@ export default function Compare() {
             {!QUOTES_ONLY && <Scale size={14} aria-hidden />} Compare brands
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-ink-900 sm:text-[2rem]">
-            {salt ? titleCase(salt) : "Choose a medicine to compare"}
+            {salt ? saltTitle(salt) : "Choose a medicine to compare"}
           </h1>
           {salt && !isLoading && (
             <p className="mt-2 text-ink-600">
@@ -221,7 +221,7 @@ function GroupTable({ group, anchorId }: { group: Group; anchorId: string | null
           <col className="w-[12%]" />
           <col className="w-[10%]" />
           <col className="w-[11%]" />
-          <col className="w-[9.5rem]" />
+          <col className="w-[11rem]" />
         </colgroup>
         <caption className="sr-only">Brands of {groupTitle(group)}</caption>
         <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
@@ -349,3 +349,9 @@ function AddButton({ product }: { product: Product }) {
   );
 }
 
+/** A salt from the address arrives in lower case ("amoxicillin"); show it as
+ *  a name. Catalogue spellings with their own capitals are kept. */
+function saltTitle(salt: string): string {
+  const t = titleCase(salt);
+  return t === t.toLowerCase() ? t.replace(/\b([a-z])/g, (m) => m.toUpperCase()) : t;
+}

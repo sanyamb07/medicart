@@ -573,7 +573,7 @@ function PackShowcase() {
                   className="group block rounded-2xl border border-ink-200 bg-white p-2 transition-[box-shadow,border-color] hover:border-ink-300 hover:shadow-cardHover"
                 >
                   <span className="block aspect-[5/4] overflow-hidden rounded-xl bg-ink-100">
-                    <ProductImage src={productImage(p)} alt={titleCase(p.name)} pad="p-3" eager />
+                    <ProductImage src={productImage(p)} alt="" pad="p-3" eager />
                   </span>
                   <span className="mt-1.5 flex items-baseline justify-between gap-2 px-1 pb-0.5">
                     <span className="truncate text-[13px] font-semibold text-ink-900">{titleCase(p.name)}</span>
