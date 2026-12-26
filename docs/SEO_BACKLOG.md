@@ -1,6 +1,6 @@
 # OneTrueDose SEO backlog
 
-Regenerated every night from the audit, the live checks and Core Web Vitals (25 Dec 2026, 7:12 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
+Regenerated every night from the audit, the live checks and Core Web Vitals (26 Dec 2026, 7:02 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
 
 | # | P | Issue | Count | Impact | Confidence | Risk | Who / how |
 |---|---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@ Regenerated every night from the audit, the live checks and Core Web Vitals (25 
 
 - **Indexable product without manufacturer (catalogue data)**: a-ret-0-5-gel-20gm-1; a-ret-gel-0-025-20gm-2; abd-400mg-5; abd-plus-tab-6; abd-suspension-7
 - **Indexable product without a real photo (catalogue data)**: a-ret-0-5-gel-20gm-1; a-ret-gel-0-025-20gm-2; abd-400mg-5; abd-plus-tab-6; abd-suspension-7
-- **Performance: /products LCP poor**: lab only (lighthouse, devtools throttling, median of 3): LCP 4731 ms, CLS 0.001, TBT 55 ms
+- **Performance: /products LCP poor**: lab only (lighthouse, devtools throttling, median of 3): LCP 4825 ms, CLS 0.001, TBT 125 ms
 - **Indexable product without strength (catalogue data)**: a-ret-hc-cream-4; abd-plus-tab-6; abd-suspension-7; acampol-tab-9; acamprol-tab-10
 - **Indexable product without composition (catalogue data)**: ashwagandha-500mg-177; castor-oil-457; cd-glucose-monitor-kit-463; cetaphil-moist-cream-80gm-517; d-50mg-680
 
