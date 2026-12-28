@@ -31,6 +31,8 @@ import type { MedicineInfo, Product, ProductPhoto } from "../types";
 import { track } from "../lib/analytics";
 import { recordView, useRecentlyViewed } from "../lib/prefs";
 import { compositionKey } from "../lib/catalog";
+import { ingredientOf, ingredientPath } from "../lib/ingredients";
+import { Expandable, LabelText } from "../components/product/LabelText";
 import { categoryPath, makerPath, productPath } from "../lib/paths";
 import { productAlt, productSeo } from "../lib/seoText";
 import ProductGallery from "../components/product/ProductGallery";
@@ -132,6 +134,7 @@ export default function ProductDetail() {
     </>
   );
   const category = product.categories?.[0];
+  const ingredientPage = QUOTES_ONLY ? ingredientOf(product.genericName) : undefined;
 
   return (
     <div className="pb-28 md:pb-0">
@@ -207,7 +210,7 @@ export default function ProductDetail() {
             {product.genericName && (
               <p className="mt-2 text-ink-600">
                 Contains{" "}
-                <Link to={`/products?q=${encodeURIComponent(product.genericName)}`} className="font-semibold text-ink-900 underline decoration-ink-300 underline-offset-4 hover:decoration-brand-600">
+                <Link to={ingredientPage ? ingredientPath(ingredientPage.slug) : `/products?q=${encodeURIComponent(product.genericName)}`} className="font-semibold text-ink-900 underline decoration-ink-300 underline-offset-4 hover:decoration-brand-600">
                   {titleCase(product.genericName)}
                 </Link>
               </p>
@@ -287,7 +290,7 @@ export default function ProductDetail() {
 
             {product.isDemoData && !(LIMITED_ORDERING && canOrder(product)) && (
               <p className="mt-3 text-xs text-ink-500">{MARKETPLACE
-                  ? "Sample listing: details have not been verified with the manufacturer."
+                  ? "Details not yet confirmed with the manufacturer."
                   : "This is a demonstration product listing with sample data."}</p>
             )}
           </div>
@@ -483,8 +486,6 @@ function MobileBuyBar({ product, qty, name }: { product: Product; qty: number; n
 
 // ---------------------------------------------------------------- information
 
-// Label text arrives as plain paragraphs; " - " runs are list items and an
-// "Ingredient: …" prefix (multi-ingredient products) is shown as a heading.
 // Catalogue-only replacement for the price and buy box: no price, no cart,
 // one way to act — add it to a quote list (or ask a question).
 function EnquiryBox({ product }: { product: Product }) {
@@ -504,16 +505,14 @@ function EnquiryBox({ product }: { product: Product }) {
         // The three things a buyer must know, then the full statement (kept in the page).
         <div className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">
           <ul className="space-y-1.5">
-            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">An enquiry, not an order.</strong> A licensed supplier replies with price and availability; nothing is charged here.</span></li>
+            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">An enquiry, not an order.</strong> A licensed supplier replies with price and availability.</span></li>
             <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Outside India: licensed businesses only,</strong> subject to local regulations.</span></li>
-            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Marketed in India.</strong> Check your country's import rules before enquiring.</span></li>
+            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Marketed in India.</strong> Being listed does not mean it is approved or available in your country, so check your import rules first.</span></li>
           </ul>
-          <details className="group mt-3 border-t border-ink-200 pt-2">
-            <summary className="cursor-pointer list-none text-xs font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
-              Full notice <span className="inline-block transition-transform group-open:rotate-180" aria-hidden>▾</span>
-            </summary>
-            <p className="mt-2">{CATALOGUE_NOTICE_LONG}</p>
-          </details>
+          <p className="mt-3 border-t border-ink-200 pt-2 text-xs">
+            Not medical advice.{" "}
+            <Link to="/about#notice" className="font-semibold text-ink-700 underline underline-offset-2">Read the full notice</Link>
+          </p>
         </div>
       ) : (
         <p className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
@@ -551,55 +550,6 @@ function MobileEnquiryBar({ product }: { product: Product }) {
   );
 }
 
-function Prose({ text }: { text: string }) {
-  return (
-    <div className="space-y-3">
-      {text.split(/\n{2,}/).map((para, i) => {
-        const m = para.match(/^([A-Z][A-Za-z0-9 ,'()-]{2,48}):\s+(.*)$/s);
-        const label = m && !/\s(is|are|the|of)\s/i.test(m[1]) ? m[1] : null;
-        const body = label ? m![2] : para;
-        const parts = body.split(/\s+-\s+(?=\S)/);
-        return (
-          <div key={i}>
-            {label && <p className="text-sm font-semibold text-ink-900">{label}</p>}
-            {parts.length >= 3 ? (
-              <>
-                {parts[0] && <p>{parts[0]}</p>}
-                <ul className="mt-1.5 list-disc space-y-1 pl-5">
-                  {parts.slice(1).map((li, j) => (
-                    <li key={j}>{li}</li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p>{body}</p>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// Long label sections start clamped so the page stays scannable.
-function Expandable({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const long = text.length > 420;
-  return (
-    <div>
-      <div className={long && !open ? "relative max-h-40 overflow-hidden" : ""}>
-        <Prose text={text} />
-        {long && !open && <div aria-hidden className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white" />}
-      </div>
-      {long && (
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tap mt-2 text-sm font-semibold text-brand-700 hover:underline">
-          {open ? "Show less" : "Read more"}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo }) {
   // The pipeline writes a generated description that starts with its short
   // description; a hand-written description is shown as-is instead.
@@ -609,19 +559,14 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
   const shortList = usesText && usesText.length < 160 && !usesText.includes("\n") ? usesText.split(/[,;]\s*/).filter(Boolean) : null;
 
   const guide = info?.guide;
-  // Quoted label text. With a guide it moves below as one collapsed section,
-  // except a boxed warning, which always stays in view.
-  const label = [
-    { title: "Uses", text: usesText },
-    { title: "How it works", text: info?.mechanismOfAction },
-    { title: "Precautions", text: info?.precautions },
-    { title: "Side effects", text: info?.sideEffects },
-    { title: "Who should not use it", text: info?.contraindications },
-  ].filter((l): l is { title: string; text: string } => !!l.text);
+  const hasLabel = !!(usesText || info?.mechanismOfAction || info?.precautions || info?.sideEffects || info?.contraindications);
+  const ingredient = QUOTES_ONLY ? ingredientOf(product.genericName) : undefined;
 
   type Section = { id: string; title: string; body: React.ReactNode; note?: string; tone?: "warn" };
   const sections = [
-    ...(guide ? guideSections(product.name, guide) : []),
+    // What it does and how it works are told once, on the ingredient page.
+    // Warnings, side effects, safety advice and interactions stay here.
+    ...(guide ? guideSections(product.name, guide).filter((s) => !(ingredient && (s.id === "benefits" || s.id === "how"))) : []),
     // A description written by hand for this product is never dropped.
     overview && (!guide || !generated) && {
       id: "overview",
@@ -657,23 +602,21 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
     !guide && info?.precautions && { id: "precautions", title: "Precautions", body: <Expandable text={info.precautions} /> },
     !guide && info?.sideEffects && { id: "side-effects", title: "Side effects", body: <Expandable text={info.sideEffects} /> },
     !guide && info?.contraindications && { id: "contraindications", title: "Who should not use it", body: <Expandable text={info.contraindications} /> },
-    guide && info?.infoSource && label.length > 0 && {
+    // Word for word the same on every product with this ingredient, so it is
+    // kept once, on the ingredient page, when there is one.
+    guide && (ingredient || (info?.infoSource && hasLabel)) && {
       id: "label",
-      title: "Official label information",
-      body: (
-        <details>
-          <summary className="cursor-pointer font-semibold text-brand-700 hover:underline">Read the detailed label text</summary>
-          <div className="mt-4 space-y-5">
-            {label.map((l) => (
-              <div key={l.title}>
-                <h3 className="font-sans font-semibold text-ink-900">{l.title}</h3>
-                <div className="mt-1">
-                  <Expandable text={l.text} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </details>
+      title: ingredient ? `More about ${ingredient.name}` : "Official label information",
+      body: ingredient ? (
+        <p>
+          What {ingredient.name} is used for, how it works and the detailed US label text, including who should not use it, are on the{" "}
+          <Link to={ingredientPath(ingredient.slug)} className="font-semibold text-brand-700 hover:underline">
+            {ingredient.name} page
+          </Link>
+          .
+        </p>
+      ) : (
+        <LabelText info={info!} uses={usesText} />
       ),
     },
     ((product.ingredients && product.ingredients.length > 0) || product.genericName) && {
@@ -715,7 +658,10 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
     {
       id: "safety",
       title: "Using medicines safely",
-      body: (
+      // The guide above already covers other medicines, allergies and pregnancy.
+      body: guide ? (
+        <p>{product.requiresPrescription ? "Use only as prescribed. " : ""}Read the leaflet in the pack, and keep out of the reach of children.</p>
+      ) : (
         <ul className="list-disc space-y-1.5 pl-5">
           {product.requiresPrescription && <li>Use only as prescribed, at the dose and duration on your prescription.</li>}
           <li>Read the leaflet in the pack before use. Do not exceed the recommended dose.</li>
@@ -782,8 +728,8 @@ function ProductInfo({ product, info }: { product: Product; info?: MedicineInfo 
 function SourceNote({ info }: { info?: MedicineInfo }) {
   const guideNote = info?.guide && (
     <p>
-      The guide above is general information that we wrote about the ingredients, not about this brand. It does not list every side effect or
-      interaction, and our pharmacist has not yet reviewed it. Always follow your doctor's advice and the leaflet in the pack.
+      General information about the ingredients, not this brand. It is not complete, and our pharmacist has not yet reviewed it. Follow your
+      doctor's advice and the pack leaflet.
     </p>
   );
   if (!info?.infoSource && !(info?.unmatchedIngredients?.length)) {

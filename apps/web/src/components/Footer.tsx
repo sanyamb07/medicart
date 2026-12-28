@@ -50,6 +50,7 @@ export default function Footer() {
           ))}
           <FooterLink to="/products">{t("footer.allProducts")}</FooterLink>
           <FooterLink to="/manufacturers">Manufacturers</FooterLink>
+          {QUOTES_ONLY && <FooterLink to="/ingredients">Active ingredients</FooterLink>}
         </FooterCol>
         {QUOTES_ONLY && (
           <FooterCol title="Enquire from">

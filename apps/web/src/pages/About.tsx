@@ -43,7 +43,7 @@ export default function About() {
         active ingredient.
       </p>
 
-      <div className="mt-8 flex gap-4 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
+      <div id="notice" className="mt-8 flex scroll-mt-40 gap-4 rounded-2xl border border-ink-200/80 bg-white p-5 sm:p-6">
         <ShieldCheck size={22} className="mt-0.5 shrink-0 text-brand-700" aria-hidden />
         <p className="text-[15px] leading-relaxed text-ink-700">{CATALOGUE_NOTICE_LONG}</p>
       </div>

@@ -48,3 +48,18 @@ test.describe("search engine basics", () => {
     await expect(page.locator(robots)).toHaveCount(0);
   });
 });
+
+test("ingredient pages: products link to them, unknown ones are not indexable", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/ingredients/finasteride");
+  test.skip((await page.getByRole("heading", { name: "Products by form" }).count()) === 0, "needs the quotes-only site with finasteride listed");
+  await expect(page.locator("h1")).toHaveText("Finasteride");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/ingredients\/finasteride$/);
+  await page.locator("tbody a").first().click();
+  await expect(page).toHaveURL(/\/products\//);
+  await page.getByRole("link", { name: "Finasteride", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/ingredients\/finasteride$/);
+  await page.goto("/ingredients/no-such-ingredient");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(errors).toEqual([]);
+});

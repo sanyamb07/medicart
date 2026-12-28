@@ -1,11 +1,9 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { hydrationDone, reloadForNewDeploy } from "./lib/hydration";
 import { CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "./lib/features";
-import { SearchX } from "lucide-react";
 import { captureReferralFromURL } from "./lib/affiliateRef";
 import { gaPageView } from "./lib/ga";
-import { useNoIndex } from "./lib/seo";
 import { TRUST_TOPIC_SLUGS } from "./lib/trust";
 import { GUIDE_SLUGS } from "./lib/guides";
 import Header from "./components/Header";
@@ -14,6 +12,7 @@ import DemoBanner from "./components/DemoBanner";
 import CountrySuggestion from "./components/CountrySuggestion";
 import AIChatWidget from "./components/AIChatWidget";
 import MobileNav from "./components/MobileNav";
+import NotFound from "./components/NotFound";
 // Every page is its own chunk: a visit downloads only the page it opens.
 // Prerendered pages preload theirs (scripts/prerender.mjs) and main.tsx
 // fetches the other browse pages once the first one is done.
@@ -48,6 +47,8 @@ const Login = page(() => import("./pages/Login"));
 const MockCheckout = page(() => import("./pages/MockCheckout"));
 const Account = page(() => import("./pages/Account"));
 const Businesses = page(() => import("./pages/Businesses"));
+const Ingredients = page(() => import("./pages/Ingredients"));
+const Ingredient = page(() => import("./pages/Ingredient"));
 const Manufacturers = page(() => import("./pages/Manufacturers"));
 const Wishlist = page(() => import("./pages/Wishlist"));
 const Categories = page(() => import("./pages/Categories"));
@@ -174,6 +175,8 @@ export default function App() {
               {["/us", "/uk", "/au"].map((path) => (
                 <Route key={path} path={path} element={<CountryPage />} />
               ))}
+              <Route path="/ingredients" element={<Ingredients />} />
+              <Route path="/ingredients/:slug" element={<Ingredient />} />
               <Route path="/enquiry-status" element={<EnquiryStatus />} />
               <Route path="/business-enquiry" element={<BusinessEnquiry />} />
               {["/guides", ...GUIDE_SLUGS.map((s) => `/guides/${s}`)].map((path) => (
@@ -253,23 +256,6 @@ export default function App() {
         </Suspense>
       )}
       {!isAdmin && <MobileNav />}
-    </div>
-  );
-}
-
-function NotFound() {
-  useNoIndex();
-  return (
-    <div className="max-w-xl mx-auto px-4 py-20 text-center">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
-        <SearchX size={26} />
-      </span>
-      <h1 className="text-2xl font-bold text-ink-900">We couldn't find that page</h1>
-      <p className="mt-2 text-ink-500">The link may be old, or the page may have moved.</p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Link to="/" className="btn btn-primary">Go to home</Link>
-        <Link to="/products" className="btn btn-secondary">Browse products</Link>
-      </div>
     </div>
   );
 }

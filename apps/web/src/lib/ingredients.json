@@ -1,0 +1,358 @@
+[
+ {
+  "slug": "sildenafil",
+  "name": "Sildenafil",
+  "compositions": [
+   "sildenafil",
+   "sildenafil citrate"
+  ]
+ },
+ {
+  "slug": "tadalafil",
+  "name": "Tadalafil",
+  "compositions": [
+   "tadalafil"
+  ]
+ },
+ {
+  "slug": "ivermectin",
+  "name": "Ivermectin",
+  "compositions": [
+   "ivermectin"
+  ]
+ },
+ {
+  "slug": "minoxidil",
+  "name": "Minoxidil",
+  "compositions": [
+   "minoxidil"
+  ]
+ },
+ {
+  "slug": "azithromycin",
+  "name": "Azithromycin",
+  "compositions": [
+   "azithromycin"
+  ]
+ },
+ {
+  "slug": "prednisolone",
+  "name": "Prednisolone",
+  "compositions": [
+   "prednisolone"
+  ]
+ },
+ {
+  "slug": "hydroxychloroquine",
+  "name": "Hydroxychloroquine",
+  "compositions": [
+   "hydroxychloroquine"
+  ]
+ },
+ {
+  "slug": "fluconazole",
+  "name": "Fluconazole",
+  "compositions": [
+   "fluconazole"
+  ]
+ },
+ {
+  "slug": "metformin",
+  "name": "Metformin",
+  "compositions": [
+   "metformin",
+   "metformin hcl",
+   "metformin hydrochloride"
+  ]
+ },
+ {
+  "slug": "isotretinoin",
+  "name": "Isotretinoin",
+  "compositions": [
+   "isotretinoin"
+  ]
+ },
+ {
+  "slug": "metronidazole",
+  "name": "Metronidazole",
+  "compositions": [
+   "metronidazole"
+  ]
+ },
+ {
+  "slug": "methylprednisolone",
+  "name": "Methylprednisolone",
+  "compositions": [
+   "methylprednisolone"
+  ]
+ },
+ {
+  "slug": "finasteride",
+  "name": "Finasteride",
+  "compositions": [
+   "finasteride"
+  ]
+ },
+ {
+  "slug": "artesunate",
+  "name": "Artesunate",
+  "compositions": [
+   "artesunate"
+  ]
+ },
+ {
+  "slug": "cabergoline",
+  "name": "Cabergoline",
+  "compositions": [
+   "cabergoline"
+  ]
+ },
+ {
+  "slug": "tretinoin",
+  "name": "Tretinoin",
+  "compositions": [
+   "tretinoin"
+  ]
+ },
+ {
+  "slug": "lidocaine",
+  "name": "Lidocaine",
+  "compositions": [
+   "lidocaine"
+  ]
+ },
+ {
+  "slug": "vardenafil",
+  "name": "Vardenafil",
+  "compositions": [
+   "vardenafil"
+  ]
+ },
+ {
+  "slug": "quetiapine",
+  "name": "Quetiapine",
+  "compositions": [
+   "quetiapine"
+  ]
+ },
+ {
+  "slug": "amitriptyline",
+  "name": "Amitriptyline",
+  "compositions": [
+   "amitriptyline"
+  ]
+ },
+ {
+  "slug": "ondansetron",
+  "name": "Ondansetron",
+  "compositions": [
+   "ondansetron"
+  ]
+ },
+ {
+  "slug": "naltrexone",
+  "name": "Naltrexone",
+  "compositions": [
+   "naltrexone"
+  ]
+ },
+ {
+  "slug": "atorvastatin",
+  "name": "Atorvastatin",
+  "compositions": [
+   "atorvastatin"
+  ]
+ },
+ {
+  "slug": "tamoxifen",
+  "name": "Tamoxifen",
+  "compositions": [
+   "tamoxifen"
+  ]
+ },
+ {
+  "slug": "itraconazole",
+  "name": "Itraconazole",
+  "compositions": [
+   "itraconazole"
+  ]
+ },
+ {
+  "slug": "amoxicillin",
+  "name": "Amoxicillin",
+  "compositions": [
+   "amoxycillin",
+   "amoxicillin"
+  ]
+ },
+ {
+  "slug": "fluoxetine",
+  "name": "Fluoxetine",
+  "compositions": [
+   "fluoxetine"
+  ]
+ },
+ {
+  "slug": "valaciclovir",
+  "name": "Valaciclovir",
+  "compositions": [
+   "valacyclovir"
+  ]
+ },
+ {
+  "slug": "ciclosporin",
+  "name": "Ciclosporin",
+  "compositions": [
+   "cyclosporine"
+  ]
+ },
+ {
+  "slug": "lamotrigine",
+  "name": "Lamotrigine",
+  "compositions": [
+   "lamotrigine"
+  ]
+ },
+ {
+  "slug": "rifaximin",
+  "name": "Rifaximin",
+  "compositions": [
+   "rifaximin"
+  ]
+ },
+ {
+  "slug": "levofloxacin",
+  "name": "Levofloxacin",
+  "compositions": [
+   "levofloxacin"
+  ]
+ },
+ {
+  "slug": "aciclovir",
+  "name": "Aciclovir",
+  "compositions": [
+   "aciclovir",
+   "acyclovir"
+  ]
+ },
+ {
+  "slug": "telmisartan",
+  "name": "Telmisartan",
+  "compositions": [
+   "telmisartan",
+   "telmisartan hcl"
+  ]
+ },
+ {
+  "slug": "varenicline",
+  "name": "Varenicline",
+  "compositions": [
+   "varenicline"
+  ]
+ },
+ {
+  "slug": "ciprofloxacin",
+  "name": "Ciprofloxacin",
+  "compositions": [
+   "ciprofloxacin"
+  ]
+ },
+ {
+  "slug": "ketoconazole",
+  "name": "Ketoconazole",
+  "compositions": [
+   "ketoconazole"
+  ]
+ },
+ {
+  "slug": "orlistat",
+  "name": "Orlistat",
+  "compositions": [
+   "orlistat"
+  ]
+ },
+ {
+  "slug": "metoprolol",
+  "name": "Metoprolol",
+  "compositions": [
+   "metoprolol"
+  ]
+ },
+ {
+  "slug": "clindamycin",
+  "name": "Clindamycin",
+  "compositions": [
+   "clindamycin"
+  ]
+ },
+ {
+  "slug": "carvedilol",
+  "name": "Carvedilol",
+  "compositions": [
+   "carvedilol"
+  ]
+ },
+ {
+  "slug": "paroxetine",
+  "name": "Paroxetine",
+  "compositions": [
+   "paroxetine"
+  ]
+ },
+ {
+  "slug": "sirolimus",
+  "name": "Sirolimus",
+  "compositions": [
+   "sirolimus"
+  ]
+ },
+ {
+  "slug": "apixaban",
+  "name": "Apixaban",
+  "compositions": [
+   "apixaban"
+  ]
+ },
+ {
+  "slug": "dexamethasone",
+  "name": "Dexamethasone",
+  "compositions": [
+   "dexamethasone"
+  ]
+ },
+ {
+  "slug": "tetracycline",
+  "name": "Tetracycline",
+  "compositions": [
+   "tetracycline"
+  ]
+ },
+ {
+  "slug": "budesonide",
+  "name": "Budesonide",
+  "compositions": [
+   "budesonide"
+  ]
+ },
+ {
+  "slug": "sertraline",
+  "name": "Sertraline",
+  "compositions": [
+   "sertraline"
+  ]
+ },
+ {
+  "slug": "venlafaxine",
+  "name": "Venlafaxine",
+  "compositions": [
+   "venlafaxine"
+  ]
+ },
+ {
+  "slug": "dutasteride",
+  "name": "Dutasteride",
+  "compositions": [
+   "dutasteride"
+  ]
+ }
+]

@@ -43,6 +43,10 @@ const TRUST_TOPIC_SLUGS = ["how-it-works", "supplier-verification", "buyer-verif
 const GUIDE_SLUGS = ["reading-a-medicine-listing", "sourcing-checklist-for-licensed-buyers",
   "prescription-medicine-advertising-uk-australia"];
 
+// The ingredient pages (pages/Ingredient.tsx). The API does not know them, so
+// their sitemap is written here.
+const INGREDIENTS = JSON.parse(await readFile(join(WEB, "src/lib/ingredients.json"), "utf8"));
+
 const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice(1)}.html`);
 
 // Which source file draws an address, to preload its chunk with the page.
@@ -50,6 +54,7 @@ const pageSource = (path) =>
   path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
   : ["/us", "/uk", "/au"].includes(path) ? "CountryPage"
   : path === "/business-enquiry" ? "BusinessEnquiry" : path.startsWith("/trust/") ? "TrustTopic"
+  : path === "/ingredients" ? "Ingredients" : path.startsWith("/ingredients/") ? "Ingredient"
   : path === "/guides" || path.startsWith("/guides/") ? "Guide"
   : /^\/products\/(?!page\/)/.test(path) ? "ProductDetail" : "ProductListing";
 
@@ -142,6 +147,9 @@ async function main() {
     build: { ssr: "src/entry-server.tsx", outDir: SSR, emptyOutDir: true, copyPublicDir: false, rollupOptions: { output: { entryFileNames: "entry-server.js" } } },
   });
 
+  // An ingredient whose products have left the catalogue gets no page.
+  const inUse = new Set(urls.products.filter((p) => p.status === "index").map((p) => p.genericName?.toLowerCase().trim()));
+  const ingredients = INGREDIENTS.filter((i) => i.compositions.some((c) => inUse.has(c)));
   const paged = (base, n) => Array.from({ length: Math.max(1, Math.ceil(n / LISTING_PAGE)) }, (_, i) => (i ? `${base}/page/${i + 1}` : base));
   const paths = [
     "/",
@@ -156,6 +164,8 @@ async function main() {
     ...TRUST_TOPIC_SLUGS.map((s) => `/trust/${s}`), // pages/TrustTopic.tsx
     "/guides", // pages/Guide.tsx
     ...GUIDE_SLUGS.map((s) => `/guides/${s}`),
+    "/ingredients",
+    ...ingredients.map((i) => `/ingredients/${i.slug}`),
     "/manufacturers", // the footer links to it even while it is empty
     ...paged("/products", urls.products.length),
     ...urls.categories.flatMap((c) => paged(`/category/${c.slug}`, c.products)),
@@ -222,8 +232,14 @@ async function main() {
         listed++;
       }
     }
-    await writeFile(join(DIST, name), xml);
+    await writeFile(join(DIST, name), name === "sitemap.xml"
+      ? xml.replace("</sitemapindex>", ` <sitemap>\n  <loc>${site}/sitemaps/ingredients.xml</loc>\n </sitemap>\n</sitemapindex>`)
+      : xml);
   }
+  const own = ["/ingredients", ...ingredients.map((i) => `/ingredients/${i.slug}`)];
+  listed += own.length;
+  await writeFile(join(DIST, "sitemaps/ingredients.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${own.map((p) => ` <url>\n  <loc>${site}${p}</loc>\n </url>`).join("\n")}\n</urlset>\n`);
 
   const MAX_RENAMES = 1800; // Cloudflare Pages allows 2,000 static rules
   if (urls.redirects.length > MAX_RENAMES) console.warn(`! only the first ${MAX_RENAMES} of ${urls.redirects.length} renamed products get a 301`);
