@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { findProduct } from "./helpers";
 
 // The licensed buyer's way in: sourcing pages → business form, and the quote
 // list copied into that form.
@@ -31,6 +32,19 @@ test.describe("licensed buyers", () => {
     await card.click();
     await page.getByRole("main").getByRole("link", { name: "Send a business enquiry" }).click();
     await expect(page.getByLabel("Products of interest")).toHaveValue(name);
+  });
+
+  test("a product on the list and from its own page is written once", async ({ page }) => {
+    const p = await findProduct(page, { rx: true });
+    await page.goto(`/products/${p.slug}`);
+    await page.getByRole("button", { name: /^Add to quote: / }).locator("visible=true").first().click();
+    await page.getByRole("main").getByRole("link", { name: "Send a business enquiry" }).click();
+    const box = page.getByLabel("Products of interest");
+    const before = await box.inputValue();
+    expect(before).not.toBe("");
+    await page.getByRole("button", { name: "Copy it into this form" }).click();
+    await expect(page.getByLabel("Expected order quantity")).not.toHaveValue("");
+    await expect(box).toHaveValue(before);
   });
 
   test("the quote list is copied in, without controlled medicines, and one submission is counted once", async ({ page }) => {

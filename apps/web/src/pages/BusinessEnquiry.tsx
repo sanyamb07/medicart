@@ -90,7 +90,8 @@ export default function BusinessEnquiry() {
     setListUsed(true);
     setForm((f) => ({
       ...f,
-      products: [f.products.trim(), ...listed.map((l) => titleCase(l.name))].filter(Boolean).join("\n").slice(0, 2000),
+      // A product already in the box (the page it came from) is not repeated.
+      products: [...new Set([...f.products.split("\n").map((l) => l.trim()), ...listed.map((l) => titleCase(l.name))])].filter(Boolean).join("\n").slice(0, 2000),
       quantities: [f.quantities.trim(), ...listed.map((l) => `${titleCase(l.name)}: ${l.qty}`)].filter(Boolean).join("; ").slice(0, 1000),
     }));
   };
