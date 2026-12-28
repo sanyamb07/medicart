@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Check, ClipboardList, Copy, Mail, MessageCircle, MessageSquareText, Paperclip, SearchX, Send, Sparkles, Trash2 } from "lucide-react";
+import { useSendOnce } from "../lib/sendOnce";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { titleCase } from "../lib/categories";
 import { unitWord } from "../lib/bulk";
@@ -20,6 +21,7 @@ import { useSupportConfig } from "../lib/support";
 import { internationalNumber, useDetectedCountry } from "../lib/phone";
 import FormError from "../components/FormError";
 import { track } from "../lib/analytics";
+import { visitProps } from "../lib/visit";
 import { sentEnquiries } from "../lib/sentEnquiries";
 import { useToast } from "../components/Toast";
 
@@ -91,6 +93,7 @@ export default function Quote() {
   const blocked = hasControlled && !india;
 
   const [channel, setChannel] = useState<Channel>("whatsapp");
+  const sendOnce = useSendOnce();
   const send = useMutation({
     mutationFn: (via: Channel) => {
       const content = {
@@ -108,7 +111,7 @@ export default function Quote() {
     },
     onSuccess: (res, via) => {
       setSentList({ lines, requests, files: attachments.length, at: new Date() });
-      track("quote_sent", { lines: lines.length, written: requests.length, channel: via, country, files: attachments.length });
+      track("quote_sent", { lines: lines.length, written: requests.length, channel: via, country, files: attachments.length, ...visitProps() });
       // On this device only: the reference and the list, for status checks
       // and "Enquire again" (no contact details).
       sentEnquiries.record({ reference: res.data.reference, sentAt: Date.now(), channel: via, lines, requests: requests.map((r) => ({ text: r.text, qty: r.qty })) });
@@ -394,7 +397,7 @@ export default function Quote() {
                   autoFocus
                   className="btn btn-primary w-full"
                   disabled={send.isPending}
-                  onClick={() => send.mutate(review)}
+                  onClick={() => sendOnce((done) => send.mutate(review, { onSettled: done }))}
                 >
                   <Send size={17} aria-hidden /> {send.isPending ? "Sending…" : "Send enquiry"}
                 </button>

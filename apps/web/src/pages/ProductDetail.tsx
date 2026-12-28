@@ -519,7 +519,21 @@ function EnquiryBox({ product }: { product: Product }) {
       )}
       {product.quotable && (
         <p className="mt-3 text-center text-sm text-ink-500">
-          Add more products, then send one list. Or{" "}
+          Add more products, then send one list.{" "}
+          {QUOTES_ONLY && !product.controlled && (
+            <>
+              Buying for a licensed business abroad?{" "}
+              <Link
+                to="/business-enquiry"
+                state={{ products: titleCase(product.name) }}
+                className="font-medium text-brand-700 underline underline-offset-2"
+              >
+                Send a business enquiry
+              </Link>
+              .{" "}
+            </>
+          )}
+          Or{" "}
           <Link to={`/enquiry?product=${encodeURIComponent(product.slug)}`} className="font-medium text-brand-700 underline underline-offset-2">
             ask a question
           </Link>

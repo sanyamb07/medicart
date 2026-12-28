@@ -1,0 +1,98 @@
+[
+ {
+  "path": "/pharmaceutical-suppliers-india",
+  "title": "Pharmaceutical Suppliers in India for Licensed Buyers",
+  "h1": "Finding pharmaceutical suppliers in India",
+  "description": "The four kinds of company that supply medicines from India, what each can show you, where to look for them, and how to send one enquiry as a licensed buyer.",
+  "intro": "For licensed importers, distributors, wholesalers and pharmacy chains outside India. An Indian medicine can reach you through several kinds of company, and the one that answers your email is often not the one that made the product. Knowing which kind you are dealing with tells you which papers to ask for.",
+  "blocks": [
+   {"h2": "Four kinds of supplier"},
+   {"table": {"head": ["Kind", "What it does", "Ask for"], "rows": [
+     ["**Manufacturer**", "Makes the medicine at its own factory. It may also make products sold under other companies' names.", "The manufacturing licence for the exact site and product, and the site's current GMP certificate"],
+     ["**Marketing company**", "Sells a brand under its own name. The factory printed on the pack can be a different company.", "The name and address of the factory, and that factory's documents"],
+     ["**Wholesaler or distributor**", "Holds and resells finished packs from several companies.", "Its wholesale drug licence, and the purchase trail back to the maker"],
+     ["**Merchant exporter**", "Buys in India and exports in its own name. It does not make the product.", "Its export registration, its drug licence, and the maker's documents for each product"]
+   ]}},
+   {"p": "None of the four is better by itself. A manufacturer can answer technical questions directly but may only discuss its own range and larger orders. An exporter can combine products from several makers, and you then need the maker's papers for each one."},
+   {"h2": "Where to look"},
+   {"ul": [
+     "**The regulator's list.** India's drug regulator, CDSCO, publishes a list of manufacturing units with WHO-GMP status. It is the best starting point for factories. [How to read the list and check a unit](/guides/check-who-gmp-status-india).",
+     "**Export council.** Pharmexcil, set up by India's commerce ministry, is the export promotion council for pharmaceuticals. Membership shows that a company is registered as an exporter. It is not a check of product quality.",
+     "**Trade marketplaces.** General marketplaces list many sellers. Certificates shown there are usually uploaded by the seller, so check each one with whoever issued it.",
+     "**OneTrueDose.** Our catalogue is organised by product, active ingredient and marketing company, so you can work out exactly what to ask for before you contact anyone."
+   ]},
+   {"h2": "What OneTrueDose does"},
+   {"p": "OneTrueDose is a catalogue and enquiry service. We do not make, stock or sell medicines. You tell us which products you need and for which country. We check your company registration and licence first, and only then can a quotation follow."},
+   {"note": "A company named in our catalogue is the company that markets the product, taken from the listing. It is not a partner, and being listed does not mean we have verified it. [What our listings do and do not confirm](/trust/regulatory-transparency)."},
+   {"h2": "Before you commit to a supplier"},
+   {"ol": [
+     "Confirm with your own regulator that the product may be imported, and by whom.",
+     "Identify the factory, not only the seller.",
+     "[Collect the supplier, product and batch documents](/guides/documents-to-request-indian-pharmaceutical-supplier).",
+     "[Check the company step by step](/guides/evaluate-indian-pharmaceutical-supplier) before you pay anything."
+   ]}
+  ],
+  "cta": {"heading": "Ask about products from India", "text": "For licensed businesses only. Tell us the products, quantities and destination country. An enquiry is not an order, and it does not confirm that a product can be supplied to your country."}
+ },
+ {
+  "path": "/source-generic-medicines-india",
+  "title": "Source Generic Medicines from India by Ingredient",
+  "h1": "Sourcing generic medicines from India by active ingredient",
+  "description": "Many Indian companies market the same generic. Compare listed brands, strengths and forms by active ingredient, then specify exactly what you need to buy.",
+  "intro": "In India one active ingredient is often marketed by many companies, each under its own brand name. For a licensed buyer that means choice, but also room for confusion: brand names change from company to company, while the ingredient, strength and form do not. Start from those.",
+  "blocks": [
+   {"h2": "Specify the medicine, not the brand"},
+   {"p": "A clear line in an enquiry has five parts. Without them two suppliers can quote for different products and the prices cannot be compared."},
+   {"table": {"head": ["Part", "Example", "Why it matters"], "rows": [
+     ["Active ingredient", "Metformin hydrochloride", "Use the international non-proprietary name, and the salt if there is one"],
+     ["Strength", "500 mg", "Say what the strength refers to: the salt or the base"],
+     ["Dosage form", "Prolonged-release tablet", "Ordinary and prolonged-release tablets are different products"],
+     ["Pack", "10 × 10 blister", "Pack size affects price, labelling and registration"],
+     ["Standard", "IP, BP or USP", "Your registration may require a particular pharmacopoeia"]
+   ]}},
+   {"h2": "Same ingredient does not mean interchangeable"},
+   {"p": "Two products with the same ingredient and strength can differ in their other ingredients, release and stability. Whether one may replace another is decided by the regulator in your country, usually on bioequivalence data. Matching the ingredient is how you make a shortlist. It is not evidence that a product is authorised or equivalent."},
+   {"h2": "Registration usually decides the timetable"},
+   {"p": "In most countries a medicine must be registered before it can be sold, and the registration names the product and the factory. Before you compare prices, ask whether the maker already has a registration in your country, and whether it can provide a product dossier and a certificate of pharmaceutical product. [The documents, one by one](/guides/documents-to-request-indian-pharmaceutical-supplier)."}
+  ],
+  "list": "ingredients",
+  "after": [
+   {"p": "Each ingredient page lists the products in our catalogue with that ingredient alone, with their strengths, forms and marketing companies. If the one you need is missing, [search the full catalogue](/products) or describe it in your enquiry."}
+  ],
+  "cta": {"heading": "Ask about a generic medicine", "text": "For licensed businesses only. Give the ingredient, strength, form, pack and destination country. A quotation can follow once we have checked your company and licence, and only for products the supplier can lawfully supply to your market."}
+ },
+ {
+  "path": "/wholesale-medicine-procurement",
+  "title": "Wholesale Medicine Procurement from India: The Process",
+  "h1": "Wholesale medicine procurement from India, step by step",
+  "description": "How a licensed wholesaler, importer or procurement team goes from a product list to comparable quotations from India, with what to send and what to ask for.",
+  "intro": "This page is for procurement teams buying several medicines at once. Most delays in a wholesale purchase come from missing details: a strength left out, no destination country, or prices quoted on different terms. A complete first message avoids most of them.",
+  "blocks": [
+   {"h2": "The process"},
+   {"ol": [
+     "**Confirm you may import.** Check your licence covers importing or wholesaling, and that each product is registered or permitted in the destination country.",
+     "**Build the product list.** One line for each product: ingredient, strength, form, pack and quantity. You can collect products on a [quote list](/products) as you browse.",
+     "**Send one enquiry.** Include your company, licence, destination and deadline. [Copy our enquiry template](/guides/pharmaceutical-purchase-enquiry-template).",
+     "**Your company is checked.** OneTrueDose looks at your registration and licence before any quotation. [How we check buyers](/trust/buyer-verification).",
+     "**Compare quotations on the same terms.** Use the table below.",
+     "**Check the supplier and the batch.** Read [how to evaluate a supplier](/guides/evaluate-indian-pharmaceutical-supplier) and [how to read a certificate of analysis](/guides/read-certificate-of-analysis-medicines)."
+   ]},
+   {"h2": "What a usable quotation states"},
+   {"table": {"head": ["Item", "What to look for"], "rows": [
+     ["Product", "Ingredient, strength, form, pack and pharmacopoeia, exactly as you asked"],
+     ["Maker", "The factory's name and address, not only the seller's"],
+     ["Price basis", "Price for each pack, the currency, and the Incoterms rule with a named place, such as FOB Nhava Sheva"],
+     ["Minimum quantity", "Whether it applies to each product, each batch or the whole order"],
+     ["Shelf life", "Months remaining on the day of dispatch, not the total shelf life"],
+     ["Time", "Days to produce or collect the goods, counted from a stated event"],
+     ["Documents", "Which papers come with each batch, and who pays for any that must be applied for"],
+     ["Storage and transport", "The temperature range, and how it is recorded on the way"],
+     ["Validity", "The date the offer ends"]
+   ]}},
+   {"h2": "Mixed orders"},
+   {"p": "An order with products from several makers needs a set of documents for each maker and each batch. Ask early whether one exporter will be responsible for the whole shipment. Items that need cold storage, and items with special controls, normally have to be planned separately."},
+   {"note": "Some medicines are controlled and need special permits in India and in the destination country. OneTrueDose does not take enquiries for controlled medicines from outside India."}
+  ],
+  "cta": {"heading": "Send your product list", "text": "For licensed wholesalers, distributors, importers, pharmacies, hospitals and procurement agencies. If you have already built a quote list, you can copy it into the form."}
+ }
+]

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "../lib/api";
 import { formatMoney, setMoneyFormat } from "../lib/money";
 import { setAnalyticsPolicy } from "../lib/analytics";
+import { trackVisit } from "../lib/visit";
 import { CATALOGUE_ONLY } from "../lib/features";
 import { directionFor, translate, type MessageKey } from "../i18n/messages";
 import { useStorefront } from "./useStorefront";
@@ -105,6 +106,11 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   // currency (setMoneyFormat is idempotent module state).
   setMoneyFormat({ currency: market.currency, locale, minorUnits: market.currencyMinorUnits });
   setAnalyticsPolicy(market.analyticsOptInRequired);
+
+  const known = storefront.isSuccess;
+  useEffect(() => {
+    if (known) trackVisit();
+  }, [known]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

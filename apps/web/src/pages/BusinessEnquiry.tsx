@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight } from "lucide-react";
+import { useSendOnce } from "../lib/sendOnce";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { track } from "../lib/analytics";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { BRAND_NAME } from "../lib/brand";
+import { titleCase } from "../lib/categories";
+import { useQuoteList } from "../lib/quote";
+import { visitProps } from "../lib/visit";
 import { COUNTRIES } from "../lib/countries";
 import FormError from "../components/FormError";
 
@@ -67,21 +71,46 @@ export default function BusinessEnquiry() {
     ],
   });
 
-  const [form, setForm] = useState({ ...EMPTY, registrationCountry: preset, destinationMarket: preset });
+  // A page that leads here can name what the buyer was looking at
+  // (components/BusinessCta.tsx). It travels with the click, not in the
+  // address, so no extra addresses are made for search engines to crawl.
+  const from = useLocation().state as { products?: string } | null;
+  const [form, setForm] = useState({
+    ...EMPTY,
+    registrationCountry: preset,
+    destinationMarket: preset,
+    products: typeof from?.products === "string" ? from.products.slice(0, 300) : "",
+  });
+  // The quote list, offered so nobody types it twice. Controlled medicines are
+  // quoted to licensed buyers in India only, so they stay out.
+  const listed = useQuoteList().filter((l) => !l.controlled);
+  const [listUsed, setListUsed] = useState(false);
+  const useList = () => {
+    begin();
+    setListUsed(true);
+    setForm((f) => ({
+      ...f,
+      products: [f.products.trim(), ...listed.map((l) => titleCase(l.name))].filter(Boolean).join("\n").slice(0, 2000),
+      quantities: [f.quantities.trim(), ...listed.map((l) => `${titleCase(l.name)}: ${l.qty}`)].filter(Boolean).join("; ").slice(0, 1000),
+    }));
+  };
   // Funnel events carry codes only (country, buyer type, number of fields to
   // correct), never anything the buyer typed.
   const [started, setStarted] = useState(false);
+  const begin = () => {
+    if (started) return;
+    setStarted(true);
+    track("business_enquiry_started", { country: preset || null, ...visitProps() });
+  };
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    if (!started && k !== "website") {
-      setStarted(true);
-      track("business_enquiry_started", { country: preset || null });
-    }
+    if (k !== "website") begin();
     setForm((f) => ({ ...f, [k]: e.target.value }));
   };
 
+  const sendOnce = useSendOnce();
   const submit = useMutation({
     mutationFn: () => api.post<Envelope<{ reference: string }>>("/api/v1/business-enquiries", form),
-    onSuccess: () => track("business_enquiry_submitted", { country: form.destinationMarket, buyerType: form.buyerType }),
+    onSuccess: () => track("business_enquiry_submitted", { country: form.destinationMarket, buyerType: form.buyerType, ...visitProps() }),
     onError: (e) =>
       track("business_enquiry_failed", { fields: e instanceof ApiError && e.fields ? Object.keys(e.fields).length : 0, status: e instanceof ApiError ? e.status : 0 }),
   });
@@ -134,7 +163,7 @@ export default function BusinessEnquiry() {
         className="card mt-6 space-y-6 p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          submit.mutate();
+          sendOnce((done) => submit.mutate(undefined, { onSettled: done }));
         }}
       >
         <fieldset className="space-y-5">
@@ -184,6 +213,14 @@ export default function BusinessEnquiry() {
 
         <fieldset className="space-y-5">
           <legend className="text-lg font-semibold text-ink-900">What you need</legend>
+          {listed.length > 0 && !listUsed && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3">
+              <p className="text-sm text-ink-700">
+                Your quote list has {listed.length} {listed.length === 1 ? "product" : "products"}.
+              </p>
+              <button type="button" onClick={useList} className="btn btn-secondary">Copy it into this form</button>
+            </div>
+          )}
           <Field label="Products of interest" hint="Names, strengths and forms. One per line is easiest." error={fieldErr("products")}>
             <textarea required minLength={2} maxLength={2000} rows={4} className="input h-auto py-2.5" value={form.products} onChange={set("products")} />
           </Field>

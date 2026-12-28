@@ -12,8 +12,8 @@ type Sort = "products" | "name";
 
 export default function Manufacturers() {
   useSeo({
-    title: "Medicine manufacturers and marketing companies",
-    description: "Browse medicines by the company that markets them. Only companies confirmed for at least three listings are shown.",
+    title: "Pharmaceutical Companies in India: Product Lists",
+    description: "Pharmaceutical companies whose medicines are marketed in India, each with its listed products, compositions and strengths. For licensed trade buyers.",
     path: "/manufacturers",
     jsonLd: breadcrumbs([{ name: "Manufacturers" }]),
   });
@@ -46,9 +46,15 @@ export default function Manufacturers() {
       </nav>
       <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">Manufacturers</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">Pharmaceutical companies in India</h1>
           <p className="mt-2 text-ink-500">
-            Companies whose name we have confirmed on their own listings. Many products do not have a confirmed company yet.
+            Manufacturers and marketing companies whose name we have confirmed on their own listings. Being named here is not a partnership or an
+            endorsement, and many products do not have a confirmed company yet.
+          </p>
+          <p className="mt-2 text-sm">
+            <Link to="/pharmaceutical-suppliers-india" className="inline-block py-1.5 font-semibold text-brand-700 hover:underline">
+              How suppliers in India differ, and what to ask each one
+            </Link>
           </p>
           {all.length > 0 && (
             <p className="mt-3 text-sm text-ink-600 tabular">

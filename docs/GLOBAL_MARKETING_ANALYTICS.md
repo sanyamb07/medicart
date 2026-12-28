@@ -20,6 +20,8 @@
 | `business_enquiry_started` | First field typed on `/business-enquiry` | `country` (preselected code or null) |
 | `business_enquiry_submitted` | The API stored the enquiry | `country` (destination), `buyerType` |
 | `business_enquiry_failed` | The API refused it | `fields` (count of fields to fix), `status` |
+| `visit_started` | Once a visit | `landing` (kind of page), `source` (kind of place it came from), `campaign` (our own tag) |
+| `contact_link_opened` | A tap on a plain email link | `kind`, `page`, and the visit codes |
 | `whatsapp_enquiry` | A product enquiry is handed to WhatsApp | `productId`, `rx` |
 | `add_to_cart`, `cart_viewed`, `checkout_started`, `payment_*`, `order_completed`, `whatsapp_handoff_opened` | Shop flows (Medikart storefront) | ids, amounts, counts |
 
@@ -39,6 +41,9 @@
     AND event_name IN ('country_page_viewed', 'business_enquiry_started', 'business_enquiry_submitted')
   GROUP BY 1, 2 ORDER BY 1, 2;
   ```
+
+- **Funnel report** (read-only): `infra/analytics/funnel.sql`. `business_enquiry_started`, `business_enquiry_submitted` and `quote_sent` also carry the visit codes, so a sent form can be traced to the kind of page and place it came from.
+- **Automated browsers** that identify themselves (`navigator.webdriver`) are not counted. Counts before 29 December 2026 include them.
 
 ## Conversion checks
 - **Five-second message test (home page):** owned by the other session, which rewrites the home hero. Method: show the page for five seconds to 5 people who match the audience, then ask "What is this site for, and who is it for?" Record the answers verbatim in this file. Nothing recorded yet.

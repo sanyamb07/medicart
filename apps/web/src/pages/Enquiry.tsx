@@ -1,8 +1,10 @@
+import { trackContactLink } from "../lib/visit";
 import { useState } from "react";
 import { track } from "../lib/analytics";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, MessageSquareText } from "lucide-react";
+import { useSendOnce } from "../lib/sendOnce";
 import { api, ApiError, type Envelope } from "../lib/api";
 import type { Product } from "../types";
 import { titleCase } from "../lib/categories";
@@ -65,6 +67,7 @@ export default function Enquiry() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const sendOnce = useSendOnce();
   const submit = useMutation({
     mutationFn: () => api.post<Envelope<{ received: boolean }>>("/api/v1/enquiries", { ...form, productSlug: product ? productSlug : "" }),
     onSuccess: () => track("contact_enquiry_sent", { product: !!product }),
@@ -94,7 +97,7 @@ export default function Enquiry() {
         {CONTACT_EMAIL && (
           <>
             {" "}or email{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-700 underline underline-offset-2">
+            <a href={`mailto:${CONTACT_EMAIL}`} onClick={() => trackContactLink("email")} className="font-semibold text-brand-700 underline underline-offset-2">
               {CONTACT_EMAIL}
             </a>
           </>
@@ -107,7 +110,7 @@ export default function Enquiry() {
         className="card mt-8 space-y-5 p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          submit.mutate();
+          sendOnce((done) => submit.mutate(undefined, { onSettled: done }));
         }}
       >
         {product && (

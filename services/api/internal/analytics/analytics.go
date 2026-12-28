@@ -58,6 +58,10 @@ var allowedEvents = map[string]bool{
 	"support_request_sent":   true,
 	"contact_enquiry_sent":   true,
 	"contact_enquiry_failed": true,
+	// Where a visit began (page kind, source kind, campaign tag) and taps on
+	// plain email or WhatsApp links. Codes only (apps/web/src/lib/visit.ts).
+	"visit_started":       true,
+	"contact_link_opened": true,
 }
 
 const (

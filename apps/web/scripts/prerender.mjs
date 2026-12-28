@@ -39,9 +39,18 @@ const realFetch = globalThis.fetch;
 // the API's pages sitemap (services/api/cmd/api/main.go).
 const TRUST_TOPIC_SLUGS = ["how-it-works", "supplier-verification", "buyer-verification", "product-documentation",
   "regulatory-transparency", "data-protection", "international-enquiries"];
-// The guides: keep in step with src/lib/guides.ts and the API's pages sitemap.
+// The guides: keep in step with src/lib/guides.ts. The API's pages sitemap
+// lists the first three; the longer ones go in the sitemap written here.
 const GUIDE_SLUGS = ["reading-a-medicine-listing", "sourcing-checklist-for-licensed-buyers",
   "prescription-medicine-advertising-uk-australia"];
+const LONG_GUIDE_SLUGS = ["check-who-gmp-status-india",
+  "documents-to-request-indian-pharmaceutical-supplier",
+  "evaluate-indian-pharmaceutical-supplier",
+  "pharmaceutical-purchase-enquiry-template",
+  "read-certificate-of-analysis-medicines"];
+
+// The sourcing pages (pages/Sourcing.tsx); also in the sitemap written here.
+const SOURCING = JSON.parse(await readFile(join(WEB, "src/content/sourcing.json"), "utf8")).map((p) => p.path);
 
 // The ingredient pages (pages/Ingredient.tsx). The API does not know them, so
 // their sitemap is written here.
@@ -53,6 +62,7 @@ const fileFor = (path) => join(DIST, path === "/" ? "index.html" : `${path.slice
 const pageSource = (path) =>
   path === "/" ? "Home" : path === "/categories" ? "Categories" : path === "/manufacturers" ? "Manufacturers"
   : ["/us", "/uk", "/au"].includes(path) ? "CountryPage"
+  : SOURCING.includes(path) ? "Sourcing"
   : path === "/business-enquiry" ? "BusinessEnquiry" : path.startsWith("/trust/") ? "TrustTopic"
   : path === "/ingredients" ? "Ingredients" : path.startsWith("/ingredients/") ? "Ingredient"
   : path === "/guides" || path.startsWith("/guides/") ? "Guide"
@@ -164,6 +174,8 @@ async function main() {
     ...TRUST_TOPIC_SLUGS.map((s) => `/trust/${s}`), // pages/TrustTopic.tsx
     "/guides", // pages/Guide.tsx
     ...GUIDE_SLUGS.map((s) => `/guides/${s}`),
+    ...LONG_GUIDE_SLUGS.map((s) => `/guides/${s}`),
+    ...SOURCING,
     "/ingredients",
     ...ingredients.map((i) => `/ingredients/${i.slug}`),
     "/manufacturers", // the footer links to it even while it is empty
@@ -236,7 +248,7 @@ async function main() {
       ? xml.replace("</sitemapindex>", ` <sitemap>\n  <loc>${site}/sitemaps/ingredients.xml</loc>\n </sitemap>\n</sitemapindex>`)
       : xml);
   }
-  const own = ["/ingredients", ...ingredients.map((i) => `/ingredients/${i.slug}`)];
+  const own = [...SOURCING, "/ingredients", ...ingredients.map((i) => `/ingredients/${i.slug}`), ...LONG_GUIDE_SLUGS.map((s) => `/guides/${s}`)];
   listed += own.length;
   await writeFile(join(DIST, "sitemaps/ingredients.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${own.map((p) => ` <url>\n  <loc>${site}${p}</loc>\n </url>`).join("\n")}\n</urlset>\n`);

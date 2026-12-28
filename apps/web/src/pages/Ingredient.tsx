@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { guideSections } from "../components/product/MedicineGuide";
 import IngredientCrumbs from "../components/IngredientCrumbs";
+import BusinessCta from "../components/BusinessCta";
 import NotFound from "../components/NotFound";
 import { LabelText } from "../components/product/LabelText";
 import { api, type Envelope } from "../lib/api";
@@ -66,7 +67,7 @@ export default function Ingredient() {
   const path = ingredientPath(slug);
 
   useSeo({
-    title: `${name}: Brands, Strengths & Forms in India`,
+    title: `${name}: Indian Brands, Strengths & Companies`,
     description: `${count(products.length, "product")} listed with ${name} as the only ingredient${formList.length ? `: ${listOf(formList.slice(0, 3))}` : ""}. Compare strengths, packs and marketing companies.`,
     path,
     noindex: !ingredient || (!isLoading && products.length === 0),
@@ -102,10 +103,16 @@ export default function Ingredient() {
             <Fact label="Marketing companies named" value={companies.join(", ") || "None confirmed yet"} note="The factory named on the pack can be a different company" />
           </dl>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-600">
-            A listing does not mean a product is approved in your country. Licensed businesses can{" "}
-            <Link to="/business-enquiry" className={link}>send a business enquiry</Link>. See{" "}
+            A listing does not mean a product is approved in your country. See{" "}
             <Link to="/trust/regulatory-transparency" className={link}>what our listings do and do not confirm</Link>.
           </p>
+
+          <BusinessCta heading={`Buying ${name} for a licensed business?`} products={name}>
+            Say which strength{strengths.length > 1 ? ` (${strengths.length} are listed)` : ""}, form, pack and quantity you need, and the
+            destination country. Brand names differ between companies, so the ingredient, strength and form are what make quotations comparable. We
+            check your company and licence before any quotation.{" "}
+            <Link to="/guides/documents-to-request-indian-pharmaceutical-supplier" className={link}>Documents to ask a supplier for</Link>.
+          </BusinessCta>
 
           <h2 className="section-title mt-10">Products by form</h2>
           {forms.map(([form, ps]) => (

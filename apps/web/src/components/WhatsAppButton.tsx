@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { MessageCircle, X } from "lucide-react";
 import type { Product } from "../types";
+import { useSendOnce } from "../lib/sendOnce";
 import { api, ApiError, type Envelope } from "../lib/api";
 import { track } from "../lib/analytics";
 import { titleCase } from "../lib/categories";
@@ -69,6 +70,7 @@ function EnquiryDialog({ product, onClose }: { product: Product; onClose: () => 
     if (d && !d.open) d.showModal();
   }, []);
 
+  const sendOnce = useSendOnce();
   const send = useMutation({
     mutationFn: () =>
       api.post<Envelope<{ reference: string; whatsappLink: string }>>("/api/v1/enquiries/whatsapp", {
@@ -102,7 +104,7 @@ function EnquiryDialog({ product, onClose }: { product: Product; onClose: () => 
         className="space-y-4 p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
-          send.mutate();
+          sendOnce((done) => send.mutate(undefined, { onSettled: done }));
         }}
       >
         <div className="flex items-start justify-between gap-3">

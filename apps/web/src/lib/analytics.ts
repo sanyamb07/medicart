@@ -85,6 +85,8 @@ export function setAnalyticsPolicy(requiresOptIn: boolean) {
 }
 
 export function analyticsAllowed(): boolean {
+  // Browsers driven by software (tests, crawlers that say so) are not buyers.
+  if (typeof navigator !== "undefined" && navigator.webdriver) return false;
   const c = getAnalyticsChoice();
   if (c === "denied") return false;
   if (c === "granted") return true;

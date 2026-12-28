@@ -14,7 +14,7 @@ import { track } from "../lib/analytics";
 import { quoteRequests, useQuoteRequests } from "../lib/quote";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 
-import { CATALOGUE_ONLY, LIMITED_ORDERING, SHOW_RX_LABEL } from "../lib/features";
+import { CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY, SHOW_RX_LABEL } from "../lib/features";
 
 const PAGE_SIZE = 24;
 
@@ -278,6 +278,9 @@ export default function ProductListing() {
           </p>
           {summary && group && !filtered && page === 1 && (
             <GroupIntro text={groupIntro(group, summary)} />
+          )}
+          {QUOTES_ONLY && summary && maker && !filtered && page === 1 && (
+            <CompanyFacts name={summary.name} />
           )}
         </div>
       </div>
@@ -828,5 +831,22 @@ function SaveMakerButton({ slug, name }: { slug: string; name: string }) {
     >
       <Heart size={15} className={on ? "fill-current" : ""} aria-hidden /> {on ? "Saved" : "Save manufacturer"}
     </button>
+  );
+}
+
+// What we have and have not checked about a company, in plain words. Only the
+// name comes from the listings; nothing else is stated until it is verified.
+function CompanyFacts({ name }: { name: string }) {
+  const link = "font-semibold text-brand-700 underline underline-offset-2";
+  return (
+    <details className="mt-3 max-w-3xl rounded-xl border border-ink-200 bg-white px-4 text-sm text-ink-700">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold text-ink-900">Buying from this company? What we have checked</summary>
+      <ul className="list-disc space-y-1.5 pb-4 pl-5 leading-relaxed">
+        <li>Company name: confirmed on its listings.</li>
+        <li>Factory address, licences and GMP status: not verified by us. <Link to="/guides/check-who-gmp-status-india" className={link}>How to check a factory yourself</Link>.</li>
+        <li>Relationship: {name} is named because it markets these products. It is not a partner of OneTrueDose.</li>
+        <li>Licensed businesses can <Link to="/business-enquiry" state={{ products: `Products marketed by ${name}:\n` }} className={link}>send a business enquiry</Link> about these products.</li>
+      </ul>
+    </details>
   );
 }

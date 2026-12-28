@@ -1,3 +1,4 @@
+import { trackContactLink } from "../lib/visit";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Envelope } from "../lib/api";
@@ -55,6 +56,9 @@ export default function Footer() {
         {QUOTES_ONLY && (
           <FooterCol title="Enquire from">
             <FooterLink to="/business-enquiry">Business enquiry form</FooterLink>
+            <FooterLink to="/pharmaceutical-suppliers-india">Suppliers in India</FooterLink>
+            <FooterLink to="/source-generic-medicines-india">Generic medicines</FooterLink>
+            <FooterLink to="/wholesale-medicine-procurement">Wholesale procurement</FooterLink>
             {ENQUIRY_MARKETS.map((m) => (
               <FooterLink key={m.code} to={m.path}>
                 {m.name}
@@ -69,7 +73,7 @@ export default function Footer() {
             <FooterLink to="/enquiry">Make an enquiry</FooterLink>
             {QUOTES_ONLY && CONTACT_EMAIL && (
               <li>
-                <a href={`mailto:${CONTACT_EMAIL}`} className="break-all text-ink-300 transition-colors hover:text-white">
+                <a href={`mailto:${CONTACT_EMAIL}`} onClick={() => trackContactLink("email")} className="break-all text-ink-300 transition-colors hover:text-white">
                   {CONTACT_EMAIL}
                 </a>
               </li>
@@ -109,6 +113,7 @@ export default function Footer() {
           <FooterLink to="/about">About {BRAND_NAME}</FooterLink>
           {QUOTES_ONLY && (
             <>
+              <FooterLink to="/guides">Buyer guides</FooterLink>
               <FooterLink to="/trust">Trust &amp; safety</FooterLink>
               <FooterLink to="/enquiry-status">Check enquiry status</FooterLink>
               <FooterLink to="/trust#report">Report a concern</FooterLink>

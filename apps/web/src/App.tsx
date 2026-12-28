@@ -35,6 +35,7 @@ const Quote = page(() => import("./pages/Quote"));
 const Trust = page(() => import("./pages/Trust"));
 const CountryPage = page(() => import("./pages/CountryPage"));
 const BusinessEnquiry = page(() => import("./pages/BusinessEnquiry"));
+const Sourcing = page(() => import("./pages/Sourcing"));
 const TrustTopic = page(() => import("./pages/TrustTopic"));
 const Guide = page(() => import("./pages/Guide"));
 const EnquiryStatus = page(() => import("./pages/EnquiryStatus"));
@@ -179,6 +180,9 @@ export default function App() {
               <Route path="/ingredients/:slug" element={<Ingredient />} />
               <Route path="/enquiry-status" element={<EnquiryStatus />} />
               <Route path="/business-enquiry" element={<BusinessEnquiry />} />
+              {["/pharmaceutical-suppliers-india", "/source-generic-medicines-india", "/wholesale-medicine-procurement"].map((path) => (
+                <Route key={path} path={path} element={<Sourcing />} />
+              ))}
               {["/guides", ...GUIDE_SLUGS.map((s) => `/guides/${s}`)].map((path) => (
                 <Route key={path} path={path} element={<Guide />} />
               ))}

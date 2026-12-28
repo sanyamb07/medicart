@@ -4,11 +4,14 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import Root from "./Root";
 import { boot, whenIdle } from "./lib/hydration";
+import { startVisit } from "./lib/visit";
 
 // The deploy's commit id. Being in the entry chunk, it gives every deploy a
 // new entry file name, so an entry cached wrongly at the edge during one
 // rollout (Pages serving index.html before the file exists) can never stick.
 document.documentElement.dataset.build = import.meta.env.VITE_BUILD_REV ?? "dev";
+
+startVisit();
 
 const queryClient = new QueryClient({
   defaultOptions: {
