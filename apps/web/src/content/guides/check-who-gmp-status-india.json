@@ -1,0 +1,312 @@
+{
+ "title": "How to Check WHO-GMP Status of an Indian Manufacturer",
+ "seoTitle": "How to Check WHO-GMP Status of an Indian Manufacturer",
+ "description": "Use India's official CDSCO list to check a manufacturer's WHO-GMP status: match the site, address and product type, and see what the list can't prove.",
+ "summary": "Match the certificate to the entry for the same factory in CDSCO's published list, then ask the state authority that issued it to confirm it. The list is dated, so neither an entry nor a gap settles the question alone.",
+ "checked": "2026-12-29",
+ "blocks": [
+  {
+   "h2": "How to verify a WHO-GMP certificate: the short answer"
+  },
+  {
+   "ol": [
+    "Take the site address, product category, certificate number and validity date from the certificate.",
+    "Open the latest WHO-GMP list on the website of India's Central Drugs Standard Control Organisation (CDSCO) and find the entry for the same company at the same address.",
+    "Compare the category and the date. Write down the list's own status date.",
+    "Ask the authority named on the certificate to confirm the number, site and validity."
+   ]
+  },
+  {
+   "p": "Step 4 is the confirmation. Steps 1 to 3 tell you what to ask about."
+  },
+  {
+   "note": "**The list we used.** CDSCO's page shows the current list as \"Upto 31st December 2025\", with a release date of 17 June 2026. We opened it on 29 December 2026, when it was a year behind. The versions before it had status dates of March 2024 and December 2022, so expect gaps between updates."
+  },
+  {
+   "h2": "Who issues the certificate, and what it means"
+  },
+  {
+   "p": "The World Health Organization (WHO) doesn't issue these certificates or inspect the factory for them. It publishes good manufacturing practice (GMP) standards and a [certification scheme](https://www.who.int/publications/m/item/annex-9-trs-1033) that national regulators use when medicines cross borders. Its guidelines say certificates under the scheme should not carry the WHO logo. A large WHO emblem is therefore a reason to ask questions, not a reassurance."
+  },
+  {
+   "p": "In India, manufacturers [apply through ONDLS](https://statedrugs.gov.in/SFDA/resources/app_srv/SFDA/startup/user-mannual/User%20Manual%20for%20WHO-GMP%20COPP%2027th%20april.pdf), the national licensing portal, and the state licensing authority handles the application. CDSCO [required online applications](https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/COPP%20Circular%20reminder.pdf) from 15 August 2025. Certificates issued before then may look different."
+  },
+  {
+   "p": "Two documents are often confused:"
+  },
+  {
+   "table": {
+    "head": [
+     "Document",
+     "What it covers",
+     "Question it answers"
+    ],
+    "rows": [
+     [
+      "WHO-GMP certificate",
+      "A manufacturing site and the products or categories covered there",
+      "Has the authority accepted this site against WHO's GMP standard?"
+     ],
+     [
+      "Certificate of a pharmaceutical product (CoPP or CPP)",
+      "One product, for a named importing country",
+      "What is this product's status in India, and does its site meet GMP?"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "If your regulator asks for a CoPP, a WHO-GMP certificate isn't a substitute. Our guide to [supplier documents and what each one proves](/guides/documents-to-request-indian-pharmaceutical-supplier) covers both."
+  },
+  {
+   "h2": "Check the CDSCO list, step by step"
+  },
+  {
+   "ol": [
+    "**Open the list at its source.** Go to CDSCO's [Industry: Miscellaneous page](https://cdsco.gov.in/opencms/opencms/en/industry/Industry-Miscellaneous) and look for the entry on WHO-GMP manufacturing units for Certificates of Pharmaceutical Products. Don't rely on a copy the supplier sends.",
+    "**Note the status date and the release date.** The first tells you how old the information is.",
+    "**Search the PDF for the address, not only the name.** It runs to 373 pages, grouped by state. Try the plot number, industrial area or town. Companies with several factories have several entries, and spellings vary.",
+    "**Compare the unit.** Check the unit number, plot, area and district against the certificate. The same company at another address is another site.",
+    "**Compare the category.** Tablets, injections, beta-lactams and bulk drugs are listed separately in many entries.",
+    "**Read the date carefully, if there is one.** Formats change from state to state."
+   ]
+  },
+  {
+   "h3": "The layout changes by state"
+  },
+  {
+   "p": "These are the differences we found in the current list:"
+  },
+  {
+   "table": {
+    "head": [
+     "What you may see",
+     "Example of where",
+     "What to do"
+    ],
+    "rows": [
+     [
+      "No validity date",
+      "Most entries under Telangana",
+      "Take the date from the certificate and ask the issuer to confirm it"
+     ],
+     [
+      "Month before day, such as 8/22/2027",
+      "Gujarat",
+      "Don't read it as day and month. 3/9/2028 is ambiguous, so confirm it"
+     ],
+     [
+      "Day before month",
+      "Maharashtra, Rajasthan",
+      "Read normally, but check against the certificate"
+     ],
+     [
+      "Long lists of individual products",
+      "Punjab",
+      "Search for your product, strength and form"
+     ],
+     [
+      "An office address instead of the factory",
+      "Some entries under Maharashtra",
+      "Ask which licensed site the entry refers to"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Expired dates are common, because the list ages. We counted the dates printed in two large sections. By 29 December 2026, 637 of 1,759 dates under Gujarat (36%) and 128 of 535 under Maharashtra (24%) had passed. That doesn't mean those sites lost their status: many will have renewed since. It means the list can't tell you, and the issuer can."
+  },
+  {
+   "h2": "Worked example: a comparison sheet"
+  },
+  {
+   "p": "This sheet uses the list's own columns. It names no company, because an example here could be mistaken for a recommendation."
+  },
+  {
+   "table": {
+    "head": [
+     "Field",
+     "On the certificate",
+     "In the list",
+     "If they differ"
+    ],
+    "rows": [
+     [
+      "Company",
+      "Copy the full legal name",
+      "Copy the entry exactly",
+      "Ask for the authority's record of the name change"
+     ],
+     [
+      "Site address",
+      "Unit, plot, area, district, state",
+      "Same detail",
+      "Treat as a different site until explained"
+     ],
+     [
+      "Category",
+      "Dosage forms and any special class",
+      "Same detail",
+      "Your product isn't covered by this entry"
+     ],
+     [
+      "Validity",
+      "From and to dates",
+      "Date, or \"not shown\"",
+      "Ask the issuer for the current position"
+     ],
+     [
+      "Certificate number",
+      "Copy it",
+      "Usually not shown",
+      "Confirm with the issuer"
+     ],
+     [
+      "Source",
+      "Issuing authority",
+      "List status date and page number",
+      "Keep both on file"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Suppose the certificate says \"Unit II, tablets and capsules\". The list has the same company at Unit I for tablets, and at Unit II for bulk drugs only. The name matches twice, yet neither entry supports the product you want. The next message goes to the issuing authority, with the certificate number and the Unit II address."
+  },
+  {
+   "h2": "Five mismatches to question"
+  },
+  {
+   "ul": [
+    "**Another unit.** The certificate is genuine but belongs to a different factory from the one that will make your batch.",
+    "**An old company name.** Some entries still carry former names. Ask for the document that records the change.",
+    "**The wrong dosage form.** An entry for tablets doesn't cover an injection or a cream.",
+    "**Bulk drug only.** Many entries cover active ingredients, not finished medicines.",
+    "**A passed date.** Ask for the renewed certificate. If the supplier says renewal is pending, ask the authority what the status is today."
+   ]
+  },
+  {
+   "h2": "If the manufacturer isn't on the list"
+  },
+  {
+   "p": "A missing entry doesn't prove that a certificate is false. It may have been issued after the status date, or the entry may use another name or address. A WHO-GMP certificate also isn't the same as a manufacturing licence, and a licensed manufacturer may not have one."
+  },
+  {
+   "p": "Ask the supplier for the certificate and the name of the issuing office. Then contact that office using details from its own website, not from the certificate. For most sites that is the drug control office of the state where the factory stands. The ONDLS portal also has a [licence verification search](https://statedrugs.gov.in), but we couldn't confirm that it covers WHO-GMP certificates."
+  },
+  {
+   "h2": "What the list doesn't prove"
+  },
+  {
+   "ul": [
+    "**The quality of your batch.** That needs the batch's own [certificate of analysis](/guides/read-certificate-of-analysis-medicines), and testing where your procedures call for it.",
+    "**Acceptance by your regulator.** Each regulator decides for itself. The FDA, for example, [requires](https://www.fda.gov/drugs/human-drug-imports/importing-prescription-drugs) new drugs to have its approval before marketing, and foreign establishments to register with it.",
+    "**Permission to import.** That depends on your licence, the product's status in your market and your regulator's rules.",
+    "**The seller's right to supply.** The list is about factories. A trader can send you a genuine certificate for a factory it has no agreement with."
+   ]
+  },
+  {
+   "h2": "Checklist to keep on file"
+  },
+  {
+   "check": [
+    "List downloaded from CDSCO, with status date, release date and page number",
+    "Company, unit and full address match the certificate",
+    "Category covers the exact dosage form",
+    "Validity date read in the right format, and still current",
+    "Certificate confirmed by the issuing authority, with name, date and reply saved",
+    "The same site named on the product's label, licence and certificate of analysis",
+    "Next check date in the diary, before the certificate expires"
+   ]
+  },
+  {
+   "h2": "Questions buyers ask"
+  },
+  {
+   "h3": "Is WHO-GMP the same as approval by WHO?"
+  },
+  {
+   "p": "No. National or state authorities issue the certificate against WHO's published standard. WHO has a separate [prequalification programme](https://extranet.who.int/prequal/medicines/prequalified/finished-pharmaceutical-products) for specific products, with its own public list."
+  },
+  {
+   "h3": "How often is the CDSCO list updated?"
+  },
+  {
+   "p": "We found no published schedule. The last three versions have status dates of December 2022, March 2024 and December 2025."
+  },
+  {
+   "h3": "Can I accept a certificate if the list agrees with it?"
+  },
+  {
+   "p": "Agreement is a good sign, but the list is a dated copy. For a new supplier, get confirmation from the issuer as well."
+  },
+  {
+   "h3": "Does OneTrueDose check WHO-GMP certificates?"
+  },
+  {
+   "p": "We haven't published any supplier verification yet, and naming a [manufacturer in our catalogue](/manufacturers) says nothing about its GMP status. Our [supplier verification page](/trust/supplier-verification) shows where things stand."
+  },
+  {
+   "h2": "Next step"
+  },
+  {
+   "p": "Are you a licensed importer checking a particular Indian manufacturer? Include the manufacturer, site and product in a [business enquiry](/business-enquiry), with the documents your market needs."
+  }
+ ],
+ "references": [
+  {
+   "label": "CDSCO: Industry, Miscellaneous (WHO-GMP manufacturing units list)",
+   "href": "https://cdsco.gov.in/opencms/opencms/en/industry/Industry-Miscellaneous",
+   "date": "Released 17 June 2026; status to 31 December 2025"
+  },
+  {
+   "label": "CDSCO circular: WHO-GMP (CoPP) applications through ONDLS",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/COPP%20Circular%20reminder.pdf",
+   "date": "7 August 2025"
+  },
+  {
+   "label": "CDSCO circular: Processing of WHO-GMP and CoPP applications",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/WHO%20%20GMP%20COPP.pdf",
+   "date": "26 September 2025"
+  },
+  {
+   "label": "ONDLS user manual for WHO-GMP and CoPP",
+   "href": "https://statedrugs.gov.in/SFDA/resources/app_srv/SFDA/startup/user-mannual/User%20Manual%20for%20WHO-GMP%20COPP%2027th%20april.pdf",
+   "date": "File name says 27 April; year not shown"
+  },
+  {
+   "label": "ONDLS, the national drugs licensing portal",
+   "href": "https://statedrugs.gov.in",
+   "date": "Live service"
+  },
+  {
+   "label": "WHO: certification scheme guidelines (TRS 1033, Annex 9)",
+   "href": "https://www.who.int/publications/m/item/annex-9-trs-1033",
+   "date": "2021"
+  },
+  {
+   "label": "WHO: prequalified finished pharmaceutical products",
+   "href": "https://extranet.who.int/prequal/medicines/prequalified/finished-pharmaceutical-products",
+   "date": "Live database"
+  },
+  {
+   "label": "FDA: Importing prescription drugs",
+   "href": "https://www.fda.gov/drugs/human-drug-imports/importing-prescription-drugs",
+   "date": "Content current 15 June 2026"
+  }
+ ],
+ "related": [
+  {
+   "label": "Documents to request from an Indian supplier",
+   "to": "/guides/documents-to-request-indian-pharmaceutical-supplier"
+  },
+  {
+   "label": "How suppliers are verified",
+   "to": "/trust/supplier-verification"
+  },
+  {
+   "label": "Manufacturers in the catalogue",
+   "to": "/manufacturers"
+  }
+ ]
+}

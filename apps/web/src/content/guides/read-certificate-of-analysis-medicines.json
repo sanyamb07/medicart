@@ -1,0 +1,347 @@
+{
+ "title": "How to Read a Pharmaceutical Certificate of Analysis",
+ "seoTitle": "How to Read a Pharmaceutical Certificate of Analysis",
+ "description": "Check a medicine's certificate of analysis against the WHO model: laboratory, batch, limits, results and signature, plus the gaps that need a question.",
+ "summary": "Match the batch to the pack, compare every result with its limit, and confirm the certificate with the laboratory that issued it. The word \"complies\" at the bottom is the last thing to read.",
+ "checked": "2026-12-29",
+ "blocks": [
+  {
+   "h2": "The short answer"
+  },
+  {
+   "ol": [
+    "**Match it.** Product, strength, form, batch number and dates must agree with the pack in front of you.",
+    "**Read across.** Each test needs a limit and a result. Compare them yourself.",
+    "**Confirm it.** Ask the issuing laboratory, using contact details you found independently, whether it issued this certificate with these results."
+   ]
+  },
+  {
+   "p": "A pharmaceutical certificate of analysis (CoA) reports tests on one batch. If you have only a \"typical\" or sample CoA, you have a description of the product, not evidence about your goods."
+  },
+  {
+   "h2": "What WHO's model certificate lists"
+  },
+  {
+   "p": "WHO publishes a [model certificate of analysis](https://www.who.int/publications/m/item/trs1010-annex4). It was written mainly for independent testing laboratories, and layout is left to the issuer, so a manufacturer's own CoA may look different or leave some items out. Use this as a list of questions, not a pass mark."
+  },
+  {
+   "table": {
+    "head": [
+     "Item in the WHO model",
+     "Why you care"
+    ],
+    "rows": [
+     [
+      "Name and address of the laboratory",
+      "Tells you who to call"
+     ],
+     [
+      "Certificate number, and page numbers on every page",
+      "Shows whether a page is missing"
+     ],
+     [
+      "Who asked for the test, date received, sample number and quantity",
+      "Links the paper to a real sample"
+     ],
+     [
+      "Product name, form, strength, pack, batch number, expiry and manufacturing dates",
+      "Links the paper to your goods"
+     ],
+     [
+      "Original manufacturer, and any repacker or trader",
+      "Shows where the product came from"
+     ],
+     [
+      "Specification, test methods and limits",
+      "Without limits, a result means little"
+     ],
+     [
+      "Results, as numbers where that applies",
+      "Lets you compare for yourself"
+     ],
+     [
+      "Tests done by a subcontractor, marked as such",
+      "Shows who did the work"
+     ],
+     [
+      "Conclusion, date and authorised signature",
+      "Someone takes responsibility for it"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "A specimen to practise on"
+  },
+  {
+   "p": "This is an invented example. The product, company, batch and figures don't exist, and the limits aren't a guide for any real medicine. Four problems are planted in it. Look for them before you read on."
+  },
+  {
+   "p": "**SPECIMEN: FICTIONAL, NOT A REAL CERTIFICATE**"
+  },
+  {
+   "table": {
+    "head": [
+     "Field",
+     "Entry"
+    ],
+    "rows": [
+     [
+      "Product",
+      "Specimen Tablets 100 mg"
+     ],
+     [
+      "Batch number",
+      "SPEC-001"
+     ],
+     [
+      "Manufactured / expires",
+      "03/2026 / 02/2028"
+     ],
+     [
+      "Sample received",
+      "14 April 2026"
+     ],
+     [
+      "Certificate date",
+      "9 April 2026"
+     ],
+     [
+      "Issued by",
+      "Quality control laboratory (no address given)"
+     ],
+     [
+      "Page",
+      "1 of 2 (page 2 not supplied)"
+     ]
+    ]
+   }
+  },
+  {
+   "table": {
+    "head": [
+     "Test",
+     "Limit",
+     "Result"
+    ],
+    "rows": [
+     [
+      "Description",
+      "White, round tablet",
+      "White, round tablet"
+     ],
+     [
+      "Identification",
+      "Positive",
+      "Positive"
+     ],
+     [
+      "Assay",
+      "95.0% to 105.0% of the stated amount",
+      "98.7%"
+     ],
+     [
+      "Dissolution",
+      "Not less than 80% (Q) in 30 minutes",
+      "Complies"
+     ],
+     [
+      "Any single impurity",
+      "Not more than 0.20%",
+      "0.24%"
+     ],
+     [
+      "**Conclusion**",
+      "",
+      "**Complies with the specification**"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "**What is wrong with it?**"
+  },
+  {
+   "ol": [
+    "**The certificate is dated before the sample arrived.** It may be a typing error, but someone must explain and correct it.",
+    "**An impurity is over its limit.** 0.24% is above 0.20%, yet the conclusion says the batch complies. This is the serious one, and it is why you read the rows before the conclusion.",
+    "**Dissolution has no figure.** WHO's model asks for numbers where they apply. Ask for the values.",
+    "**It can't be traced.** There is no laboratory address, and page 2 is missing."
+   ]
+  },
+  {
+   "p": "The description and identification rows are fine as words. Not every test produces a number."
+  },
+  {
+   "h2": "Match it to the pack"
+  },
+  {
+   "p": "Do this with the carton in hand, or a clear photo of it:"
+  },
+  {
+   "ul": [
+    "**Batch number**, character by character. Watch for O and 0, I and 1.",
+    "**Strength, and what it refers to.** The amount may be stated as the active ingredient or as its salt. The pack and the CoA should use the same basis.",
+    "**Dosage form and pack type.** A CoA for a bottle pack isn't about the blister pack.",
+    "**Manufacturing and expiry dates.** Both should agree with the label.",
+    "**Manufacturer and site.** They should match the licence and the [GMP certificate](/guides/check-who-gmp-status-india)."
+   ]
+  },
+  {
+   "h2": "Read the limits, then the results"
+  },
+  {
+   "p": "**Start with the specification.** It may be a pharmacopoeia, such as the Indian (IP), British (BP) or United States (USP), or the manufacturer's own. \"IP\" and \"BP\" monographs for the same medicine can set different tests and limits. If your market requires one of them, a CoA against another may not be enough."
+  },
+  {
+   "p": "**Then check for missing tests.** Compare the list with the specification you agreed, not with what the CoA happens to include. What you expect depends on the form: a sterile injection needs tests that a tablet doesn't. This is work for your quality specialist."
+  },
+  {
+   "p": "**Look at how close each result is to its limit.** A result just inside the limit still passes. If several batches sit near the same limit, ask for the stability data and the trend."
+  },
+  {
+   "p": "**Look at the pattern across batches.** Identical figures to the last decimal place on batch after batch deserve a question, because real measurements vary."
+  },
+  {
+   "p": "**Treat a retest with care.** If a CoA shows a second result, ask what happened to the first one and how the laboratory investigated it."
+  },
+  {
+   "h2": "Certificates reissued by a trader"
+  },
+  {
+   "p": "A trader or repacker may send a CoA on its own letterhead. WHO's guidance is clear on what that needs:"
+  },
+  {
+   "ul": [
+    "the name and address of the laboratory that did the tests",
+    "the name and address of the original manufacturer",
+    "a copy of the original manufacturer's CoA, attached"
+   ]
+  },
+  {
+   "p": "If the attachment is missing, ask for it. If the supplier won't say who made the product, stop there: the CoA can't be confirmed."
+  },
+  {
+   "h2": "Red flags, and how to confirm a CoA"
+  },
+  {
+   "table": {
+    "head": [
+     "What you see",
+     "What to do"
+    ],
+    "rows": [
+     [
+      "Uneven fonts, misaligned figures or a pasted signature",
+      "Ask the laboratory for a copy directly"
+     ],
+     [
+      "\"Complies\" for every test, with no figures",
+      "Ask for the numerical results"
+     ],
+     [
+      "No limits, or no named specification",
+      "Ask for the specification and its version"
+     ],
+     [
+      "Batch number differs from the pack",
+      "Don't accept the goods against it"
+     ],
+     [
+      "Same results on several batches",
+      "Ask for the underlying test records"
+     ],
+     [
+      "Only a mobile number or free email address for the laboratory",
+      "Find the laboratory's contact details elsewhere"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "To confirm it, send the certificate to the manufacturer's quality department or the testing laboratory. Ask three things: did you issue this number, for this batch, and with these results? A \"yes\" to the first alone isn't enough, because figures on a genuine certificate can be altered. Keep the reply with the batch record."
+  },
+  {
+   "p": "If the answers don't add up, keep the goods apart and follow your procedure for suspect products, including any duty to tell your regulator."
+  },
+  {
+   "h2": "What a CoA can't tell you"
+  },
+  {
+   "ul": [
+    "**Whether every pack is good.** Tests are done on a sample.",
+    "**What happened after testing.** Heat or damp in transit won't show. WHO's [storage and distribution guidance](https://www.who.int/publications/m/item/trs-1025-annex-7) covers the checks at receipt.",
+    "**Whether the factory follows GMP.** That is a separate question with separate evidence.",
+    "**Whether the product is authorised in your market.**",
+    "**Things nobody tested for.** A CoA answers only the tests on its list."
+   ]
+  },
+  {
+   "p": "For a new supplier or a higher-risk product, independent testing of the goods you received may be justified. Sampling and testing need a written plan and a qualified laboratory."
+  },
+  {
+   "h2": "Questions buyers ask"
+  },
+  {
+   "h3": "Can an assay result be above 100%?"
+  },
+  {
+   "p": "Yes. Limits usually run on both sides of 100%, so a result such as 101.2% can be within specification. Compare it with the printed limits."
+  },
+  {
+   "h3": "Is a CoA the same as a batch certificate?"
+  },
+  {
+   "p": "No. In WHO's certification scheme, a [batch certificate](https://www.who.int/publications/m/item/annex-9-trs-1033) also gives the product's authorisation details, and the CoA is attached to it."
+  },
+  {
+   "h3": "Does the laboratory need ISO/IEC 17025 accreditation?"
+  },
+  {
+   "p": "WHO's model says an accredited laboratory should refer to its accreditation when it relates to the analysis. Whether you need an accredited laboratory depends on your regulator and your own procedures."
+  },
+  {
+   "h3": "Does OneTrueDose check CoAs?"
+  },
+  {
+   "p": "No. Batch documents come from the supplier, and we don't vouch for them. See [product authenticity and documentation](/trust/product-documentation)."
+  },
+  {
+   "h2": "Next step"
+  },
+  {
+   "p": "Licensed importers can ask for batch documents from the start. State in your [business enquiry](/business-enquiry) that you need a CoA for each batch, and name the specification your market requires. For the rest of the file, see [which documents to request](/guides/documents-to-request-indian-pharmaceutical-supplier)."
+  }
+ ],
+ "references": [
+  {
+   "label": "WHO: certification scheme guidelines (TRS 1033, Annex 9)",
+   "href": "https://www.who.int/publications/m/item/annex-9-trs-1033",
+   "date": "2021"
+  },
+  {
+   "label": "WHO: model certificate of analysis (TRS 1010, Annex 4)",
+   "href": "https://www.who.int/publications/m/item/trs1010-annex4",
+   "date": "2018"
+  },
+  {
+   "label": "WHO: good storage and distribution practices (TRS 1025, Annex 7)",
+   "href": "https://www.who.int/publications/m/item/trs-1025-annex-7",
+   "date": "2020"
+  }
+ ],
+ "related": [
+  {
+   "label": "Product authenticity and documentation",
+   "to": "/trust/product-documentation"
+  },
+  {
+   "label": "Documents to request from an Indian supplier",
+   "to": "/guides/documents-to-request-indian-pharmaceutical-supplier"
+  },
+  {
+   "label": "Check a manufacturer's WHO-GMP status",
+   "to": "/guides/check-who-gmp-status-india"
+  }
+ ]
+}

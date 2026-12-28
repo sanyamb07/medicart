@@ -1,0 +1,342 @@
+{
+ "title": "How to Evaluate an Indian Pharmaceutical Supplier: A Step-by-Step Guide",
+ "seoTitle": "How to Evaluate an Indian Pharmaceutical Supplier",
+ "description": "A step-by-step check for licensed importers: who the supplier is, what its licence covers, who makes the product, and when to walk away.",
+ "summary": "Seven checks, cheapest first. The early ones take a few emails and remove most unsuitable suppliers, so you spend audits, samples and legal time only on the ones that are left.",
+ "checked": "2026-12-29",
+ "blocks": [
+  {
+   "h2": "Pharmaceutical supplier qualification: the short answer"
+  },
+  {
+   "p": "Work in this order, and stop when a check fails without a good explanation:"
+  },
+  {
+   "table": {
+    "head": [
+     "#",
+     "Check",
+     "Evidence that settles it"
+    ],
+    "rows": [
+     [
+      "1",
+      "What kind of company is this?",
+      "A plain written answer, matching its licence"
+     ],
+     [
+      "2",
+      "Does the company exist, and is it licensed?",
+      "Confirmation from the register and the licensing authority"
+     ],
+     [
+      "3",
+      "Who makes the product, and where?",
+      "The site address on the label, licence and GMP certificate"
+     ],
+     [
+      "4",
+      "May this company supply this product?",
+      "A letter or agreement, confirmed by the manufacturer"
+     ],
+     [
+      "5",
+      "Can it go to your market?",
+      "Your regulator's requirements, checked by you"
+     ],
+     [
+      "6",
+      "Is the quality evidence sound?",
+      "Site, product and batch documents that agree"
+     ],
+     [
+      "7",
+      "Does it hold up in practice?",
+      "Audit, samples, and how the supplier handles problems"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "If you haven't settled your own licence and your regulator's rules yet, begin with the [sourcing checklist](/guides/sourcing-checklist-for-licensed-buyers)."
+  },
+  {
+   "h2": "1. Who are you dealing with?"
+  },
+  {
+   "p": "\"Supplier\" can mean several kinds of company, and each one can prove different things. All of them can be legitimate. The problem is a company that describes itself as one and turns out to be another."
+  },
+  {
+   "table": {
+    "head": [
+     "Type",
+     "What it does",
+     "What to ask for first"
+    ],
+    "rows": [
+     [
+      "Manufacturer",
+      "Makes the product at its own licensed site",
+      "Manufacturing licence, Form 25 or 28"
+     ],
+     [
+      "Loan licensee",
+      "Holds a licence to make its products in another licensee's factory",
+      "Form 25A or 28A, and the actual factory's details"
+     ],
+     [
+      "Marketer",
+      "Sells under its own name a product that someone else makes",
+      "The agreement with the manufacturer"
+     ],
+     [
+      "Wholesaler",
+      "Buys and sells finished medicines",
+      "Wholesale licence, Form 20B or 21B"
+     ],
+     [
+      "Merchant exporter",
+      "Exports goods made by others",
+      "Which drug licence it holds, and the manufacturer's written support"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Under India's [Drugs Rules](https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/Drugs%20Rules,%201945.pdf), a marketer needs an agreement with the manufacturer (rule 84D) and shares responsibility for quality with it (rule 84E). So \"we only market it\" isn't a reason to refuse a quality question."
+  },
+  {
+   "p": "**Ask this first:** \"Are you the manufacturer of this product? If not, who is, at which address, and what is your relationship with them?\" A genuine trader will have a ready answer."
+  },
+  {
+   "h2": "2. Identity and licences"
+  },
+  {
+   "p": "Collect the legal name, registration number, registered address and drug licence number. Then check them at the source:"
+  },
+  {
+   "ul": [
+    "**Company register.** In India, companies and limited liability partnerships are on the Ministry of Corporate Affairs register. Sole traders and ordinary partnerships aren't, so ask those for other official registration papers.",
+    "**Drug licence.** Ask the state licensing authority, or try the [licence search](https://statedrugs.gov.in). Check the firm, address, form number and status.",
+    "**Bank account.** The account name should match the licensed company. Confirm any change of bank details by phone, on a number you already had."
+   ]
+  },
+  {
+   "p": "Check that the names are the same, not similar. Groups often have several companies with nearly the same name, and only one may hold the licence."
+  },
+  {
+   "h2": "3 and 4. The product, its maker and the right to supply it"
+  },
+  {
+   "p": "Ask for a clear photo of the current label. Indian labels must carry the manufacturer's name and the address of the premises where the drug was made, under rule 96. If a marketer is involved, its name and address appear too. That address should match the licence and the GMP certificate."
+  },
+  {
+   "p": "Then ask for evidence that the supplier may sell this product to you, for your market. A useful letter from the manufacturer:"
+  },
+  {
+   "ul": [
+    "names the product, strength and form",
+    "names the supplier and your country",
+    "is dated, with an end date",
+    "is signed by someone you can reach through the manufacturer's own switchboard"
+   ]
+  },
+  {
+   "p": "Call the manufacturer. A genuine letter can be out of date or cover another territory."
+  },
+  {
+   "p": "Some products need extra permission in India too. Making drugs that are unapproved or banned there, or that count as new drugs, solely for export needs a no-objection certificate. A CDSCO [circular of August 2018](https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/NOCintenew.pdf) moved that job to the state licensing authorities. Controlled drugs have separate rules. Rules on export permission have changed before, so ask the supplier which category your product falls into, and to show the current permission."
+  },
+  {
+   "h2": "5. Your market"
+  },
+  {
+   "p": "A good Indian supplier can't make a product acceptable to your regulator. Find out these points yourself:"
+  },
+  {
+   "ul": [
+    "Does the product need an authorisation in your country, and does this exact product have one?",
+    "Must the factory be registered, inspected or listed by your regulator?",
+    "Does your licence cover importing this type of product from India?"
+   ]
+  },
+  {
+   "p": "Regulators' own records can help here, because the supplier doesn't control them. The UK's [MHRA GMP database](https://cms.mhra.gov.uk/mhra/gmp) can be filtered by country, including India, and shows non-compliance statements as well as certificates. WHO publishes its [prequalified finished products](https://extranet.who.int/prequal/medicines/prequalified/finished-pharmaceutical-products). Most Indian sites won't appear in either, and absence isn't a black mark. A relevant entry is evidence, and a non-compliance statement is a reason to stop and read."
+  },
+  {
+   "h2": "6. Quality evidence"
+  },
+  {
+   "p": "WHO's [guidance for procurement agencies](https://www.who.int/publications/m/item/trs-986-annex-3) says an approved list should be specific to both product and manufacturing site. That is a good rule for any importer: don't approve \"a supplier\", approve **this product, from this site, through this supplier**."
+  },
+  {
+   "table": {
+    "head": [
+     "Level",
+     "Evidence",
+     "Guide"
+    ],
+    "rows": [
+     [
+      "Site",
+      "GMP certificate, confirmed with the issuer",
+      "[Checking WHO-GMP status](/guides/check-who-gmp-status-india)"
+     ],
+     [
+      "Product",
+      "CoPP or the authorisation evidence your regulator accepts, specification, stability",
+      "[Documents and what they prove](/guides/documents-to-request-indian-pharmaceutical-supplier)"
+     ],
+     [
+      "Batch",
+      "Certificate of analysis for the batch you will receive",
+      "[Reading a CoA](/guides/read-certificate-of-analysis-medicines)"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "What a marketplace \"verified\" badge covers"
+  },
+  {
+   "p": "Read the platform's definition. IndiaMART's help page, for example, [says](https://help.indiamart.com/knowledge-base/benefits-of-verified-supplier/) verified suppliers are those \"whose email, company name & contact details are verified via a verification call by IndiaMART employees\"."
+  },
+  {
+   "p": "That tells you someone answered the phone. It doesn't mention drug licences, GMP or the right to sell a product. Other platforms define their badges differently, so check each one."
+  },
+  {
+   "p": "Apply the same test to us. OneTrueDose hasn't published any supplier verification yet, no product or supplier here carries a badge, and some of our own company details are still marked as pending. Our [supplier verification page](/trust/supplier-verification) says what a check will cover."
+  },
+  {
+   "h2": "7. Audits, samples and conduct"
+  },
+  {
+   "p": "Paperwork is enough to reject a supplier. It may not be enough to approve one. Consider an audit, by your team or a qualified third party, when:"
+  },
+  {
+   "ul": [
+    "the product is sterile, a biological or otherwise higher risk",
+    "you would depend on this site for a large share of your supply",
+    "documents conflict, or an earlier batch had a problem",
+    "your regulator or your quality agreement expects one"
+   ]
+  },
+  {
+   "p": "For samples, agree in advance who draws them, from which batch and who tests them. A sample chosen by the seller shows what it can make, not what it will ship. Check that you may bring samples into your country before any are sent."
+  },
+  {
+   "p": "Watch how the company behaves while you evaluate it. Does it answer the question you asked? Does it say \"we don't have that\" when it doesn't? How would it handle a complaint or a recall? Ask for the recall contact and procedure before the first order."
+  },
+  {
+   "h2": "Scorecard to copy"
+  },
+  {
+   "p": "Mark each line **confirmed**, **open** or **failed**. Avoid adding up points: a high total can hide one failure that matters."
+  },
+  {
+   "copy": "Supplier:                      Product / strength / form:\nManufacturing site:            Destination market:\nAssessed by / date:            Next review:\n\n[ ] Company type stated, and matches its licence\n[ ] Company identity confirmed on an official register\n[ ] Drug licence confirmed with the issuing authority\n[ ] Manufacturing site named, and the same on every document\n[ ] Right to supply confirmed by the manufacturer\n[ ] Indian export permission shown, if the product needs one\n[ ] Destination requirements confirmed with our regulator\n[ ] GMP certificate confirmed with the issuer\n[ ] Product documents reviewed by our quality or regulatory lead\n[ ] Batch CoA process agreed\n[ ] Complaint and recall contacts exchanged\n[ ] Bank details confirmed by phone\n\nDecision: approve this product, site and supplier / hold / reject\nOpen points, owner and due date:"
+  },
+  {
+   "h2": "Reasons to stop"
+  },
+  {
+   "ul": [
+    "The supplier won't name the manufacturer or the site.",
+    "The issuing authority or the manufacturer doesn't recognise a document.",
+    "You are offered prescription medicines without being asked for your licence.",
+    "You are asked to misdescribe goods, values or contents on shipping papers.",
+    "Payment is requested to a personal account, or to a company you haven't checked.",
+    "You are pressed to pay before your checks are finished."
+   ]
+  },
+  {
+   "p": "One missing document may have an innocent explanation. Any item on this list needs a decision from someone senior, in writing."
+  },
+  {
+   "h2": "Questions buyers ask"
+  },
+  {
+   "h3": "Is it better to buy directly from the manufacturer?"
+  },
+  {
+   "p": "Not always. A manufacturer gives you one step fewer to check, but may have minimum quantities you can't meet. A licensed exporter can combine smaller orders. In both cases you need to know the actual site."
+  },
+  {
+   "h3": "How often should we re-evaluate a supplier?"
+  },
+  {
+   "p": "Set the interval by risk, and recheck when a licence or certificate expires, the site or ownership changes, or a quality problem occurs. Your regulator or your licence may set a minimum."
+  },
+  {
+   "h3": "Can a small importer do all this?"
+  },
+  {
+   "p": "Checks 1 to 5 mostly need emails, calls and patience. For audits and technical review, a qualified consultant may cost less than hiring."
+  },
+  {
+   "h2": "Next step"
+  },
+  {
+   "p": "Are you a licensed importer looking for products from India? [Send your product requirements and business credentials](/business-enquiry) for a sourcing enquiry. The [enquiry template](/guides/pharmaceutical-purchase-enquiry-template) shows what to include."
+  }
+ ],
+ "references": [
+  {
+   "label": "ONDLS, the national drugs licensing portal",
+   "href": "https://statedrugs.gov.in",
+   "date": "Live service"
+  },
+  {
+   "label": "WHO: quality assurance for procurement agencies (TRS 986, Annex 3)",
+   "href": "https://www.who.int/publications/m/item/trs-986-annex-3",
+   "date": "2014"
+  },
+  {
+   "label": "WHO: prequalified finished pharmaceutical products",
+   "href": "https://extranet.who.int/prequal/medicines/prequalified/finished-pharmaceutical-products",
+   "date": "Live database"
+  },
+  {
+   "label": "India: Drugs Rules, 1945 (CDSCO copy)",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/Drugs%20Rules,%201945.pdf",
+   "date": "File dated 22 November 2022"
+  },
+  {
+   "label": "CDSCO circular: export-only manufacture of unapproved, banned or new drugs",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/NOCintenew.pdf",
+   "date": "2 August 2018"
+  },
+  {
+   "label": "MHRA: GMP certificates and non-compliance statements",
+   "href": "https://cms.mhra.gov.uk/mhra/gmp",
+   "date": "Live database"
+  },
+  {
+   "label": "IndiaMART: benefits of a verified supplier",
+   "href": "https://help.indiamart.com/knowledge-base/benefits-of-verified-supplier/",
+   "date": "Updated 5 March 2025"
+  }
+ ],
+ "related": [
+  {
+   "label": "Sourcing checklist for licensed buyers",
+   "to": "/guides/sourcing-checklist-for-licensed-buyers"
+  },
+  {
+   "label": "How suppliers are verified",
+   "to": "/trust/supplier-verification"
+  },
+  {
+   "label": "Documents to request from an Indian supplier",
+   "to": "/guides/documents-to-request-indian-pharmaceutical-supplier"
+  },
+  {
+   "label": "Check a manufacturer's WHO-GMP status",
+   "to": "/guides/check-who-gmp-status-india"
+  },
+  {
+   "label": "What to put in a purchase enquiry",
+   "to": "/guides/pharmaceutical-purchase-enquiry-template"
+  }
+ ]
+}

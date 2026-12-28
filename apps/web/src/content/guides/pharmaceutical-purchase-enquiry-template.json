@@ -1,0 +1,241 @@
+{
+ "title": "Pharmaceutical Purchase Enquiry: What to Include (with a Copyable Template)",
+ "seoTitle": "Pharmaceutical Purchase Enquiry: What to Include",
+ "description": "The details an Indian supplier needs to quote for medicines: composition, strength, form, pack, quantity, market and documents. With a template to copy.",
+ "summary": "Twelve details let a supplier decide whether it can help and prepare a price you can compare. Leave one out and the first reply is usually a question.",
+ "checked": "2026-12-29",
+ "blocks": [
+  {
+   "h2": "The short answer: twelve lines"
+  },
+  {
+   "table": {
+    "head": [
+     "#",
+     "Detail",
+     "Why the supplier needs it"
+    ],
+    "rows": [
+     [
+      "1",
+      "Active ingredient and salt",
+      "Identifies the medicine without a brand name"
+     ],
+     [
+      "2",
+      "Strength per unit",
+      "A different strength is a different product"
+     ],
+     [
+      "3",
+      "Dosage form",
+      "Decides which site can make it"
+     ],
+     [
+      "4",
+      "Pack type and size",
+      "Changes cost, artwork and stability data"
+     ],
+     [
+      "5",
+      "Quantity, with its unit",
+      "Avoids confusing tablets with strips or boxes"
+     ],
+     [
+      "6",
+      "One-off or repeat need",
+      "Affects batch planning and price"
+     ],
+     [
+      "7",
+      "Destination country",
+      "Decides whether it can supply at all"
+     ],
+     [
+      "8",
+      "Registration status there",
+      "Shows who has regulatory work to do"
+     ],
+     [
+      "9",
+      "Standard and shelf life",
+      "IP, BP or USP, and the months left on arrival"
+     ],
+     [
+      "10",
+      "Documents needed",
+      "Some take time to obtain"
+     ],
+     [
+      "11",
+      "Your company and licence",
+      "A responsible supplier checks before quoting"
+     ],
+     [
+      "12",
+      "Commercial terms and reply date",
+      "Makes quotations comparable"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "Product: leave no room for guessing"
+  },
+  {
+   "p": "Write the ingredient by its international name, then the salt, strength, form and pack. Our guide to [reading a medicine listing](/guides/reading-a-medicine-listing) explains each term."
+  },
+  {
+   "p": "Three gaps cause most of the questions:"
+  },
+  {
+   "ul": [
+    "**Salt or base.** Say whether the strength refers to the active ingredient or the salt. The questionnaire that UN agencies use to assess medicines asks for [strength in base and salt](https://healthimplementation.undp.org/wp-content/uploads/2026/04/QST-FPP-001-v02-MQAS-IAFPPQ-version-21-Oct2024.pdf) for this reason.",
+    "**Release type.** \"Tablet\" isn't enough if you need prolonged-release or gastro-resistant tablets.",
+    "**Pack.** \"10 x 10\" means ten strips of ten to most sellers. \"100s\" could be a bottle. Write it out."
+   ]
+  },
+  {
+   "p": "If you know only an Indian brand name, look up its composition first, or search the [ingredient pages](/ingredients). Say whether you need that brand or would consider another manufacturer's product with the same composition."
+  },
+  {
+   "h2": "Quantity: name the unit"
+  },
+  {
+   "p": "\"50,000\" could be tablets, strips or boxes. Write \"50,000 tablets (500 boxes of 10 x 10)\"."
+  },
+  {
+   "p": "If the need repeats, give the first order, the expected yearly volume and how firm that figure is. An honest range is more useful than a large number meant to bring the price down. If you want a trial order, say so. The manufacturer may have a minimum batch size, and it is better to learn that at the start."
+  },
+  {
+   "h2": "Destination market and registration"
+  },
+  {
+   "p": "Name the country where the medicine will be *used*, not only where it will be delivered. Then choose the statement that fits:"
+  },
+  {
+   "ul": [
+    "Registered in [country] by us, or by [company], number [X]",
+    "Not registered. We plan to apply and need a dossier",
+    "To be imported under [name of the route], which we have confirmed with the regulator",
+    "Not sure. We are checking with the regulator"
+   ]
+  },
+  {
+   "p": "The last answer is acceptable. Guessing isn't, because the supplier may plan its documents around it. A medicine marketed in India usually has no authorisation elsewhere, so this line often decides whether the enquiry can go further."
+  },
+  {
+   "h2": "Quality and documents"
+  },
+  {
+   "p": "State the pharmacopoeia or specification, the minimum shelf life left on arrival, and any storage needs. For shelf life, give months or a percentage, and say whether it is counted at dispatch or on arrival."
+  },
+  {
+   "p": "List only the documents you will use, by stage. For most first enquiries that means the drug licence, the manufacturing site and its GMP certificate, and whether a certificate of a pharmaceutical product is available for your country. Ask for a certificate of analysis for each batch at order stage. The guide to [supplier documents](/guides/documents-to-request-indian-pharmaceutical-supplier) explains what each one proves."
+  },
+  {
+   "h2": "Your company and licence"
+  },
+  {
+   "p": "Give the legal name, registration number, licence type, number and issuing authority, and a named contact with a business email. Include them in the first message: anyone who will quote for prescription medicines without asking who you are is a supplier to be careful with."
+  },
+  {
+   "p": "On OneTrueDose, these details are required. We [check the business](/trust/buyer-verification) before any quotation."
+  },
+  {
+   "p": "Don't include patient names or health information."
+  },
+  {
+   "h2": "Commercial terms"
+  },
+  {
+   "ul": [
+    "**Currency** for the quotation",
+    "**Delivery term and place**, with the Incoterms version, such as \"CIP [airport], Incoterms 2020\"",
+    "**Transport**: air or sea, and any temperature control",
+    "**Payment**: the methods your company can use",
+    "**Validity**: how long you need the price to hold",
+    "**Reply date**: when you will compare offers"
+   ]
+  },
+  {
+   "p": "If you don't know the right delivery term, ask for two prices on named terms. Quotations on different terms can't be compared."
+  },
+  {
+   "h2": "Template to copy"
+  },
+  {
+   "copy": "Subject: Enquiry – [ingredient, strength, form] – [quantity] – [country]\n\nPRODUCT\nActive ingredient and salt:\nStrength (as base or as salt):\nDosage form and release type:\nPack type and size:\nBrand required, or equivalents considered:\nPharmacopoeia or specification:\n\nQUANTITY\nFirst order (state the unit):\nExpected yearly need, and how firm it is:\n\nMARKET\nCountry of use:\nRegistration status there:\nImport route, if confirmed with the regulator:\n\nQUALITY AND DOCUMENTS\nMinimum shelf life on arrival:\nStorage and transport conditions:\nNeeded with the quotation:\nNeeded with each batch:\n\nOUR COMPANY\nLegal name and registration number:\nLicence type, number and issuing authority:\nContact name, role, business email and phone:\n\nTERMS\nCurrency:\nDelivery term and place (Incoterms version):\nPrice valid until:\nPlease reply by:\n\nPlease also state the manufacturer and site, your relationship with\nthe manufacturer, your minimum quantity, and anything above that\nyou cannot meet."
+  },
+  {
+   "p": "The final request matters most. It invites the supplier to say no to one point instead of staying silent about it."
+  },
+  {
+   "h2": "A weak enquiry and a strong one"
+  },
+  {
+   "p": "**Weak:** \"Please send best price for paracetamol 500, large quantity, urgent, for export.\""
+  },
+  {
+   "p": "The supplier can't tell the form, pack, quantity, country, standard or buyer."
+  },
+  {
+   "p": "**Strong:** \"Paracetamol 500 mg uncoated tablets, BP, blister packs of 10 x 10. First order 500,000 tablets (5,000 boxes), then about 2 million a year, forecast not commitment. For use in [country], where the product isn't registered yet: we would apply and need to know whether a dossier is available. At least 18 months' shelf life on arrival. We are a licensed importer, licence [number], issued by [authority]. Please quote in US dollars, CIP [airport], Incoterms 2020, and name the manufacturing site.\""
+  },
+  {
+   "p": "It takes a few minutes longer to write, and it can be answered without a follow-up call."
+  },
+  {
+   "h2": "Questions buyers ask"
+  },
+  {
+   "h3": "Can I put several products in one enquiry?"
+  },
+  {
+   "p": "Yes. Use one line per product, each with its own strength, form, pack and quantity. Put shared details, such as the market and your licence, once at the top."
+  },
+  {
+   "h3": "Should I give a target price?"
+  },
+  {
+   "p": "You can, if it is realistic and on a stated delivery term. Without the term, it means little. Some buyers prefer to see the first offer."
+  },
+  {
+   "h3": "Does an enquiry commit me to buy?"
+  },
+  {
+   "p": "An enquiry asks for an offer and normally isn't an order. Say \"this is not an order\" if you want to remove doubt, and take advice on contracts."
+  },
+  {
+   "h2": "Next step"
+  },
+  {
+   "p": "You can send these details in our [business enquiry form](/business-enquiry). Paste the product lines into \"Products of interest\" and the other details into \"Anything else\". We check your company and licence first. Whether a product can be supplied depends on the supplier and on your market's rules."
+  }
+ ],
+ "references": [
+  {
+   "label": "UN agencies: finished pharmaceutical product questionnaire",
+   "href": "https://healthimplementation.undp.org/wp-content/uploads/2026/04/QST-FPP-001-v02-MQAS-IAFPPQ-version-21-Oct2024.pdf",
+   "date": "Version 21 October 2024"
+  }
+ ],
+ "related": [
+  {
+   "label": "How to read a medicine listing",
+   "to": "/guides/reading-a-medicine-listing"
+  },
+  {
+   "label": "How business buyers are verified",
+   "to": "/trust/buyer-verification"
+  },
+  {
+   "label": "Documents to request from an Indian supplier",
+   "to": "/guides/documents-to-request-indian-pharmaceutical-supplier"
+  },
+  {
+   "label": "Product ingredients in the catalogue",
+   "to": "/ingredients"
+  }
+ ]
+}

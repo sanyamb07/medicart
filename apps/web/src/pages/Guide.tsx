@@ -4,6 +4,12 @@ import { BRAND_NAME } from "../lib/brand";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { GUIDE_SLUGS, type GuideSlug } from "../lib/guides";
+import GuideBlocks, { type Block } from "../components/GuideBlocks";
+import whoGmp from "../content/guides/check-who-gmp-status-india.json";
+import documents from "../content/guides/documents-to-request-indian-pharmaceutical-supplier.json";
+import evaluate from "../content/guides/evaluate-indian-pharmaceutical-supplier.json";
+import enquiry from "../content/guides/pharmaceutical-purchase-enquiry-template.json";
+import coa from "../content/guides/read-certificate-of-analysis-medicines.json";
 
 // Guides for business buyers (/guides, /guides/:slug).
 //
@@ -20,21 +26,31 @@ import { GUIDE_SLUGS, type GuideSlug } from "../lib/guides";
 //   claims check runs on every guide.
 
 type Section = { h: string; p?: string[]; li?: string[] };
-type Ref = { label: string; href: string };
+type Ref = { label: string; href: string; date?: string };
 type Guide = {
   title: string;
+  /** Shorter title for search results, when the page title is long. */
+  seoTitle?: string;
   description: string;
   summary: string;
   published: string; // ISO date
   updated: string;
-  sections: Section[];
+  sections?: Section[];
+  /** Longer guides: src/content/guides. */
+  blocks?: Block[];
+  /** ISO date the references were last opened and checked. */
+  checked?: string;
   references: Ref[];
   related: { label: string; to: string }[];
 };
 
 const AUTHOR = `${BRAND_NAME} editorial team`;
 const NOT_REVIEWED = "Not yet reviewed by a pharmacist or a lawyer. General information, not professional or legal advice.";
-const nice = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+// Throws on a date that isn't one, so a guide can't be built before its date is set.
+const nice = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+
+// Set both dates on the day a guide is really published.
+const NEW = { published: "2026-12-29", updated: "2026-12-29" };
 
 const GUIDES: Record<GuideSlug, Guide> = {
   "reading-a-medicine-listing": {
@@ -194,6 +210,11 @@ const GUIDES: Record<GuideSlug, Guide> = {
       { label: "Regulatory transparency", to: "/trust/regulatory-transparency" },
     ],
   },
+  "check-who-gmp-status-india": { ...whoGmp, ...NEW },
+  "documents-to-request-indian-pharmaceutical-supplier": { ...documents, ...NEW },
+  "evaluate-indian-pharmaceutical-supplier": { ...evaluate, ...NEW },
+  "pharmaceutical-purchase-enquiry-template": { ...enquiry, ...NEW },
+  "read-certificate-of-analysis-medicines": { ...coa, ...NEW },
 };
 
 const INDEX_TITLE = "Guides for pharmaceutical business buyers";
@@ -265,7 +286,7 @@ function Article({ slug }: { slug: GuideSlug }) {
   const g = GUIDES[slug];
   const path = `/guides/${slug}`;
   useSeo({
-    title: g.title,
+    title: g.seoTitle ?? g.title,
     description: g.description,
     path,
     jsonLd: [
@@ -297,7 +318,8 @@ function Article({ slug }: { slug: GuideSlug }) {
         <div className="sm:col-span-2"><dt className="inline text-ink-500">Review: </dt><dd className="inline text-amber-800">{NOT_REVIEWED}</dd></div>
       </dl>
 
-      {g.sections.map((s) => (
+      {g.blocks && <GuideBlocks blocks={g.blocks} />}
+      {g.sections?.map((s) => (
         <section key={s.h} className="mt-7">
           <h2 className="text-lg font-semibold text-ink-900">{s.h}</h2>
           {s.p?.map((p) => <p key={p} className="mt-3 leading-relaxed text-ink-700">{p}</p>)}
@@ -312,10 +334,12 @@ function Article({ slug }: { slug: GuideSlug }) {
       {g.references.length > 0 && (
         <section className="mt-8">
           <h2 className="text-lg font-semibold text-ink-900">References</h2>
+          {g.checked && <p className="mt-2 text-sm text-ink-600">Opened and checked on {nice(g.checked)}. Rules change, so check the source before you rely on it.</p>}
           <ul className="mt-2 list-disc pl-5 text-sm">
             {g.references.map((r) => (
               <li key={r.href}>
                 <a href={r.href} className="inline-block py-2.5 text-brand-700 underline" rel="noopener noreferrer" target="_blank">{r.label}</a>
+                {r.date && <span className="block text-ink-500">{r.date}</span>}
               </li>
             ))}
           </ul>

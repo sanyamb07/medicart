@@ -1,0 +1,334 @@
+{
+ "title": "Documents to Request from an Indian Pharmaceutical Supplier and What Each One Proves",
+ "seoTitle": "Documents to Request from an Indian Pharma Supplier",
+ "description": "CoA, CoPP, GMP certificate, manufacturing licence and free sale certificate: what each one proves, who issues it, and how a licensed importer checks it.",
+ "summary": "No single document covers a supplier, a factory, a product and a batch. Ask for one that answers each question, then check that the names, addresses and product details agree across all of them.",
+ "checked": "2026-12-29",
+ "blocks": [
+  {
+   "h2": "Pharmaceutical export documents: the short answer"
+  },
+  {
+   "table": {
+    "head": [
+     "Document",
+     "What it covers",
+     "Who issues it",
+     "How to check it"
+    ],
+    "rows": [
+     [
+      "Manufacturing licence",
+      "A company, a site and the drugs it may make there",
+      "State licensing authority, with central approval for some products",
+      "Ask the authority, or search the licensing portal"
+     ],
+     [
+      "Wholesale licence",
+      "A company's right to sell drugs wholesale from named premises",
+      "State licensing authority",
+      "Same"
+     ],
+     [
+      "WHO-GMP certificate",
+      "A site and the products or categories covered",
+      "State licensing authority",
+      "[Compare with the CDSCO list](/guides/check-who-gmp-status-india), then ask the issuer"
+     ],
+     [
+      "Certificate of a pharmaceutical product (CoPP)",
+      "One product: its status in India and its site's GMP status",
+      "The certifying authority in India",
+      "Ask the issuer. Your regulator can also ask"
+     ],
+     [
+      "Free sale certificate",
+      "A statement that a product may be sold in the issuing country",
+      "State licensing authority",
+      "Ask the issuer, and read what it actually says"
+     ],
+     [
+      "Certificate of analysis (CoA)",
+      "One batch: tests, limits and results",
+      "The manufacturer or a testing laboratory",
+      "[Check it line by line](/guides/read-certificate-of-analysis-medicines), then ask the laboratory"
+     ],
+     [
+      "Invoice, packing list, certificate of origin",
+      "One shipment",
+      "Seller, or a chamber or agency for origin",
+      "Match to the order and to the packs"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "Four questions, four kinds of proof"
+  },
+  {
+   "p": "Requests for \"all certificates\" usually bring back a folder that proves one thing several times. Ask four separate questions instead:"
+  },
+  {
+   "ol": [
+    "**Is the company licensed** to make or sell medicines?",
+    "**Does the factory meet GMP** for this type of product?",
+    "**What is the product's status** with the authority that certified it?",
+    "**Did this batch pass** its tests?"
+   ]
+  },
+  {
+   "p": "A strong answer to one doesn't fill a gap in another. A valid GMP certificate says nothing about batch results, and a perfect CoA doesn't show that the seller may supply the product."
+  },
+  {
+   "h2": "Company and site documents"
+  },
+  {
+   "h3": "Drug licences"
+  },
+  {
+   "p": "India's [Drugs Rules, 1945](https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/Drugs%20Rules,%201945.pdf) set the licence forms. The number on the licence tells you what kind it is:"
+  },
+  {
+   "table": {
+    "head": [
+     "Form",
+     "What it allows"
+    ],
+    "rows": [
+     [
+      "25 or 28",
+      "Manufacture for sale. Form 28 covers drugs in Schedules C, C(1) and X, which include many injectables and biological products"
+     ],
+     [
+      "25A or 28A",
+      "A loan licence: the holder uses another licensee's factory"
+     ],
+     [
+      "20B or 21B",
+      "Wholesale supply. Form 21B is for drugs in Schedules C and C(1)"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Three points help when you read one:"
+  },
+  {
+   "ul": [
+    "**An old issue date isn't a fault.** Under rule 72, a Form 25 licence stays valid while the holder pays a retention fee every five years, unless it is suspended or cancelled. Ask for proof of the latest retention, not only the original licence.",
+    "**The number format is changing.** In November 2026 CDSCO [introduced a new format](https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/Mfg%20License.pdf) for manufacturing licences generated on the ONDLS portal: form number, two-digit year, state code and a four-digit sequence. Older numbers remain valid.",
+    "**Ask for the approved product list.** The licence front page may not name your product and strength."
+   ]
+  },
+  {
+   "p": "The ONDLS portal has a public [licence search](https://statedrugs.gov.in). We haven't tested it with a live licence number, and older licences may not be in it. The issuing authority's answer comes first."
+  },
+  {
+   "h3": "GMP certificates"
+  },
+  {
+   "p": "Two standards come up. Schedule M is India's own GMP requirement. The revised version applied to larger manufacturers from 29 June 2024 and to those with a turnover below ₹250 crore from 1 January 2026, according to the [Government of India](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2242926). WHO-GMP is a separate certificate, commonly requested for export. Ask which one the paper in front of you refers to."
+  },
+  {
+   "h2": "Product documents"
+  },
+  {
+   "h3": "Certificate of a pharmaceutical product"
+  },
+  {
+   "p": "WHO publishes the [model CoPP](https://www.who.int/publications/m/item/annex-9-trs-1033), and four of its answers matter most to a buyer:"
+  },
+  {
+   "ul": [
+    "**Is the product authorised in the certifying country** (item 1.3)? If not, item 2B asks why.",
+    "**Is it actually on the market there** (item 1.4)?",
+    "**Which sites do what** (item 3.1)? Manufacture, packing, testing and batch release may be at different addresses.",
+    "**Do the sites conform to GMP** (item 3.5)?"
+   ]
+  },
+  {
+   "p": "A CoPP can therefore be genuine and still say that the product is *not* authorised in India. Read the answers, not only the heading."
+  },
+  {
+   "p": "WHO also says that a certificate with sections deleted is no longer a CoPP, and that embassy legalisation and similar steps are discouraged because they cause delay. Your own authority may still ask for them, so check before you argue the point."
+  },
+  {
+   "p": "The certificate is meant for the regulator in the importing country. In India, the applicant [selects the target country](https://statedrugs.gov.in/SFDA/resources/app_srv/SFDA/startup/user-mannual/User%20Manual%20for%20WHO-GMP%20COPP%2027th%20april.pdf) when applying. A CoPP made out for another country isn't the one your regulator will expect."
+  },
+  {
+   "h3": "Free sale certificate"
+  },
+  {
+   "p": "WHO's scheme doesn't include a model for this document, so wording and detail vary. India's licensing portal lists it as a separate certificate from the CoPP. Check the exact product name, strength and form, and ask your regulator whether it wants one at all. It doesn't show that the product may be sold in *your* country."
+  },
+  {
+   "h2": "Batch documents"
+  },
+  {
+   "p": "The CoA reports one batch. WHO's scheme also has a **batch certificate**, normally issued by the manufacturer, which adds the product's authorisation details and attaches the CoA. WHO notes that tenders usually require one. If yours does, say so early."
+  },
+  {
+   "h2": "Shipment documents"
+  },
+  {
+   "p": "A commercial invoice, packing list and certificate of origin are normal trade papers. They support customs entry and tracing, not quality. The most useful check is dull: do the product names, batch numbers, expiry dates and quantities agree with the CoA and the cartons?"
+  },
+  {
+   "p": "Export packs have their own rule. Under rule 94 of the Drugs Rules, labels follow the importing country's law but must still show the drug's name, the manufacturer's name, address and licence number, the batch number and any expiry date. A code number approved by the licensing authority can replace the manufacturer's name and address for some products. If a pack shows only a code, ask for that approval."
+  },
+  {
+   "h2": "When to ask for each one"
+  },
+  {
+   "table": {
+    "head": [
+     "Stage",
+     "Ask for",
+     "Why then"
+    ],
+    "rows": [
+     [
+      "Before a quotation",
+      "Drug licence, GMP certificate, the manufacturer's name and site, and whether a CoPP exists",
+      "These decide whether the conversation is worth having"
+     ],
+     [
+      "Before an order",
+      "CoPP or other product evidence your regulator wants, specification, stability summary, sample label, recent CoA, proof of the right to supply",
+      "You are now relying on this product from this site"
+     ],
+     [
+      "With each batch",
+      "CoA or batch certificate for that batch number, invoice, packing list",
+      "Earlier batches prove nothing about this one"
+     ],
+     [
+      "Each year, or on expiry",
+      "Renewed licences and certificates",
+      "A valid file goes out of date quietly"
+     ]
+    ]
+   }
+  },
+  {
+   "p": "Not every supplier can share everything at the first stage. A full formula or stability report often needs a confidentiality agreement. A licence and a GMP certificate shouldn't."
+  },
+  {
+   "h2": "What your own regulator may add"
+  },
+  {
+   "ul": [
+    "**United States:** the FDA [requires](https://www.fda.gov/drugs/human-drug-imports/importing-prescription-drugs) foreign manufacturers to register and to list their drugs, and new drugs to have its approval.",
+    "**United Kingdom:** the MHRA explains [which licences](https://www.gov.uk/guidance/import-a-human-medicine) importers of licensed and unlicensed medicines need.",
+    "**Elsewhere:** ask your regulator for its current list in writing, before the supplier starts applying for certificates."
+   ]
+  },
+  {
+   "p": "The [sourcing checklist](/guides/sourcing-checklist-for-licensed-buyers) covers your own side of the preparation."
+  },
+  {
+   "h2": "One cross-check that catches most problems"
+  },
+  {
+   "p": "Put these five details from every document side by side: **company name, site address, product name and strength, dosage form, dates**. A real set of papers for one product tells one story. Where two documents disagree, ask for a written explanation and confirm it with the issuer."
+  },
+  {
+   "h2": "Email wording to copy"
+  },
+  {
+   "copy": "Subject: Documents for [product, strength, form] – [your company]\n\nWe are a licensed [importer/wholesaler] in [country], licence no. [number],\nand are assessing [product, strength, form, pack] for supply in [country].\n\nBefore we ask for a quotation, please send:\n1. Your current drug licence, with proof of the latest retention or renewal.\n2. The name and full address of the site that makes the product.\n3. That site's current GMP certificate, and the issuing office's contact.\n4. If you are not the manufacturer, evidence of your right to supply.\n5. Whether a CoPP is available for [country], and its validity.\n\nPlease tell us if any item is not available, and why. We confirm\ndocuments directly with the authorities that issue them."
+  },
+  {
+   "h2": "Questions buyers ask"
+  },
+  {
+   "h3": "Is a CoPP better than a WHO-GMP certificate?"
+  },
+  {
+   "p": "They answer different questions. A CoPP is about one product and includes a GMP statement. A WHO-GMP certificate is about a site. Ask your regulator which it needs."
+  },
+  {
+   "h3": "Do I need original paper certificates?"
+  },
+  {
+   "p": "That depends on your regulator. WHO's guidelines allow electronic certificates. Whatever the format, confirm the certificate with its issuer."
+  },
+  {
+   "h3": "Can OneTrueDose supply these documents?"
+  },
+  {
+   "p": "No. We don't hold or issue them, and we don't vouch for them. They come from the supplier. See [product authenticity and documentation](/trust/product-documentation)."
+  },
+  {
+   "h2": "Next step"
+  },
+  {
+   "p": "If you are a licensed importer looking for products from India, tell us which documents your market needs when you send a [business enquiry](/business-enquiry). The supplier can then say early what it has."
+  }
+ ],
+ "references": [
+  {
+   "label": "CDSCO circular: Processing of WHO-GMP and CoPP applications",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/WHO%20%20GMP%20COPP.pdf",
+   "date": "26 September 2025"
+  },
+  {
+   "label": "ONDLS user manual for WHO-GMP and CoPP",
+   "href": "https://statedrugs.gov.in/SFDA/resources/app_srv/SFDA/startup/user-mannual/User%20Manual%20for%20WHO-GMP%20COPP%2027th%20april.pdf",
+   "date": "File name says 27 April; year not shown"
+  },
+  {
+   "label": "ONDLS, the national drugs licensing portal",
+   "href": "https://statedrugs.gov.in",
+   "date": "Live service"
+  },
+  {
+   "label": "WHO: certification scheme guidelines (TRS 1033, Annex 9)",
+   "href": "https://www.who.int/publications/m/item/annex-9-trs-1033",
+   "date": "2021"
+  },
+  {
+   "label": "India: Drugs Rules, 1945 (CDSCO copy)",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2022/drug_rules/Drugs%20Rules,%201945.pdf",
+   "date": "File dated 22 November 2022"
+  },
+  {
+   "label": "CDSCO circular: revised manufacturing licence number format",
+   "href": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCircularFile/Mfg%20License.pdf",
+   "date": "23 November 2026"
+  },
+  {
+   "label": "Government of India: Variations in Generic Medicines (Schedule M dates)",
+   "href": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2242926",
+   "date": "20 March 2026"
+  },
+  {
+   "label": "FDA: Importing prescription drugs",
+   "href": "https://www.fda.gov/drugs/human-drug-imports/importing-prescription-drugs",
+   "date": "Content current 15 June 2026"
+  },
+  {
+   "label": "GOV.UK: Import a human medicine",
+   "href": "https://www.gov.uk/guidance/import-a-human-medicine",
+   "date": "Updated 29 January 2025"
+  }
+ ],
+ "related": [
+  {
+   "label": "Sourcing checklist for licensed buyers",
+   "to": "/guides/sourcing-checklist-for-licensed-buyers"
+  },
+  {
+   "label": "Product authenticity and documentation",
+   "to": "/trust/product-documentation"
+  },
+  {
+   "label": "Check a manufacturer's WHO-GMP status",
+   "to": "/guides/check-who-gmp-status-india"
+  },
+  {
+   "label": "Read a certificate of analysis",
+   "to": "/guides/read-certificate-of-analysis-medicines"
+  }
+ ]
+}
