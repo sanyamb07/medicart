@@ -185,6 +185,8 @@ test("a sent enquiry is kept on this device, and can be sent again", async ({ pa
   await page.getByRole("button", { name: "Send on WhatsApp" }).click();
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect.poll(() => sent.length).toBe(1);
+  // The site then opens WhatsApp; leaving earlier races with that.
+  await page.waitForURL("https://wa.me/**");
 
   await page.goto("/enquiry-status");
   const past = page.getByRole("region", { name: "Sent from this device" });
