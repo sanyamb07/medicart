@@ -23,6 +23,10 @@ COMMIT="$(cat "$DIST/build-commit.txt")"
 REV="${COMMIT:0:7}"
 ASSETS_DIR="$(grep -oE '/assets/r[0-9]+/' "$DIST/index.html" | head -1 | tr -d '/' | sed 's#^assets#assets/#')"
 [ -d "$DIST/$ASSETS_DIR" ] || { echo "✗ cannot find the assets folder named in index.html"; exit 1; }
+# Wrangler takes the Pages Functions (apps/web/functions: product photos from
+# the site's own address) from the folder it runs in.
+cd "$DIST/.."
+[ -d functions ] || { echo "✗ no functions folder next to $DIST"; exit 1; }
 
 if [ -f "$LAST/index.html" ]; then
   mkdir -p "$LAST/$ASSETS_DIR"; cp -a "$DIST/$ASSETS_DIR/." "$LAST/$ASSETS_DIR/"
