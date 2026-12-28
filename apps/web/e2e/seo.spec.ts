@@ -59,7 +59,8 @@ test("ingredient pages: products link to them, unknown ones are not indexable", 
   await expect(page).toHaveURL(/\/products\//);
   await page.getByRole("link", { name: "Finasteride", exact: true }).first().click();
   await expect(page).toHaveURL(/\/ingredients\/finasteride$/);
+  // Before the unknown page: its own 404 answer is logged as an error.
+  expect(errors).toEqual([]);
   await page.goto("/ingredients/no-such-ingredient");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  expect(errors).toEqual([]);
 });
