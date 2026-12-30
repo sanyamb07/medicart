@@ -510,11 +510,10 @@ function EnquiryBox({ product }: { product: Product }) {
       </div>
       {QUOTES_ONLY && product.quotable && <PriceRequest key={product.id} product={product} />}
       {QUOTES_ONLY ? (
-        // The three things a buyer must know, then the full statement (kept in the page).
+        // The things a buyer must know, then the full statement (kept in the page).
         <div className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">
           <ul className="space-y-1.5">
             <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">An enquiry, not an order.</strong> A licensed supplier replies with price and availability.</span></li>
-            <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Outside India: licensed businesses only,</strong> subject to local regulations.</span></li>
             <li className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-700" aria-hidden /><span><strong className="font-semibold text-ink-800">Marketed in India.</strong> Being listed does not mean it is approved or available in your country, so check your import rules first.</span></li>
           </ul>
           <p className="mt-3 border-t border-ink-200 pt-2 text-xs">
