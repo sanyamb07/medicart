@@ -1,6 +1,6 @@
 # OneTrueDose SEO backlog
 
-Regenerated every night from the audit, the live checks and Core Web Vitals (29 Dec 2026, 9:34 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
+Regenerated every night from the audit, the live checks and Core Web Vitals (30 Dec 2026, 7:37 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
 
 | # | P | Issue | Count | Impact | Confidence | Risk | Who / how |
 |---|---|---|---|---|---|---|---|
