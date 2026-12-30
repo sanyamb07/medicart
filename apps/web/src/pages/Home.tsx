@@ -1085,8 +1085,11 @@ function MakerCard({ maker }: { maker: MakerSummary }) {
           {p ? (
             <ProductImage src={productImage(p)} alt="" pad="p-5" />
           ) : (
-            <span className="flex h-full items-center justify-center font-display text-3xl font-bold text-brand-700/30" aria-hidden>
-              {maker.name.slice(0, 2).toUpperCase()}
+            // No pack photo yet: the maker's monogram on the brand tint.
+            <span className="flex h-full items-center justify-center bg-brand-50" aria-hidden>
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white font-display text-xl font-bold text-brand-700 shadow-sm ring-1 ring-brand-100">
+                {maker.name.slice(0, 2).toUpperCase()}
+              </span>
             </span>
           )}
         </span>
