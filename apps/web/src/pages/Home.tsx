@@ -675,7 +675,7 @@ function TalkToUs() {
       <div className="grid gap-6 px-3 pb-4 sm:px-5 lg:py-6 lg:pr-10 xl:grid-cols-[1.15fr_1fr] xl:items-center">
       <div>
         <p className="eyebrow">Talk to us</p>
-        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem]">Prefer to talk it through with a person?</h2>
+        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 [text-wrap:balance] sm:text-[2rem]">Prefer to talk it through with a person?</h2>
         <p className="mt-3 max-w-lg leading-relaxed text-ink-600">
           Not sure which product you need, how to put a list together, or what happens after you send it? Write to the OneTrueDose team on WhatsApp or by email. Your message comes to us, not to the assistant.
         </p>
@@ -1012,7 +1012,7 @@ function AssistantBand() {
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent-300">
           <Sparkles size={15} aria-hidden /> OneTrueDose AI
         </p>
-        <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem]">
+        <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem] [text-wrap:balance]">
           Not sure where to start? Just ask.
         </h2>
         <p className="mt-4 max-w-md leading-relaxed text-brand-100">

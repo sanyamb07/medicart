@@ -55,3 +55,30 @@ Photos sit inside rounded frames (an arch in the hero, 16:9 bands on the two
 customer cards, a square on "Talk to us") so their 1024 px sources stay sharp.
 Component: `apps/web/src/components/Photo.tsx` (WebP, 480 and 800 px, lazy
 except in the hero, fixed width and height so nothing jumps).
+
+## Palette decision
+
+Four directions were rendered on the same hero
+(`onetruedose-palette-comparison.png`): A premium emerald with charcoal,
+B navy and teal, C dark forest and graphite, D hybrid emerald and navy.
+D was chosen. It keeps OneTrueDose's existing emerald, navy headings read
+crisper than charcoal, B looked like any pharmacy chain, and C's dark green
+buttons felt heavy.
+
+## Benchmark (December 2026, headless browser visits)
+
+| Site | What is worth learning |
+|---|---|
+| Amazon Pharmacy | Real people and products set inside tinted rounded shapes; pale tinted section bands; a product on a coloured disc |
+| LloydsPharmacy | Everyday-life photography of people on their phones |
+| Walgreens | A row of consistent, warm human photographs |
+| Capsule | Few colours, bold confident type |
+| PharmEasy | Search card first; WhatsApp and call shown right under search |
+| Cencora | Editorial human hero; three simple pillar cards with line icons |
+| Amazon Business | Explains features with small product-interface cards (like our quote list card) |
+| Apple | One product, lots of space, a filled and an outline pill button |
+| Stripe, Linear | Interface fragments as imagery; process shown as connected steps |
+
+Blocked automated visits: Boots, Superdrug, CVS, McKesson, Medline, Henry
+Schein, Sephora, Nike, Truemeds, Hims. Nothing from any of these sites is used
+on OneTrueDose.
