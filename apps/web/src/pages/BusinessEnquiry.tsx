@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight } from "lucide-react";
@@ -13,6 +13,7 @@ import { useQuoteList } from "../lib/quote";
 import { visitProps } from "../lib/visit";
 import { COUNTRIES } from "../lib/countries";
 import FormError from "../components/FormError";
+import CountrySelect from "../components/CountrySelect";
 
 // Business (B2B) enquiry: a contact, a country and the medicines are enough.
 // Staff ask for company and licence details in the reply. Stored via
@@ -243,23 +244,6 @@ export default function BusinessEnquiry() {
         </button>
       </form>
     </div>
-  );
-}
-
-// Country names come from the runtime (Intl.DisplayNames), which names some
-// countries differently in Node (prerender) and in browsers, so the full list
-// is drawn after hydration; the prerendered page holds only the chosen one.
-function CountrySelect({ value, onChange }: { value: string; onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  const shown = ready ? COUNTRIES : COUNTRIES.filter((c) => c.code === value);
-  return (
-    <select required className="input" value={value} onChange={onChange}>
-      <option value="">Choose…</option>
-      {shown.map((c) => (
-        <option key={c.code} value={c.code}>{c.name}</option>
-      ))}
-    </select>
   );
 }
 

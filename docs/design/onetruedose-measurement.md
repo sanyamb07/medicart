@@ -37,6 +37,7 @@ queries over comparable periods.
 | `assistant_message_sent` | A message was sent to the assistant | `quick` (suggested question), `turn` (never the text) |
 | `support_request_sent` | A help request or report reached the team | `kind`, `category` |
 | `contact_enquiry_sent` / `contact_enquiry_failed` | The contact form | `product` (true/false) / `status` |
+| `price_request_started` / `price_request_sent` / `price_request_failed` | The short price request on a medicine page | `country` and `kind` (email or phone) when sent, `status` when refused; never the contact itself |
 
 ## Dashboard proposal
 

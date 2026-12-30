@@ -10,6 +10,7 @@ func TestSiteEventsAreAllowed(t *testing.T) {
 		"quote_added", "quote_list_viewed", "quote_review_opened", "quote_sent", "quote_failed", "quote_repeated",
 		"assistant_opened", "assistant_message_sent", "support_request_sent",
 		"contact_enquiry_sent", "contact_enquiry_failed",
+		"price_request_started", "price_request_sent", "price_request_failed",
 		"business_enquiry_started", "business_enquiry_submitted", "business_enquiry_failed",
 	} {
 		if !allowedEvents[e] {

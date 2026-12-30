@@ -57,7 +57,7 @@ test("a quote list sends a reference by WhatsApp and the whole list by text", as
 
 test("the assistant does not copy the visitor's words into WhatsApp", async ({ page }) => {
   await page.goto("/");
-  const launcher = page.getByRole("button", { name: "Ask OneTrueDose AI" });
+  const launcher = page.locator("button[aria-haspopup=dialog]").filter({ hasText: "Ask OneTrueDose AI" }).or(page.locator("button.fixed[aria-label=\"Ask OneTrueDose AI\"]")).first();
   await page.waitForTimeout(1000);
   test.skip(!(await launcher.isVisible()), "this site has no assistant chat");
   await launcher.click();

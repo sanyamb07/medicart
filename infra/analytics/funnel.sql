@@ -17,7 +17,8 @@ FROM (VALUES (1, 'Any page', NULL), (2, 'Viewed a product', 'product_viewed'), (
              (4, 'Opened the quote list', 'quote_list_viewed'), (5, 'Reviewed the list', 'quote_review_opened'), (6, 'Sent the list', 'quote_sent'),
              (7, 'Started the business form', 'business_enquiry_started'), (8, 'Business form refused', 'business_enquiry_failed'),
              (9, 'Sent the business form', 'business_enquiry_submitted'), (10, 'Sent a WhatsApp enquiry', 'whatsapp_enquiry'),
-             (11, 'Tapped an email or WhatsApp link', 'contact_link_opened')) s(step, label, name)
+             (11, 'Tapped an email or WhatsApp link', 'contact_link_opened'),
+             (12, 'Started a price request', 'price_request_started'), (13, 'Sent a price request', 'price_request_sent')) s(step, label, name)
 LEFT JOIN e ON s.name IS NULL OR e.event_name = s.name
 LEFT JOIN v USING (anon_id)
 GROUP BY 1, 2 ORDER BY 1;
@@ -29,7 +30,7 @@ GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT 25;
 
 \echo '3. Forms and lists sent, by source and first page'
 SELECT event_name, properties->>'source' AS source, properties->>'landing' AS landing, properties->>'country' AS country, count(*)
-FROM analytics_events WHERE event_name IN ('business_enquiry_submitted', 'quote_sent') AND created_at > now() - interval '30 days'
+FROM analytics_events WHERE event_name IN ('business_enquiry_submitted', 'quote_sent', 'price_request_sent') AND created_at > now() - interval '30 days'
 GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
 
 \echo '4. Enquiries stored (every buyer, each counted once)'
@@ -46,7 +47,7 @@ FROM business_enquiries GROUP BY 1, 2, 3 ORDER BY 1 DESC, 4 DESC;
 \echo '6. Visitors by country (recorded from 30 December 2026; one-action visitors are often robots)'
 WITH v AS (
   SELECT anon_id, max(properties->>'visitorCountry') AS country, count(*) AS events,
-         bool_or(event_name = 'product_viewed') AS product, bool_or(event_name IN ('quote_sent', 'business_enquiry_submitted', 'whatsapp_enquiry')) AS enquired
+         bool_or(event_name = 'product_viewed') AS product, bool_or(event_name IN ('quote_sent', 'price_request_sent', 'business_enquiry_submitted', 'whatsapp_enquiry')) AS enquired
   FROM analytics_events WHERE created_at > now() - interval '30 days' AND properties ? 'visitorCountry' GROUP BY 1
 )
 SELECT country, count(*) AS visitors, count(*) FILTER (WHERE events > 1) AS more_than_one_action,

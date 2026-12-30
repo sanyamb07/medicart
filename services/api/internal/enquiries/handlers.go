@@ -56,6 +56,7 @@ func (h *Handlers) RegisterPublic(r gin.IRouter) {
 	r.POST("/enquiries", h.createPublic)
 	r.POST("/enquiries/quote", h.createQuote)
 	r.POST("/enquiries/whatsapp", h.createWhatsApp)
+	r.POST("/enquiries/price-request", h.createPriceRequest)
 	r.POST("/enquiries/attachments", h.uploadAttachment)
 	r.DELETE("/enquiries/attachments/:token", h.deleteAttachment)
 }

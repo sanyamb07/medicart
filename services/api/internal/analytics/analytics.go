@@ -58,6 +58,11 @@ var allowedEvents = map[string]bool{
 	"support_request_sent":   true,
 	"contact_enquiry_sent":   true,
 	"contact_enquiry_failed": true,
+	// The short price request on a medicine page: a country code and whether an
+	// email or a phone number was left, never the contact itself.
+	"price_request_started": true,
+	"price_request_sent":    true,
+	"price_request_failed":  true,
 	// Where a visit began (page kind, source kind, campaign tag) and taps on
 	// plain email or WhatsApp links. Codes only (apps/web/src/lib/visit.ts).
 	"visit_started":       true,

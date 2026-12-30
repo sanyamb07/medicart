@@ -1,4 +1,5 @@
 import QuoteButton from "../components/QuoteButton";
+import PriceRequest from "../components/PriceRequest";
 import ListingChecks from "../components/ListingChecks";
 import { productImage } from "../lib/illustration";
 import { useEffect, useState } from "react";
@@ -507,6 +508,7 @@ function EnquiryBox({ product }: { product: Product }) {
         <QuoteButton product={product} className="btn-lg w-full" />
         <WhatsAppButton product={product} className="btn-lg w-full" />
       </div>
+      {QUOTES_ONLY && product.quotable && <PriceRequest key={product.id} product={product} />}
       {QUOTES_ONLY ? (
         // The three things a buyer must know, then the full statement (kept in the page).
         <div className="mt-4 rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed text-ink-600">
