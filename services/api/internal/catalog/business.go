@@ -104,8 +104,11 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		if n := queryStrength(q); n != "" {
 			str = addArg(n)
 		}
+		// TABLET is the import default and wrong for some liquids and
+		// injections, so it never lifts results; other forms were set on
+		// purpose.
 		frm := "NULL::text"
-		if form != "" {
+		if form != "" && form != "TABLET" {
 			frm = addArg(form)
 		}
 		with = strings.ReplaceAll(strings.ReplaceAll(`WITH hits AS MATERIALIZED (
