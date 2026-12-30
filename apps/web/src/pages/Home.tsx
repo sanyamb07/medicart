@@ -8,7 +8,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  CircleCheck,
+  Search,
+  User,
   FileText,
   BadgeIndianRupee,
   Building2,
@@ -184,6 +185,7 @@ export default function Home() {
               )}
             </div>
           )}
+          <TwoPaths />
           <CategoryTiles categories={categories?.data} loading={loadingCats} />
           <ProductRail
             id="packs"
@@ -789,7 +791,7 @@ function HeroStage() {
             ))}
           </ul>
           <p className="flex items-center gap-1.5 border-t border-ink-100 px-4 py-2.5 text-xs font-medium text-brand-800">
-            <PackageCheck size={14} aria-hidden /> A licensed supplier sends the quotation
+            <PackageCheck size={14} aria-hidden /> The supplier sends the quotation
           </p>
         </div>
       </div>
@@ -797,11 +799,49 @@ function HeroStage() {
   );
 }
 
+// Two ways in, one brand: people looking for a medicine, and businesses
+// buying for a pharmacy or distributor. Who may enquire is stated plainly.
+function TwoPaths() {
+  return (
+    <section aria-label="Choose how you use OneTrueDose" className="grid gap-4 lg:grid-cols-2">
+      <div className="relative flex flex-col overflow-hidden rounded-4xl bg-accent-50 p-6 sm:p-9">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm"><User size={22} aria-hidden /></span>
+        <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Looking for a medicine?</h2>
+        <p className="mt-3 max-w-md leading-relaxed text-ink-600">
+          Search by brand or salt, see the composition, and compare brands that contain the same medicine. Buyers in India can send an enquiry; prescription medicines need a valid prescription.
+        </p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-7">
+          <Link to="/products" className="btn btn-lg btn-primary"><Search size={18} aria-hidden /> Explore products</Link>
+          <Link to="/guides/reading-a-medicine-listing" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+            How to read a listing <ArrowRight size={15} aria-hidden />
+          </Link>
+        </div>
+      </div>
+      <div className="relative flex flex-col overflow-hidden rounded-4xl bg-brand-900 p-6 text-white sm:p-9">
+        <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 text-white/[0.06]">
+          <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+        </svg>
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-accent-300 ring-1 ring-white/15"><Building2 size={22} aria-hidden /></span>
+        <h2 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">Buying for a business?</h2>
+        <p className="mt-3 max-w-md leading-relaxed text-brand-100">
+          For pharmacies, distributors, wholesalers and procurement teams, in India and abroad. Explore makers, build one list for your whole order and request a quotation.
+        </p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-7">
+          <Link to="/business-enquiry" className="btn btn-lg bg-white text-brand-900 hover:bg-brand-50"><Building2 size={18} aria-hidden /> Start a business enquiry</Link>
+          <Link to="/manufacturers" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-200 hover:underline">
+            Browse manufacturers <ArrowRight size={15} aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function BenefitStrip() {
   const items = [
     { icon: FlaskConical, title: "Search by composition", body: "Every brand with the same salt, side by side" },
     { icon: ClipboardList, title: "One list, one enquiry", body: "Every product and quantity together" },
-    { icon: ClipboardCheck, title: "Licensed suppliers quote", body: "Price, stock and delivery in their quotation" },
+    { icon: ClipboardCheck, title: "Suppliers quote", body: "Price, stock and delivery in their quotation" },
     { icon: Lock, title: "Nothing charged here", body: "You deal with the supplier directly" },
   ];
   return (
@@ -884,16 +924,18 @@ function BusinessBanner({ products }: { products: Product[] | undefined }) {
   const all = (products ?? []).filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/"));
   const packs = (all.length >= 9 ? all.slice(5, 9) : all.slice(-4));
   const points = [
-    "Search by brand or composition, and compare makers",
-    "Put every product and quantity on one list",
-    "Send it by email or WhatsApp; a licensed supplier replies with a quotation",
+    "Find products by brand or composition, and compare makers",
+    "Put every product and quantity on one enquiry list",
+    "Send the list with your business details, by email or WhatsApp",
+    "The supplier replies with price, stock and delivery time",
+    "You agree price, terms and delivery with the supplier directly",
   ];
   return (
     <section aria-labelledby="biz-title" className="grid overflow-hidden rounded-4xl bg-accent-50 lg:grid-cols-2">
-      <div className="relative order-last min-h-[16rem] p-6 sm:p-10 lg:order-first">
-        <ul aria-hidden className="grid h-full grid-cols-2 gap-3 sm:gap-4">
+      <div className="relative order-last px-6 pb-6 sm:px-10 sm:pb-10 lg:order-first lg:min-h-[16rem] lg:p-10">
+        <ul aria-hidden className="grid h-full grid-cols-4 gap-2 sm:gap-4 lg:grid-cols-2">
           {packs.map((p, i) => (
-            <li key={p.id} className={`overflow-hidden rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(23,37,33,0.35)] ${i % 2 ? "translate-y-4 rotate-[2deg]" : "-rotate-[2deg]"}`}>
+            <li key={p.id} className={`overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_20px_40px_-24px_rgba(23,37,33,0.35)] sm:p-2 ${i % 2 ? "lg:translate-y-4 lg:rotate-[2deg]" : "lg:-rotate-[2deg]"}`}>
               <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-ink-50">
                 <ProductImage src={productImage(p)} alt="" pad="p-2" />
               </span>
@@ -906,13 +948,13 @@ function BusinessBanner({ products }: { products: Product[] | undefined }) {
         <h2 id="biz-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-[2.25rem]">
           One enquiry for your whole order
         </h2>
-        <ul className="mt-5 space-y-3">
-          {points.map((t) => (
+        <ol className="mt-5 space-y-3">
+          {points.map((t, i) => (
             <li key={t} className="flex gap-3 text-[15px] leading-relaxed text-ink-700">
-              <CircleCheck size={20} className="mt-0.5 shrink-0 text-brand-600" aria-hidden /> {t}
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white tabular">{i + 1}</span> {t}
             </li>
           ))}
-        </ul>
+        </ol>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Link to="/business-enquiry" className="btn btn-lg btn-primary">
             <Building2 size={18} aria-hidden /> Start a business enquiry
@@ -977,7 +1019,7 @@ function QualityGuides() {
   const cards = [
     { icon: FileText, title: "Read a medicine listing", body: "What each part of a product page tells you, and what it doesn't.", to: "/guides/reading-a-medicine-listing" },
     { icon: FlaskConical, title: "Certificate of Analysis", body: "How to read a CoA from a supplier, line by line.", to: "/guides/read-certificate-of-analysis-medicines" },
-    { icon: ClipboardCheck, title: "Documents to request", body: "Licences and papers to ask an Indian supplier for.", to: "/guides/documents-to-request-indian-pharmaceutical-supplier" },
+    { icon: ClipboardCheck, title: "Documents to request", body: "Which papers to ask an Indian supplier for.", to: "/guides/documents-to-request-indian-pharmaceutical-supplier" },
     { icon: ShieldCheck, title: "What we check", body: "What OneTrueDose verifies, what it doesn't, and how to report a concern.", to: "/trust" },
   ];
   return (
