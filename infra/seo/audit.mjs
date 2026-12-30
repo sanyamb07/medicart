@@ -39,6 +39,9 @@ mkdirSync(OUT, { recursive: true });
 const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const squash = (s) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+// Titles write dosage forms out (apps/web/src/lib/seoText.ts, searchName).
+const LONG = { tab: "tablet", tabs: "tablet", tablets: "tablet", cap: "capsule", caps: "capsule", capsules: "capsule", inj: "injection", oint: "ointment", syp: "syrup", syr: "syrup", susp: "suspension" };
+const spelled = (s) => squash((s ?? "").toLowerCase().replace(/\b[a-z]+(?![a-z])/g, (w) => LONG[w] ?? w));
 
 // ---------------------------------------------------------------- findings
 
@@ -200,7 +203,7 @@ for (const [slug, c] of catProducts) {
   if (!c.genericName || !squash(p.text).includes(squash(c.genericName))) flag("composition", slug);
   if (p.words < THIN_WORDS) flag("thin", `${slug} (${p.words})`);
   const name = drug?.name ?? "";
-  if (name && (squash(p.h1[0]) !== squash(name) || !squash(p.titles[0]).startsWith(squash(name)))) flag("h1-name", slug);
+  if (name && (squash(p.h1[0]) !== squash(name) || !spelled(p.titles[0]).startsWith(spelled(name)))) flag("h1-name", slug);
 }
 for (const path of productPaths) if (!catProducts.has(path.slice(10))) flag("unlisted-page", path);
 
