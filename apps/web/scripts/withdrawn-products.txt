@@ -64,3 +64,5 @@ thyroxinol-75mg-2894
 unwanted-72mg-3032
 walcobal-amp-1500mg-1ml-3168
 walcobal-amp-2500mg-1ml-3169
+# 2026-12-30: wrong ingredient and form shown (insulin listed as chorionic gonadotrophin); owner approved hiding.
+humalog-100iu-cart-lispro-3ml-1276

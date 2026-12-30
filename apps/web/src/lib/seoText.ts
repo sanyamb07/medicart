@@ -75,13 +75,35 @@ function drugStrength(strength: string | null | undefined, ingredient: string | 
   };
 }
 
+const FORM_WORDS: Record<string, [abbreviations: RegExp, word: string]> = {
+  TABLET: [/\b(?:tabs?|tablets?)(?![a-z])\.?/i, "Tablet"],
+  CAPSULE: [/\b(?:caps?|capsules?)(?![a-z])\.?/i, "Capsule"],
+  INJECTION: [/\b(?:inj|injection)(?![a-z])\.?/i, "Injection"],
+  OINTMENT: [/\b(?:oint|ointment)(?![a-z])\.?/i, "Ointment"],
+  SYRUP: [/\b(?:syp|syr|syrup)(?![a-z])\.?/i, "Syrup"],
+  SUSPENSION: [/\b(?:susp|suspension)(?![a-z])\.?/i, "Suspension"],
+};
+/**
+ * The name with its dosage form written out, as buyers type it:
+ * "Fin-Ash 2.5mg Tab." → "Fin-Ash 2.5mg Tablet". A form is never added from
+ * the dosage form field: "TABLET" is also the import's default and is wrong
+ * for some liquids and injections.
+ */
+export function searchName(p: Pick<Product, "name" | "dosageForm">): string {
+  const name = titleCase(p.name);
+  const form = FORM_WORDS[p.dosageForm ?? ""];
+  return form ? name.replace(form[0], form[1]).trim() : name;
+}
+
 /** Selling details may be stated only for products sold here without a prescription. */
 const mayOffer = (p: Product) => canOrder(p) && !p.requiresPrescription && p.pricePaise > 0;
 
 export function productSeo(p: Product, info: MedicineInfo | undefined, currency: { code: string; minorUnits: number }) {
   const name = titleCase(p.name);
+  const typed = searchName(p);
   const generic = p.genericName ? tidy(p.genericName) : null;
-  const named = generic && !squash(p.name).includes(squash(p.genericName!)) ? `${name} (${generic})` : name;
+  const withGeneric = (n: string) => (generic && !squash(p.name).includes(squash(p.genericName!)) ? `${n} (${generic})` : n);
+  const named = withGeneric(typed);
   const hasUses = !!(p.keyUses || info?.uses || info?.guide);
   const maker = p.maker?.name ?? p.manufacturer ?? marketerShort(p.manufacturerInfo);
   const form = p.dosageForm && p.dosageForm !== "OTHER" ? titleCase(p.dosageForm) : null;
@@ -91,16 +113,16 @@ export function productSeo(p: Product, info: MedicineInfo | undefined, currency:
   const about = topics.length > 1 ? `${topics.slice(0, -1).join(", ")} & ${topics[topics.length - 1]}` : (topics[0] ?? "");
   const title =
     p.seo?.title ??
-    fitTitle([...(about ? [`${named} – ${about}`] : []), { bare: named }, ...(about ? [`${name} – ${about}`] : []), name]);
+    fitTitle([...(about ? [`${named} – ${about}`] : []), { bare: named }, { bare: withGeneric(name) }, ...(about ? [`${typed} – ${about}`] : []), typed]);
 
   const strength = p.strength && !squash(p.name).includes(squash(p.strength)) ? ` ${p.strength.toLowerCase()}` : "";
-  const facts = [form, p.packSize && !squash(p.name).includes(squash(p.packSize)) ? p.packSize : null].filter(Boolean).join(", ");
+  const facts = [form && !typed.includes(form) ? form : null, p.packSize && !squash(p.name).includes(squash(p.packSize)) ? p.packSize : null].filter(Boolean).join(", ");
   const details = facts && maker ? `${facts}, marketed by ${maker}.` : facts ? `${facts}.` : maker ? `Marketed by ${maker}.` : null;
   const covered = [generic && "composition", hasUses && "uses", "safety information"].filter(Boolean) as string[];
   const description =
     p.seo?.description ??
     fitDescription([
-      generic ? `${name} contains ${generic}${strength}.` : `${name}: product information.`,
+      generic ? `${typed} contains ${generic}${strength}.` : `${typed}: product information.`,
       details,
       SHOW_RX_LABEL && p.requiresPrescription && "Prescription-only medicine.",
       offer && `Price ${usdUnit(p.pricePaise)}.`,

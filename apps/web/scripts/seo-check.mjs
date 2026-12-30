@@ -28,6 +28,9 @@ function check(name, fn) {
 
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
 const squash = (s) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+// Titles write dosage forms out: "Tab." in the catalogue is "Tablet" there.
+const LONG = { tab: "tablet", tabs: "tablet", tablets: "tablet", cap: "capsule", caps: "capsule", capsules: "capsule", inj: "injection", oint: "ointment", syp: "syrup", syr: "syrup", susp: "suspension" };
+const spelled = (s) => squash((s ?? "").toLowerCase().replace(/\b[a-z]+(?![a-z])/g, (w) => LONG[w] ?? w));
 
 // ---------------------------------------------------------------- load every page
 
@@ -129,7 +132,7 @@ check("Pages state the catalogue's facts", () => {
     const pg = page(p);
     if (!pg) continue;
     if (squash(pg.h1[0]) !== squash(p.name)) fail(N, `${p.slug}: H1 "${pg.h1[0]}"`);
-    if (!squash(pg.titles[0]).startsWith(squash(p.name))) fail(N, `${p.slug}: title "${pg.titles[0]}"`);
+    if (!spelled(pg.titles[0]).startsWith(spelled(p.name))) fail(N, `${p.slug}: title "${pg.titles[0]}"`);
     if (p.generic && !squash(pg.text).includes(squash(p.generic))) fail(N, `${p.slug}: composition missing from the HTML`);
     const d = drugOf(p);
     // The visible label may be hidden (SHOW_RX_LABEL off on the quotes-only
