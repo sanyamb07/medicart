@@ -41,7 +41,7 @@ and title. Downloads use the Pexels CDN at up to 2400 px wide
 
 | Slot (files) | Used in | Pexels ID and page | Photographer | Alt text |
 |---|---|---|---|---|
-| hero (480/800/1200, 4:5) | Home hero arch | 7551643 https://www.pexels.com/photo/young-man-helping-older-man-7551643/ | Kampus Production | A young man helping an older man sort his tablets at a kitchen table |
+| hero-counter (1200/1600/2400, 16:9) and hero-counter-m (480/800/1200, 4:3) | Home hero: full width on desktop, a band below the actions on phones and tablets | 8657375 https://www.pexels.com/photo/adult-woman-looking-at-the-medicine-bottle-8657375/ | cottonbro studio | A woman reading the label on a medicine bottle at a pharmacy counter |
 | individuals (480/800/1200, 16:9) | Home "Looking for a medicine?" card; Contact "For individuals" card (tablet and desktop only) | 7190930 https://www.pexels.com/photo/woman-sitting-beside-white-table-holding-white-box-7190930/ | Pavel Danilyuk | A woman at her kitchen table reading the label on a medicine box |
 | business (480/800/1200, 16:9) | Home "Buying for a business?" card; Contact "For businesses" card (tablet and desktop only) | 13119976 https://www.pexels.com/photo/professional-pharmacist-in-modern-drugstore-space-for-text-13119976/ | Abdul batin | A man taking a medicine box from a shelf of stock |
 | support (480/800/1200, 1:1) | Home "Talk to us" | 4307664 https://www.pexels.com/photo/young-bearded-man-of-eastern-origin-texting-on-mobile-phone-4307664/ | Ketut Subiyanto | A smiling man reading a message on his phone |
@@ -60,6 +60,10 @@ support. The alt text describes what is in each photo. It never calls the people
 staff, customers, pharmacists or suppliers of OneTrueDose.
 
 ## Replaced
+
+The first Pexels hero (7551643, Kampus Production, "young man helping older
+man") was replaced by 8657375 on 31 December 2026 after three hero concepts
+were compared (`onetruedose-design-strategy.md`). Its files were removed.
 
 These rawpixel CC0 photos from the earlier visual pass have been replaced. Their
 files were removed from `public/img/people/`:

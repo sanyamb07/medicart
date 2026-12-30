@@ -46,15 +46,81 @@ supporting 13 to 14 px, labels 12 px uppercase with 0.08em tracking.
 ## Photography
 
 Two kinds, never mixed up:
-1. Product photos: only the manufacturer pack photos from the catalogue.
-2. Lifestyle photos: people using their own phone or laptop. They show how
-   an enquiry is made; they never show staff, pharmacists, premises,
-   warehouses or a medicine pack. One gentle colour grade on all of them.
 
-Photos sit inside rounded frames (an arch in the hero, 16:9 bands on the two
-customer cards, a square on "Talk to us") so their 1024 px sources stay sharp.
-Component: `apps/web/src/components/Photo.tsx` (WebP, 480 and 800 px, lazy
-except in the hero, fixed width and height so nothing jumps).
+1. **Product photos.** Only the manufacturer pack photos from the catalogue.
+   Where a product has none, the existing labelled dosage-form illustration
+   stays. A stock photo never stands in for a pack, a maker's logo or a
+   licence.
+2. **Lifestyle photos.** These come from Pexels; sources are in
+   `onetruedose-image-inventory.md`. They show:
+   - people at home with their own medicines;
+   - people helping a family member;
+   - a customer reading a label at an ordinary counter;
+   - a business buyer at a shelf of stock.
+
+   They never present anyone as OneTrueDose staff, a OneTrueDose pharmacist,
+   or OneTrueDose premises. Alt text describes what is in the picture, never a
+   role at OneTrueDose.
+
+One light grade on all of them: brightness +1%, saturation −5%. Choose warm,
+natural light, avoid clinical blue, and prefer images with one clear subject.
+Component: `apps/web/src/components/Photo.tsx` (WebP; widths 160 to 2400 px
+depending on the slot; `srcset` and `sizes`; lazy loading except above the
+fold; fixed width and height so nothing jumps). The home hero uses a single
+`<picture>` with a wide desktop crop and a 4:3 phone crop.
+
+## Spacing, radii and shadows
+
+| Token | Value | Use |
+|---|---|---|
+| Page gutter | 16 / 24 / 32 px (`.page`: phone / tablet / desktop) | Every page |
+| Section rhythm | 48 to 80 px between home sections | Home |
+| Card padding | 20 px phone, 24 to 32 px larger screens | Cards, page headers |
+| Radius | 12 px inputs and chips; 16 px small cards; 24 px (`rounded-3xl`) cards and page headers; 32 px (`rounded-4xl`) home bands | |
+| Shadow `card` | Hairline | Resting cards |
+| Shadow `cardHover` | Soft lift | Hovered cards |
+| Shadow `pop` | Large and soft | Menus, the hero pack card |
+| Shadow `search` | Emerald-tinted | The search box |
+
+## Components
+
+- **Buttons** (`.btn`):
+  - Primary: emerald fill, white text.
+  - Secondary: white with a border.
+  - Sizes: `btn-sm`, default and `btn-lg`, all at least 40 px tall (44 px
+    for the main actions).
+  - One primary button per view, wherever possible.
+- **Page header** (`components/PageHeader.tsx`): the title block of every
+  inner page. A sage card holding an optional label, a display-font title and
+  an intro, plus the category photo on category pages. Compact on phones (no
+  label) so the first action stays near the top. The MediCart build keeps its
+  plain header.
+- **Cards:** white, a 1 px `ink-200` border, 16 to 24 px radius. Hover adds
+  `cardHover` and a brand-tinted border.
+- **Inputs** (`.input`): 44 px tall, a 1 px border, and the focus ring.
+- **Badges:**
+  - "Rx required" (amber, `rx-*`) is the only coloured product badge.
+  - "Example" uses champagne.
+  - Never use discount or "bestseller" badges: there are no prices on the site.
+- **Icons:** lucide line icons at a 1.75 to 2 px stroke, 16 to 22 px.
+- **Navigation:**
+  - Desktop: a top bar plus a category row.
+  - Phones: a bottom tab bar (Home, Categories, Products, Saved, Quote).
+  - The skip link is the first focusable element on every page.
+
+## Breakpoints
+
+`sm` 640, `md` 768, `lg` 1024, `xl` 1280. Design phone-first. Layouts become
+two columns at `lg`.
+
+## Interaction states
+
+- **Hover:** a colour shift or a 2 to 3% image zoom (`motion-safe` only).
+- **Focus:** a 2 px `brand-500` ring with a 2 px offset (3.97:1 on ivory,
+  4.18:1 on white).
+- **Disabled:** reduced opacity, with no pointer.
+- **Loading:** skeleton blocks the size of the final content.
+- **Reduced motion:** every animation drops to 1 ms (`index.css`).
 
 ## Palette decision
 

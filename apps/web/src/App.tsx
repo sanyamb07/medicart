@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { useMarket } from "./hooks/useMarket";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { hydrationDone, reloadForNewDeploy } from "./lib/hydration";
 import { CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "./lib/features";
@@ -153,6 +154,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SkipLink />
       {!isAdmin && <DemoBanner />}
       {/* Store-switch suggestions only make sense when there are stores to switch to. */}
       {!isAdmin && !CATALOGUE_ONLY && <CountrySuggestion />}
@@ -274,5 +276,15 @@ function RouteFallback() {
       <div className="skeleton h-8 w-48" />
       <div className="skeleton mt-6 h-64 rounded-2xl" />
     </div>
+  );
+}
+
+// First stop for keyboard users, ahead of the banner and the header.
+function SkipLink() {
+  const { t } = useMarket();
+  return (
+    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[60] btn btn-primary">
+      {t("a11y.skipToContent")}
+    </a>
   );
 }

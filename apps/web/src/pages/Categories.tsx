@@ -1,4 +1,5 @@
 import { categoryPath } from "../lib/paths";
+import PageHeader from "../components/PageHeader";
 import { breadcrumbs } from "../lib/seoText";
 import { useSeo } from "../lib/seo";
 import { Link } from "react-router-dom";
@@ -28,8 +29,7 @@ export default function Categories() {
 
   return (
     <div className="page max-w-4xl py-8">
-      <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Shop by category</h1>
-      <p className="mt-1 text-ink-500">Everything in the catalogue, organised by health need.</p>
+      <PageHeader title="Shop by category" intro={<p>Everything in the catalogue, organised by health need.</p>} />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <QuickLink to="/products?rx=otc" icon={Leaf} title="Everyday essentials" body="No prescription needed" />

@@ -6,7 +6,6 @@
 // OneTrueDose staff, customers or suppliers, and no stock photo stands in for a
 // real medicine pack, maker logo or premises.
 export type PhotoName =
-  | "hero"
   | "individuals"
   | "business"
   | "support"
@@ -22,7 +21,6 @@ export type PhotoName =
 
 // Aspect ratio of the cropped file and the widths encoded for it.
 const SPEC: Record<PhotoName, { ratio: [number, number]; widths: number[] }> = {
-  hero: { ratio: [4, 5], widths: [480, 800, 1200] },
   individuals: { ratio: [16, 9], widths: [480, 800, 1200] },
   business: { ratio: [16, 9], widths: [480, 800, 1200] },
   support: { ratio: [1, 1], widths: [480, 800, 1200] },

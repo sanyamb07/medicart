@@ -131,9 +131,6 @@ export default function Header() {
         scrolled ? "border-ink-200 shadow-[0_4px_16px_-10px_rgba(23,37,33,0.18)]" : "border-ink-200"
       }`}
     >
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 btn btn-primary">
-        {t("a11y.skipToContent")}
-      </a>
       <div className="page">
         <div className="flex h-16 items-center gap-2 sm:gap-4 lg:h-[4.5rem]">
           <Logo />

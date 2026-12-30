@@ -710,115 +710,136 @@ function TalkToUs() {
 
 const HERO_PACKS = ["cetriheal-tab-523", "citicoheal-500mg-554", "celeheal-200mg-486", "azelax-cream-20gm-243", "uriheal-100mg-3034", "torseheal-10mg-2939"];
 
+// The hero: a full-width photograph (a customer reading a label at a counter)
+// behind the headline, softened on the left only as far as the text needs.
+// Concept A of three compared in docs/design/onetruedose-design-strategy.md.
 function OtdHero() {
-  const navigate = useNavigate();
-  const history = useSearchHistory();
-  const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgb(var(--c-brand-50))_0%,rgb(var(--c-canvas))_100%)]">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgba(198,164,108,0.16),transparent)]" />
+    <section className="relative isolate overflow-hidden bg-canvas">
+      <div className="page grid pb-8 pt-8 sm:pt-12 lg:min-h-[38rem] lg:grid-cols-[minmax(0,38rem)_1fr] lg:items-center lg:py-20">
+        <HeroCopy />
       </div>
-      <div className="page relative grid items-center gap-10 pb-12 pt-8 sm:pt-12 lg:grid-cols-[1.02fr_1fr] lg:gap-14 lg:pb-20 lg:pt-16">
-        <div className="min-w-0 motion-safe:animate-[otd-rise_.7s_cubic-bezier(.2,.7,.2,1)_both]">
-          <p className="eyebrow">Medicine sourcing for licensed businesses</p>
-          <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] text-ink-900 [text-wrap:balance] sm:text-[3rem] lg:text-[4rem]">
-            Medicine quotes,
-            <span className="block text-brand-700">in one list.</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
-            Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.
-          </p>
-          <div className="mt-6 max-w-2xl sm:mt-8">
-            <div id="hero-search" className="hidden lg:block">
-              <SearchBox variant="hero" />
-            </div>
-            <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
-              <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
-              {quick.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
-                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white/80 px-3 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 shadow-[0_10px_24px_-12px_rgba(15,76,59,0.6)] sm:flex-none sm:px-6">
-              <Building2 size={18} aria-hidden /> Start a business enquiry
-            </Link>
-            <Link to="/products" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
-              <ClipboardList size={18} aria-hidden /> Browse the catalogue
-            </Link>
-          </div>
-          <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-ink-500">
-            Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
-          </p>
-        </div>
-        <HeroStage />
+      <div className="mx-4 mb-10 aspect-[4/3] overflow-hidden rounded-3xl sm:mx-6 sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:aspect-auto lg:rounded-none">
+        <HeroPicture
+          desk="hero-counter"
+          deskWidths={[1200, 1600, 2400]}
+          deskSizes="100vw"
+          mob="hero-counter-m"
+          alt="A woman reading the label on a medicine bottle at a pharmacy counter"
+          className="lg:object-[70%_35%]"
+        />
+        <div aria-hidden className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgb(var(--c-canvas))_0%,rgb(var(--c-canvas)/0.96)_30%,rgb(var(--c-canvas)/0.7)_44%,rgb(var(--c-canvas)/0)_60%)] lg:block" />
       </div>
     </section>
   );
 }
 
-// The hero picture: a real manufacturer pack on an emerald disc, with the
-// quote list it would go on laid over it.
-function HeroStage() {
-  const picks = useProductsBySlug(HERO_PACKS);
-  const withPhoto = picks.products
-    .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
-    .sort((a, b) => HERO_PACKS.indexOf(a.slug) - HERO_PACKS.indexOf(b.slug));
-  const hero = withPhoto[0];
-  const list = withPhoto.slice(1, 4);
-  const qty = ["20 boxes", "50 boxes", "10 boxes"];
+// Headline, search, quick searches and the two actions.
+function HeroCopy() {
+  const navigate = useNavigate();
+  const history = useSearchHistory();
+  const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
   return (
-    <div className="relative mx-auto w-full max-w-[34rem] motion-safe:animate-[otd-rise_.9s_.12s_cubic-bezier(.2,.7,.2,1)_both] lg:max-w-none">
-      <div className="relative isolate aspect-[10/11] w-full sm:aspect-[6/5]">
-        {/* A person on their own phone, in an arch on the emerald field. */}
-        <div className="absolute right-[2%] top-0 aspect-[4/5] w-[64%] overflow-hidden sm:right-[4%] sm:w-[60%] rounded-b-[2rem] rounded-t-full bg-brand-700 shadow-[0_40px_80px_-40px_rgba(5,32,26,0.6)]">
-          <Photo name="hero" alt="A young man helping an older man sort his tablets at a kitchen table" sizes="(min-width: 1024px) 26rem, 60vw" className="object-[50%_30%]" eager />
+    <div className="min-w-0 motion-safe:animate-[otd-rise_.7s_cubic-bezier(.2,.7,.2,1)_both]">
+      <p className="eyebrow">Medicine sourcing for licensed businesses</p>
+      <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] text-ink-900 [text-wrap:balance] sm:text-[3rem] lg:text-[4rem]">
+        Medicine quotes,
+        <span className="block text-brand-700">in one list.</span>
+      </h1>
+      <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
+        Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.
+      </p>
+      <div className="mt-6 max-w-2xl sm:mt-8">
+        <div id="hero-search" className="hidden lg:block">
+          <SearchBox variant="hero" />
         </div>
-        <div aria-hidden className="absolute right-0 top-[8%] -z-10 aspect-square w-[66%] rounded-full bg-sage" />
-        {/* The pack. */}
-        <div className="absolute bottom-[10%] right-0 w-[40%] rotate-[-3deg] sm:bottom-[2%] sm:w-[38%] rounded-[1.5rem] bg-white p-2.5 shadow-[0_30px_60px_-28px_rgba(5,32,26,0.55)] transition-transform duration-500 motion-safe:hover:rotate-0">
-          {hero && (
-            <Link to={`/products/${hero.slug}`} className="block px-1.5 pb-2.5 pt-1">
-              <span className="block truncate text-[13px] font-semibold text-ink-900">{titleCase(hero.name)}</span>
-              <span className="block truncate text-[11px] text-ink-500">{hero.genericName ? titleCase(hero.genericName) : "Manufacturer's pack photo"}</span>
-            </Link>
-          )}
-          <div className="aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-ink-50">
-            {hero ? <ProductImage src={productImage(hero)} alt={`${titleCase(hero.name)} pack`} pad="p-4" eager /> : <div className="skeleton h-full w-full" />}
-          </div>
-        </div>
-        {/* The list it goes on. */}
-        <div className="absolute bottom-0 left-0 w-[56%] min-w-[15rem] rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-30px_rgba(23,37,33,0.45)]">
-          <div className="flex items-center justify-between gap-2 border-b border-ink-100 px-4 py-2.5">
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
-              <ClipboardList size={15} className="text-brand-700" aria-hidden /> Quote list
-            </p>
-            <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
-          </div>
-          <ul className="divide-y divide-ink-100 px-1.5">
-            {list.length === 0 && Array.from({ length: 3 }).map((_, i) => <li key={i} className="px-2.5 py-2"><span className="skeleton block h-8 rounded-lg" /></li>)}
-            {list.map((p, i) => (
-              <li key={p.id} className="flex items-center gap-2.5 px-2.5 py-2">
-                <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-                  <ProductImage src={productImage(p)} alt="" pad="p-0.5" eager />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-800">{titleCase(p.name)}</span>
-                <span className="shrink-0 text-xs text-ink-500 tabular">{qty[i]}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="flex items-center gap-1.5 border-t border-ink-100 px-4 py-2.5 text-xs font-medium text-brand-800">
-            <PackageCheck size={14} aria-hidden /> The supplier sends the quotation
-          </p>
+        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
+          <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+          {quick.map((q) => (
+            <button
+              key={q}
+              onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
+              className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white/80 px-3 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+            >
+              {q}
+            </button>
+          ))}
         </div>
       </div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 shadow-[0_10px_24px_-12px_rgba(15,76,59,0.6)] sm:flex-none sm:px-6">
+          <Building2 size={18} aria-hidden /> Start a business enquiry
+        </Link>
+        <Link to="/products" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
+          <ClipboardList size={18} aria-hidden /> Browse the catalogue
+        </Link>
+      </div>
+      <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-ink-500">
+        Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
+      </p>
+    </div>
+  );
+}
+
+// One photo, two crops: a wide one for large screens, a 4:3 one for phones and
+// tablets. A single <picture>, so each screen downloads only its own file.
+function HeroPicture({ desk, deskWidths, deskSizes, mob, alt, className = "" }: { desk: string; deskWidths: number[]; deskSizes: string; mob: string; alt: string; className?: string }) {
+  const set = (name: string, ws: number[]) => ws.map((w) => `/img/photos/${name}-${w}.webp ${w}w`).join(", ");
+  return (
+    <picture>
+      <source media="(min-width: 1024px)" srcSet={set(desk, deskWidths)} sizes={deskSizes} />
+      <img
+        src={`/img/photos/${mob}-800.webp`}
+        srcSet={set(mob, [480, 800, 1200])}
+        sizes="92vw"
+        width={800}
+        height={600}
+        alt={alt}
+        fetchPriority="high"
+        decoding="async"
+        className={`h-full w-full object-cover ${className}`}
+      />
+    </picture>
+  );
+}
+
+// An example quote list made of real manufacturer pack photos: shows what the
+// site does before anyone reads a word. Clearly tagged "Example".
+function QuoteListExample() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const list = picks.products
+    .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
+    .sort((a, b) => HERO_PACKS.indexOf(a.slug) - HERO_PACKS.indexOf(b.slug))
+    .slice(0, 3);
+  const qty = ["20 boxes", "50 boxes", "10 boxes"];
+  return (
+    <div className="rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-34px_rgba(23,37,33,0.4)]">
+      <div className="flex items-center justify-between gap-2 border-b border-ink-100 px-4 py-2.5">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+          <ClipboardList size={15} className="text-brand-700" aria-hidden /> Quote list
+        </p>
+        <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
+      </div>
+      <ul className="divide-y divide-ink-100 px-1.5">
+        {list.length === 0 && Array.from({ length: 3 }).map((_, i) => <li key={i} className="px-2.5 py-2"><span className="skeleton block h-10 rounded-lg" /></li>)}
+        {list.map((p, i) => (
+          <li key={p.id}>
+            <Link to={`/products/${p.slug}`} className="flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-ink-50">
+              <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-ink-50">
+                <ProductImage src={productImage(p)} alt="" pad="p-0.5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium text-ink-800">{titleCase(p.name)}</span>
+                {p.genericName && <span className="block truncate text-[11px] text-ink-500">{titleCase(p.genericName)}</span>}
+              </span>
+              <span className="shrink-0 text-xs text-ink-500 tabular">{qty[i]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="flex items-center gap-1.5 border-t border-ink-100 px-4 py-2.5 text-xs font-medium text-brand-800">
+        <PackageCheck size={14} aria-hidden /> The supplier sends the quotation
+      </p>
     </div>
   );
 }
@@ -877,19 +898,24 @@ function BenefitStrip() {
   ];
   return (
     <section aria-label="How OneTrueDose works" className="border-y border-ink-200 bg-white">
-      <ul className="page grid grid-cols-2 gap-x-4 gap-y-5 py-6 lg:grid-cols-4 lg:py-7">
-        {items.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-              <Icon size={19} aria-hidden />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-ink-900">{title}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-ink-500 sm:text-[13px]">{body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="page grid items-center gap-8 py-6 md:grid-cols-[20rem_1fr] md:py-10 lg:grid-cols-[24rem_1fr] lg:gap-14">
+        <div className="hidden md:block">
+          <QuoteListExample />
+        </div>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 md:gap-x-8 md:gap-y-8">
+          {items.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <Icon size={19} aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-ink-900 md:text-base">{title}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-ink-500 sm:text-[13px] md:text-sm">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

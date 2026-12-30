@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { IS_OTD } from "../lib/brand";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -44,10 +45,10 @@ export default function Manufacturers() {
         <span aria-hidden className="mx-1.5">/</span>
         <span className="text-ink-800">Manufacturers</span>
       </nav>
-      <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className={`mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between ${IS_OTD ? "rounded-3xl bg-sage px-5 py-6 sm:px-8 sm:py-8" : ""}`}>
         <div className="max-w-2xl">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">Pharmaceutical companies in India</h1>
-          <p className="mt-2 text-ink-500">
+          <h1 className="font-display text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 [text-wrap:balance] sm:text-4xl">Pharmaceutical companies in India</h1>
+          <p className="mt-2 text-ink-600">
             Manufacturers and marketing companies whose name we have confirmed on their own listings. Being named here is not a partnership or an
             endorsement, and many products do not have a confirmed company yet.
           </p>

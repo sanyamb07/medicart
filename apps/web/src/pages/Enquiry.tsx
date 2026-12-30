@@ -1,4 +1,5 @@
 import { trackContactLink } from "../lib/visit";
+import PageHeader from "../components/PageHeader";
 import { useState } from "react";
 import { track } from "../lib/analytics";
 import { Link, useSearchParams } from "react-router-dom";
@@ -91,9 +92,8 @@ export default function Enquiry() {
 
   return (
     <div className="page max-w-2xl py-10">
-      <p className="eyebrow">Contact</p>
-      <h1 className="mt-2 text-3xl font-bold text-ink-900">Contact {BRAND_NAME}</h1>
-      <p className="mt-3 text-ink-700">
+      <PageHeader eyebrow="Contact" title={`Contact ${BRAND_NAME}`} />
+      <p className="mt-5 text-ink-700">
         Make an enquiry with the form below
         {CONTACT_EMAIL && (
           <>

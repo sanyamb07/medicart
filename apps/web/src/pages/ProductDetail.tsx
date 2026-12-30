@@ -144,16 +144,16 @@ export default function ProductDetail() {
         <nav aria-label="Breadcrumb" className="mb-5 text-sm text-ink-500">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
-              <Link to="/" className="hover:text-ink-800">Home</Link>
+              <Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-ink-800">Home</Link>
             </li>
             <li aria-hidden><ChevronRight size={14} /></li>
             {category ? (
               <li>
-                <Link to={categoryPath(category.slug)} className="hover:text-ink-800">{category.name}</Link>
+                <Link to={categoryPath(category.slug)} className="-my-2.5 inline-block py-2.5 hover:text-ink-800">{category.name}</Link>
               </li>
             ) : (
               <li>
-                <Link to="/products" className="hover:text-ink-800">Products</Link>
+                <Link to="/products" className="-my-2.5 inline-block py-2.5 hover:text-ink-800">Products</Link>
               </li>
             )}
             <li aria-hidden><ChevronRight size={14} /></li>

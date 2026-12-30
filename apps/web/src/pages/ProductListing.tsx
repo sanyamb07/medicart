@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import PageHeader from "../components/PageHeader";
+import { categoryPhoto } from "../lib/photos";
 import { useSeo, type SeoInput } from "../lib/seo";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -271,24 +273,22 @@ export default function ProductListing() {
         </ol>
       </nav>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{closeOnly ? `Close matches for “${q}”` : title}</h1>
-            {maker && <SaveMakerButton slug={maker} name={summary?.name ?? maker} />}
+      <PageHeader
+        title={closeOnly ? `Close matches for “${q}”` : title}
+        photo={category && !q ? categoryPhoto(category) : null}
+      >
+        {maker && (
+          <div className="mt-2">
+            <SaveMakerButton slug={maker} name={summary?.name ?? maker} />
           </div>
-          <p className="mt-1 text-sm text-ink-500" aria-live="polite">
-            {isLoading ? "Loading products…" : `${total.toLocaleString("en-IN")} product${total === 1 ? "" : "s"}`}
-            {page > 1 && ` · page ${page} of ${totalPages}`}
-          </p>
-          {summary && group && !filtered && page === 1 && (
-            <GroupIntro text={groupIntro(group, summary)} />
-          )}
-          {QUOTES_ONLY && summary && maker && !filtered && page === 1 && (
-            <CompanyFacts name={summary.name} />
-          )}
-        </div>
-      </div>
+        )}
+        <p className="mt-2 text-sm text-ink-600" aria-live="polite">
+          {isLoading ? "Loading products…" : `${total.toLocaleString("en-IN")} product${total === 1 ? "" : "s"}`}
+          {page > 1 && ` · page ${page} of ${totalPages}`}
+        </p>
+        {summary && group && !filtered && page === 1 && <GroupIntro text={groupIntro(group, summary)} />}
+        {QUOTES_ONLY && summary && maker && !filtered && page === 1 && <CompanyFacts name={summary.name} />}
+      </PageHeader>
 
       {LIMITED_ORDERING && !q && (
         <div className="mt-5 flex gap-2" role="group" aria-label="What to show">

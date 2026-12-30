@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 import { Link, useLocation } from "react-router-dom";
 import BusinessCta from "../components/BusinessCta";
 import GuideBlocks, { type Block } from "../components/GuideBlocks";
@@ -44,9 +45,9 @@ export default function Sourcing() {
         <ChevronRight size={14} aria-hidden />
         <span className="text-ink-900">{page.h1}</span>
       </nav>
-      <h1 className="mt-3 text-2xl font-bold text-ink-900 sm:text-3xl">{page.h1}</h1>
-      <p className="mt-3 leading-relaxed text-ink-700">{page.intro}</p>
-      <Link to="/business-enquiry" className="btn btn-primary mt-5">Send a business enquiry</Link>
+      <PageHeader className="mt-3" eyebrow="For business buyers" title={page.h1} intro={<p>{page.intro}</p>}>
+        <Link to="/business-enquiry" className="btn btn-primary mt-5">Send a business enquiry</Link>
+      </PageHeader>
 
       <GuideBlocks blocks={page.blocks} />
 
