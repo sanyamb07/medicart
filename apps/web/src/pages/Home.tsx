@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
 import { track } from "../lib/analytics";
-import { categoryPath } from "../lib/paths";
+import { categoryPath, makerPath } from "../lib/paths";
 import { productImage } from "../lib/illustration";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { Link, useNavigate } from "react-router-dom";
@@ -200,14 +200,14 @@ export default function Home() {
           <CategoryTiles categories={categories?.data} loading={loadingCats} />
           <ProductRail
             id="packs"
-            title="Manufacturer pack photos"
-            subtitle="Products in the catalogue shown with the manufacturer's own pack"
+            title="Know the pack when you see it"
+            subtitle="Medicines shown with the manufacturer's own pack photo, A to Z by ingredient"
             seeAllTo="/products?photo=1"
             products={packList.slice(0, 12)}
             loading={packs.isLoading}
           />
           <BusinessBanner products={packList.slice(12)} />
-          <MakerGrid />
+          <MakerShowcase />
           <AssistantBand />
           <QualityGuides />
           <TalkToUs />
@@ -668,9 +668,10 @@ function TalkToUs() {
   return (
     <section aria-labelledby="talk-title" className="grid gap-8 overflow-hidden rounded-4xl border border-ink-200 bg-white p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
       <div>
-        <h2 id="talk-title" className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Questions before you send a list?</h2>
+        <p className="eyebrow">Talk to us</p>
+        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem]">Prefer to talk it through with a person?</h2>
         <p className="mt-3 max-w-lg leading-relaxed text-ink-600">
-          Write to the OneTrueDose team about a product, a market or an enquiry you have sent. Messages go to the team, not to the assistant.
+          Not sure which product you need, how to put a list together, or what happens after you send it? Write to the OneTrueDose team on WhatsApp or by email. Your message comes to us, not to the assistant.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -712,7 +713,7 @@ function OtdHero() {
         <div className="absolute -left-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgba(198,164,108,0.16),transparent)]" />
       </div>
       <div className="page relative grid items-center gap-10 pb-12 pt-8 sm:pt-12 lg:grid-cols-[1.02fr_1fr] lg:gap-14 lg:pb-20 lg:pt-16">
-        <div className="min-w-0">
+        <div className="min-w-0 motion-safe:animate-[otd-rise_.7s_cubic-bezier(.2,.7,.2,1)_both]">
           <p className="eyebrow">Medicine sourcing for licensed businesses</p>
           <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] text-ink-900 [text-wrap:balance] sm:text-[3rem] lg:text-[4rem]">
             Medicine quotes,
@@ -765,7 +766,7 @@ function HeroStage() {
   const list = withPhoto.slice(1, 4);
   const qty = ["20 boxes", "50 boxes", "10 boxes"];
   return (
-    <div className="relative mx-auto w-full max-w-[34rem] lg:max-w-none">
+    <div className="relative mx-auto w-full max-w-[34rem] motion-safe:animate-[otd-rise_.9s_.12s_cubic-bezier(.2,.7,.2,1)_both] lg:max-w-none">
       <div className="relative aspect-[6/5] w-full">
         {/* The disc and the logo's open ring. */}
         <div aria-hidden className="absolute right-0 top-[2%] aspect-square w-[72%] rounded-full bg-brand-700" />
@@ -812,10 +813,28 @@ function HeroStage() {
 
 // Two ways in, one brand: people looking for a medicine, and businesses
 // buying for a pharmacy or distributor. Who may enquire is stated plainly.
+// Three real packs, fanned, for the individuals' card (same query as the hero, so cached).
+function PackCluster() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const items = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(3, 6);
+  if (items.length < 3) return null;
+  const pos = ["right-28 top-10 -rotate-6", "right-14 top-4 rotate-3 z-10", "right-6 top-16 rotate-[10deg]"];
+  return (
+    <div aria-hidden className="pointer-events-none absolute right-0 top-0 hidden h-44 w-72 sm:block">
+      {items.map((p, i) => (
+        <span key={p.id} className={`absolute h-24 w-24 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_16px_30px_-18px_rgba(23,37,33,0.45)] ${pos[i]}`}>
+          <ProductImage src={productImage(p)} alt="" pad="p-1" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function TwoPaths() {
   return (
     <section aria-label="Choose how you use OneTrueDose" className="grid gap-4 lg:grid-cols-2">
       <div className="relative flex flex-col overflow-hidden rounded-4xl bg-accent-50 p-6 sm:p-9">
+        <PackCluster />
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm"><User size={22} aria-hidden /></span>
         <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Looking for a medicine?</h2>
         <p className="mt-3 max-w-md leading-relaxed text-ink-600">
@@ -992,10 +1011,10 @@ function AssistantBand() {
           <Sparkles size={15} aria-hidden /> OneTrueDose AI
         </p>
         <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem]">
-          Ask in your own words
+          Not sure where to start? Just ask.
         </h2>
         <p className="mt-4 max-w-md leading-relaxed text-brand-100">
-          Find a medicine by brand or salt, learn how quotations work, or check on an enquiry. Type or speak in English, Hindi or Hinglish.
+          Describe the medicine you're looking for by brand or salt, ask how a quotation works, or check on an enquiry you've sent. Type or speak in English, Hindi or Hinglish.
         </p>
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT))} className="btn btn-lg mt-7 bg-white text-brand-900 hover:bg-brand-50">
           <Sparkles size={18} aria-hidden /> Ask OneTrueDose AI
@@ -1022,6 +1041,63 @@ function AssistantBand() {
         </div>
       </div>
     </section>
+  );
+}
+
+// Manufacturers, each shown with one of its own pack photos from the catalogue.
+function MakerShowcase() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
+  });
+  const makers = (data?.data ?? []).slice(0, 8);
+  if (!isLoading && makers.length === 0) return null;
+  return (
+    <section aria-labelledby="makers-title">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <h2 id="makers-title" className="section-title">Explore by manufacturer</h2>
+          <p className="section-sub">See every product a company has in the catalogue</p>
+        </div>
+        <Link to="/manufacturers" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All manufacturers</Link>
+      </div>
+      <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {isLoading && Array.from({ length: 4 }).map((_, i) => <li key={i} className="skeleton h-56 w-60 shrink-0 rounded-3xl sm:w-auto" />)}
+        {makers.map((m) => <MakerCard key={m.slug} maker={m} />)}
+      </ul>
+    </section>
+  );
+}
+
+function MakerCard({ maker }: { maker: MakerSummary }) {
+  const { data } = useQuery({
+    queryKey: ["maker-photo", maker.slug],
+    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?manufacturer=${encodeURIComponent(maker.slug)}&photo=1&sort=name_asc&pageSize=1`),
+    staleTime: 10 * 60_000,
+  });
+  const p = data?.data?.[0];
+  return (
+    <li className="w-60 shrink-0 snap-start sm:w-auto">
+      <Link to={makerPath(maker.slug)} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
+        <span className="relative block aspect-[16/10] overflow-hidden bg-ink-50">
+          {p ? (
+            <ProductImage src={productImage(p)} alt="" pad="p-5" />
+          ) : (
+            <span className="flex h-full items-center justify-center font-display text-3xl font-bold text-brand-700/30" aria-hidden>
+              {maker.name.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+        </span>
+        <span className="flex flex-1 items-end justify-between gap-3 p-4">
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-ink-900 group-hover:text-brand-800">{maker.name}</span>
+            <span className="block text-xs text-ink-500 tabular">{maker.products} products</span>
+          </span>
+          <ArrowRight size={17} className="shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -1062,14 +1138,28 @@ function QualityGuides() {
 function ClosingBand() {
   return (
     <section aria-labelledby="close-title" className="relative overflow-hidden rounded-4xl bg-brand-50 px-6 py-10 text-center sm:px-10 sm:py-14">
-      <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 text-brand-700/[0.08]">
+      <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -right-16 -top-16 hidden h-72 w-72 text-brand-700/[0.08] sm:block">
         <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
       </svg>
-      <h2 id="close-title" className="font-display text-[1.75rem] font-bold tracking-tight text-ink-900 sm:text-[2.25rem]">Start your quote list</h2>
-      <p className="mx-auto mt-3 max-w-lg text-ink-600">Add the medicines you need, then send one enquiry for all of them.</p>
-      <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <Link to="/products" className="btn btn-lg btn-primary"><ClipboardList size={18} aria-hidden /> Browse the catalogue</Link>
-        <Link to="/business-enquiry" className="btn btn-lg btn-secondary"><Building2 size={18} aria-hidden /> Start a business enquiry</Link>
+      <h2 id="close-title" className="font-display text-[1.75rem] font-bold tracking-tight text-ink-900 sm:text-[2.25rem]">Ready when you are</h2>
+      <p className="mx-auto mt-3 max-w-lg text-ink-600">Find the medicines you need, add them to one list, and send a single enquiry for all of them.</p>
+      <div className="mx-auto mt-8 grid max-w-2xl gap-3 text-left sm:grid-cols-2">
+        <Link to="/products" className="group flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-ink-200 transition-shadow hover:shadow-cardHover">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Search size={20} aria-hidden /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-ink-500">Looking for a medicine?</span>
+            <span className="block font-semibold text-ink-900">Explore products</span>
+          </span>
+          <ArrowRight size={18} className="text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
+        <Link to="/business-enquiry" className="group flex items-center gap-3 rounded-2xl bg-brand-700 p-4 text-white shadow-sm transition-colors hover:bg-brand-800">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Building2 size={20} aria-hidden /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-brand-100">Buying for a business?</span>
+            <span className="block font-semibold">Start a business enquiry</span>
+          </span>
+          <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
       </div>
     </section>
   );
