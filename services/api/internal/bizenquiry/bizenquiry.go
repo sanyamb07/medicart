@@ -56,18 +56,20 @@ func CanMove(from, to string) bool {
 	return false
 }
 
-// Input is what a buyer submits.
+// Input is what a buyer submits. A contact, a country and the medicines are
+// enough; the company's own details are optional and staff ask for them before
+// a quotation.
 type Input struct {
-	CompanyName         string `json:"companyName" binding:"required,min=2,max=200"`
-	RegistrationCountry string `json:"registrationCountry" binding:"required,len=2,alpha"`
-	RegistrationNumber  string `json:"registrationNumber" binding:"required,min=2,max=80"`
-	LicenceDetails      string `json:"licenceDetails" binding:"required,min=2,max=500"`
-	BuyerType           string `json:"buyerType" binding:"required,oneof=wholesaler distributor importer pharmacy hospital procurement other"`
+	CompanyName         string `json:"companyName" binding:"omitempty,min=2,max=200"`
+	RegistrationCountry string `json:"registrationCountry" binding:"omitempty,len=2,alpha"`
+	RegistrationNumber  string `json:"registrationNumber" binding:"omitempty,min=2,max=80"`
+	LicenceDetails      string `json:"licenceDetails" binding:"omitempty,min=2,max=500"`
+	BuyerType           string `json:"buyerType" binding:"omitempty,oneof=wholesaler distributor importer pharmacy hospital procurement other"`
 	ContactName         string `json:"contactName" binding:"required,min=1,max=120"`
 	Email               string `json:"email" binding:"required,email,max=254"`
 	Phone               string `json:"phone" binding:"required,min=7,max=24"`
 	Products            string `json:"products" binding:"required,min=2,max=2000"`
-	Quantities          string `json:"quantities" binding:"required,min=1,max=1000"`
+	Quantities          string `json:"quantities" binding:"max=1000"`
 	DestinationMarket   string `json:"destinationMarket" binding:"required,len=2,alpha"`
 	Message             string `json:"message" binding:"max=2000"`
 	// Website is a honeypot: people never see or fill it.
@@ -132,7 +134,8 @@ func (r *Repo) Create(ctx context.Context, businessID string, in Input, phone st
 		INSERT INTO business_enquiries (business_id, reference, company_name, registration_country, registration_number,
 		       licence_details, buyer_type, contact_name, contact_email, contact_phone, products, quantities,
 		       destination_market, message)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, ''))`,
+		VALUES ($1, $2, nullif($3, ''), nullif($4, ''), nullif($5, ''), nullif($6, ''), nullif($7, ''), $8, $9, $10, $11,
+		        nullif($12, ''), $13, nullif($14, ''))`,
 		businessID, ref, strings.TrimSpace(in.CompanyName), strings.ToUpper(in.RegistrationCountry),
 		strings.TrimSpace(in.RegistrationNumber), strings.TrimSpace(in.LicenceDetails), in.BuyerType,
 		strings.TrimSpace(in.ContactName), strings.TrimSpace(in.Email), phone, strings.TrimSpace(in.Products),
@@ -140,8 +143,9 @@ func (r *Repo) Create(ctx context.Context, businessID string, in Input, phone st
 	return ref, err
 }
 
-const columns = `id::text, reference, company_name, registration_country, registration_number, licence_details, buyer_type,
-	contact_name, contact_email::text, contact_phone, products, quantities, destination_market, coalesce(message, ''),
+const columns = `id::text, reference, coalesce(company_name, ''), coalesce(registration_country, ''),
+	coalesce(registration_number, ''), coalesce(licence_details, ''), coalesce(buyer_type, ''),
+	contact_name, contact_email::text, contact_phone, products, coalesce(quantities, ''), destination_market, coalesce(message, ''),
 	status, verified_at, coalesce(staff_notes, ''), created_at, updated_at`
 
 // List returns the newest 200 enquiries, optionally with one status.

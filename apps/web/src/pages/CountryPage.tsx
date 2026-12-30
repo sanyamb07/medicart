@@ -235,7 +235,7 @@ export default function CountryPage() {
           </p>
           <p className="mt-2">
             Use the <Link to={`/business-enquiry?country=${code}`} className={link}>business enquiry form</Link>.
-            Tell us your company, its registration and licence details, the products you're looking into, and the quantities. We{" "}
+            Tell us the medicines you're looking into and how to reach you. We{" "}
             <Link to="/trust/buyer-verification" className={link}>check your company and licence</Link> before any quotation, and suppliers
             may ask for further proof. How we handle your details is set out in{" "}
             <Link to="/trust/data-protection" className={link}>privacy and data protection</Link>. Before you enquire, the{" "}

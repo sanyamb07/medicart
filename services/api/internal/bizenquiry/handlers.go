@@ -81,7 +81,7 @@ func (h *Handlers) create(c *gin.Context) {
 	phone := NormalPhone(in.Phone)
 	if phone == "" {
 		httpx.Fail(c, httpx.ErrValidation.WithFields(map[string]string{
-			"phone": "Enter a business phone number with country code, 7 to 15 digits."}))
+			"phone": "Enter a phone number with country code, 7 to 15 digits."}))
 		return
 	}
 	ref, err := h.repo.Create(c.Request.Context(), businessID, in, phone)
@@ -90,8 +90,12 @@ func (h *Handlers) create(c *gin.Context) {
 		return
 	}
 	if h.alerts() {
+		subject := "Business enquiry " + ref
+		if company := strings.TrimSpace(in.CompanyName); company != "" {
+			subject += ": " + company
+		}
 		h.mailer.SendAsync(notifications.Message{To: h.notifyTo, ReplyTo: strings.TrimSpace(in.Email),
-			Subject: "Business enquiry " + ref + ": " + strings.TrimSpace(in.CompanyName),
+			Subject: subject,
 			Body:    "A new business enquiry is waiting for verification.\n\n" + h.siteURL + "/admin/business-enquiries\n"})
 	}
 	httpx.Created(c, gin.H{"reference": ref})

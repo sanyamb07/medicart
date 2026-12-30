@@ -140,7 +140,7 @@
    "p": "Give the legal name, registration number, licence type, number and issuing authority, and a named contact with a business email. Include them in the first message: anyone who will quote for prescription medicines without asking who you are is a supplier to be careful with."
   },
   {
-   "p": "On OneTrueDose, these details are required. We [check the business](/trust/buyer-verification) before any quotation."
+   "p": "On OneTrueDose, you can send an enquiry without them. We may ask for them afterwards, because we [check the business](/trust/buyer-verification) before any quotation."
   },
   {
    "p": "Don't include patient names or health information."
@@ -210,7 +210,7 @@
    "h2": "Next step"
   },
   {
-   "p": "You can send these details in our [business enquiry form](/business-enquiry). Paste the product lines into \"Products of interest\" and the other details into \"Anything else\". We check your company and licence first. Whether a product can be supplied depends on the supplier and on your market's rules."
+   "p": "You can send these details in our [business enquiry form](/business-enquiry). Paste the product lines into \"Medicines you are interested in\" and the other details into \"Anything else\". We check your company and licence before any quotation. Whether a product can be supplied depends on the supplier and on your market's rules."
   }
  ],
  "references": [

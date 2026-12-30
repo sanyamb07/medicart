@@ -84,13 +84,19 @@ const TRUST_TOPICS: Record<TrustTopicSlug, Topic> = {
     intro: "Outside India, we deal only with licensed businesses. Every business enquiry is checked before a quotation.",
     blocks: [
       {
-        h: "What we ask for",
+        h: "What you send with an enquiry",
+        li: [
+          "The medicines you are interested in and the country they are for.",
+          "Your name, email and phone number.",
+          "If you like: your company name, type of business and quantities.",
+        ],
+      },
+      {
+        h: "What we ask for before a quotation",
         li: [
           "The company's legal name, country of registration and registration number.",
           "Pharmaceutical licence details: type, number and issuing authority.",
           "The type of business (wholesaler, distributor, importer, pharmacy, hospital, procurement agency).",
-          "A named contact with a business email and phone number.",
-          "The products, quantities and the market they are for.",
         ],
       },
       {
@@ -175,7 +181,8 @@ const TRUST_TOPICS: Record<TrustTopicSlug, Topic> = {
       {
         h: "What we collect, and why",
         li: [
-          "Company details, licence details and a named contact, to check that you are a licensed business.",
+          "Your name, email and phone number, to reply to you.",
+          "Company and licence details, if you give them or we ask for them before a quotation, to check that you are a licensed business.",
           "The products, quantities and market you ask about, to prepare a quotation after the check.",
           "We don't ask for patient or health information. Please don't include any.",
         ],
@@ -217,7 +224,7 @@ const TRUST_TOPICS: Record<TrustTopicSlug, Topic> = {
       },
       {
         h: "Next step",
-        p: ["Send a business enquiry with your company and licence details. We check them first, then the supplier reviews what can lawfully be supplied."],
+        p: ["Send a business enquiry with the medicines you need and your contact details. We check your company and licence before any quotation, then the supplier reviews what can lawfully be supplied."],
       },
     ],
   },

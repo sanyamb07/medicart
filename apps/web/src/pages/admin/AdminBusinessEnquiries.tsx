@@ -64,7 +64,8 @@ export default function AdminBusinessEnquiries() {
         <div>
           <h1 className="text-lg font-bold text-slate-900">Business enquiries</h1>
           <p className="text-sm text-slate-500">
-            Check each company's registration and licence first. Mark it verified before quoting; the system refuses a quote until then.
+            The form asks only for a contact, a country and the medicines. Ask the buyer for company and licence details, check them, then mark
+            the enquiry verified. The system refuses a quote until then.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -184,11 +185,11 @@ function Card({ e }: { e: BizEnquiry }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-slate-900">
-            {e.companyName}
+            {e.companyName || e.contactName}
             <span className="ml-2 font-mono text-xs font-normal text-slate-500">{e.reference}</span>
           </p>
           <p className="text-xs text-slate-500">
-            {when(e.createdAt)} · {e.buyerType} · for {country(e.destinationMarket)}
+            {when(e.createdAt)}{e.buyerType && ` · ${e.buyerType}`} · for {country(e.destinationMarket)}
           </p>
         </div>
         <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${open ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
@@ -196,13 +197,13 @@ function Card({ e }: { e: BizEnquiry }) {
         </span>
       </div>
       <dl className="mt-3 grid gap-x-4 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
-        <Row k="Registered in" v={country(e.registrationCountry)} />
-        <Row k="Registration no." v={e.registrationNumber} />
-        <Row k="Licence" v={e.licenceDetails} />
+        {e.registrationCountry && <Row k="Registered in" v={country(e.registrationCountry)} />}
+        {e.registrationNumber && <Row k="Registration no." v={e.registrationNumber} />}
+        {e.licenceDetails && <Row k="Licence" v={e.licenceDetails} />}
         <Row k="Contact" v={e.contactName} />
         <Row k="Email" v={<a className="text-brand-700 underline" href={`mailto:${e.email}`}>{e.email}</a>} />
         <Row k="Phone" v={<a className="text-brand-700 underline" href={`tel:${e.phone}`}>{e.phone}</a>} />
-        <Row k="Quantities" v={e.quantities} />
+        {e.quantities && <Row k="Quantities" v={e.quantities} />}
         {e.verifiedAt && <Row k="Verified" v={when(e.verifiedAt)} />}
       </dl>
       <p className="mt-2 text-xs font-medium text-slate-500">Products</p>

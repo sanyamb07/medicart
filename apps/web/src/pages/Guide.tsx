@@ -149,7 +149,7 @@ const GUIDES: Record<GuideSlug, Guide> = {
       {
         h: "5. Your enquiry",
         p: [
-          "Give the composition, strength, form, pack size and quantity for each product, and the market it is for. On OneTrueDose, a business enquiry also asks for your company registration and licence details. We check those before any quotation.",
+          "Give the composition, strength, form, pack size and quantity for each product, and the market it is for. On OneTrueDose, the medicines, your country and your contact details are enough to send a business enquiry. We may then ask for your company registration and licence details, and we check those before any quotation.",
         ],
       },
     ],

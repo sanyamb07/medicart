@@ -14,7 +14,8 @@ import { visitProps } from "../lib/visit";
 import { COUNTRIES } from "../lib/countries";
 import FormError from "../components/FormError";
 
-// Business (B2B) enquiry: a licensed company asks about products. Stored via
+// Business (B2B) enquiry: a contact, a country and the medicines are enough.
+// Staff ask for company and licence details in the reply. Stored via
 // POST /api/v1/business-enquiries (rate limited per IP) and checked by staff
 // under Admin → Business enquiries before any quotation.
 
@@ -31,13 +32,10 @@ const BUYER_TYPES = [
 const KNOWN = new Set(COUNTRIES.map((c) => c.code));
 const TITLE = "Business enquiry for licensed pharmaceutical buyers";
 const DESCRIPTION =
-  "Licensed wholesalers, distributors, importers and pharmacies: send a business enquiry. We check your company and licence before any quotation.";
+  "Licensed wholesalers, distributors, importers and pharmacies: send us the medicines you need and your contact details. We check your business before any quotation.";
 
 const EMPTY = {
   companyName: "",
-  registrationCountry: "",
-  registrationNumber: "",
-  licenceDetails: "",
   buyerType: "",
   contactName: "",
   email: "",
@@ -77,7 +75,6 @@ export default function BusinessEnquiry() {
   const from = useLocation().state as { products?: string } | null;
   const [form, setForm] = useState({
     ...EMPTY,
-    registrationCountry: preset,
     destinationMarket: preset,
     products: typeof from?.products === "string" ? from.products.slice(0, 300) : "",
   });
@@ -111,7 +108,7 @@ export default function BusinessEnquiry() {
   const sendOnce = useSendOnce();
   const submit = useMutation({
     mutationFn: () => api.post<Envelope<{ reference: string }>>("/api/v1/business-enquiries", form),
-    onSuccess: () => track("business_enquiry_submitted", { country: form.destinationMarket, buyerType: form.buyerType, ...visitProps() }),
+    onSuccess: () => track("business_enquiry_submitted", { country: form.destinationMarket, buyerType: form.buyerType || null, ...visitProps() }),
     onError: (e) =>
       track("business_enquiry_failed", { fields: e instanceof ApiError && e.fields ? Object.keys(e.fields).length : 0, status: e instanceof ApiError ? e.status : 0 }),
   });
@@ -126,8 +123,8 @@ export default function BusinessEnquiry() {
           Your reference is <strong className="font-mono">{submit.data.data.reference}</strong>. Quote it in any message about this enquiry.
         </p>
         <p className="mt-3 text-sm text-ink-600">
-          Next, our team checks your company registration and licence. We may ask for documents. A quotation comes only after that check,
-          and only for products the supplier can lawfully supply to your market. We'll reply to {form.email}.
+          We'll reply to {form.email}, and may ask for your company and licence details. A quotation comes only after we have checked your
+          business, and only for products the supplier can lawfully supply to your market.
         </p>
         <Link to="/trust/buyer-verification" className="btn btn-secondary mt-6">
           How we check buyers
@@ -152,7 +149,7 @@ export default function BusinessEnquiry() {
       </p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-700">
         <li>An enquiry is not an order, and it is not a confirmation that a product can be supplied to your country.</li>
-        <li>We check your company registration and licence before any quotation.</li>
+        <li>Your contact details and the medicines are enough to start. We may ask for company and licence details before a quotation.</li>
         <li>
           Whether a product may be imported or sold in your market is for your own regulator. See the notes for the{" "}
           <Link to="/us" className="underline underline-offset-2">US</Link>, <Link to="/uk" className="underline underline-offset-2">UK</Link> and{" "}
@@ -168,51 +165,6 @@ export default function BusinessEnquiry() {
         }}
       >
         <fieldset className="space-y-5">
-          <legend className="text-lg font-semibold text-ink-900">Your company</legend>
-          <Field label="Company legal name" error={fieldErr("companyName")}>
-            <input required minLength={2} maxLength={200} autoComplete="organization" className="input" value={form.companyName} onChange={set("companyName")} />
-          </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Country of registration" error={fieldErr("registrationCountry")}>
-              <CountrySelect value={form.registrationCountry} onChange={set("registrationCountry")} />
-            </Field>
-            <Field label="Company registration number" error={fieldErr("registrationNumber")}>
-              <input required minLength={2} maxLength={80} className="input" value={form.registrationNumber} onChange={set("registrationNumber")} />
-            </Field>
-          </div>
-          <Field label="Type of business" error={fieldErr("buyerType")}>
-            <select required className="input" value={form.buyerType} onChange={set("buyerType")}>
-              <option value="">Choose…</option>
-              {BUYER_TYPES.map(([v, l]) => (
-                <option key={v} value={v}>{l}</option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label="Pharmaceutical licence details"
-            hint="Licence type, number and issuing authority, e.g. a wholesale dealer's licence or a pharmacy registration."
-            error={fieldErr("licenceDetails")}
-          >
-            <textarea required minLength={2} maxLength={500} rows={2} className="input h-auto py-2.5" value={form.licenceDetails} onChange={set("licenceDetails")} />
-          </Field>
-        </fieldset>
-
-        <fieldset className="space-y-5">
-          <legend className="text-lg font-semibold text-ink-900">Contact person</legend>
-          <Field label="Full name" error={fieldErr("contactName")}>
-            <input required maxLength={120} autoComplete="name" className="input" value={form.contactName} onChange={set("contactName")} />
-          </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Business email" error={fieldErr("email")}>
-              <input required type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
-            </Field>
-            <Field label="Business phone, with country code" error={fieldErr("phone")}>
-              <input required type="tel" minLength={7} maxLength={24} autoComplete="tel" placeholder="+44 20 7946 0000" className="input" value={form.phone} onChange={set("phone")} />
-            </Field>
-          </div>
-        </fieldset>
-
-        <fieldset className="space-y-5">
           <legend className="text-lg font-semibold text-ink-900">What you need</legend>
           {listed.length > 0 && !listUsed && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3">
@@ -222,15 +174,43 @@ export default function BusinessEnquiry() {
               <button type="button" onClick={useList} className="btn btn-secondary">Copy it into this form</button>
             </div>
           )}
-          <Field label="Products of interest" hint="Names, strengths and forms. One per line is easiest." error={fieldErr("products")}>
+          <Field label="Medicines you are interested in" hint="Names, strengths and forms. One per line is easiest." error={fieldErr("products")}>
             <textarea required minLength={2} maxLength={2000} rows={4} className="input h-auto py-2.5" value={form.products} onChange={set("products")} />
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Expected order quantity" hint="e.g. 50,000 tablets a quarter" error={fieldErr("quantities")}>
-              <input required maxLength={1000} className="input" value={form.quantities} onChange={set("quantities")} />
-            </Field>
-            <Field label="Destination market" hint="Where the products would be supplied" error={fieldErr("destinationMarket")}>
+            <Field label="Country" hint="Where the medicines would be supplied" error={fieldErr("destinationMarket")}>
               <CountrySelect value={form.destinationMarket} onChange={set("destinationMarket")} />
+            </Field>
+            <Field label="Quantity (optional)" hint="e.g. 50,000 tablets a quarter" error={fieldErr("quantities")}>
+              <input maxLength={1000} className="input" value={form.quantities} onChange={set("quantities")} />
+            </Field>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-5">
+          <legend className="text-lg font-semibold text-ink-900">Your contact details</legend>
+          <Field label="Full name" error={fieldErr("contactName")}>
+            <input required maxLength={120} autoComplete="name" className="input" value={form.contactName} onChange={set("contactName")} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Email" error={fieldErr("email")}>
+              <input required type="email" maxLength={254} autoComplete="email" className="input" value={form.email} onChange={set("email")} />
+            </Field>
+            <Field label="Phone, with country code" error={fieldErr("phone")}>
+              <input required type="tel" minLength={7} maxLength={24} autoComplete="tel" placeholder="+44 20 7946 0000" className="input" value={form.phone} onChange={set("phone")} />
+            </Field>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Company name (optional)" error={fieldErr("companyName")}>
+              <input minLength={2} maxLength={200} autoComplete="organization" className="input" value={form.companyName} onChange={set("companyName")} />
+            </Field>
+            <Field label="Type of business (optional)" error={fieldErr("buyerType")}>
+              <select className="input" value={form.buyerType} onChange={set("buyerType")}>
+                <option value="">Choose…</option>
+                {BUYER_TYPES.map(([v, l]) => (
+                  <option key={v} value={v}>{l}</option>
+                ))}
+              </select>
             </Field>
           </div>
           <Field label="Anything else (optional)" error={fieldErr("message")}>

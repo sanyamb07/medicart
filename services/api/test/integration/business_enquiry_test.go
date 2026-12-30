@@ -34,9 +34,8 @@ func TestBusinessEnquiryWorkflow(t *testing.T) {
 	r := bizEnquiryRouter()
 	ctx := context.Background()
 
-	// Every business field is required.
-	for _, f := range []string{"companyName", "registrationCountry", "registrationNumber", "licenceDetails", "buyerType",
-		"contactName", "email", "phone", "products", "quantities", "destinationMarket"} {
+	// A contact, a country and the medicines are required.
+	for _, f := range []string{"contactName", "email", "phone", "products", "destinationMarket"} {
 		in := validBizEnquiry()
 		delete(in, f)
 		if code, b := call(t, r, http.MethodPost, "/api/v1/business-enquiries", in); code != http.StatusUnprocessableEntity {
@@ -54,6 +53,30 @@ func TestBusinessEnquiryWorkflow(t *testing.T) {
 		t.Errorf("individual buyer accepted: %d", code)
 	}
 
+	// They are also enough: what was not given is stored as NULL and listed as "".
+	code, b := call(t, r, http.MethodPost, "/api/v1/business-enquiries", map[string]any{
+		"contactName": "Short Form", "email": "short@example.test", "phone": "+254700000000",
+		"products": "Metformin 500 mg tablets", "destinationMarket": "KE", "companyName": "", "buyerType": "", "quantities": ""})
+	if code != http.StatusCreated {
+		t.Fatalf("short enquiry: %d %v", code, b)
+	}
+	short := data(b)["reference"]
+	var empty int
+	_ = pool.QueryRow(ctx, `SELECT num_nulls(company_name, registration_country, registration_number, licence_details, buyer_type, quantities)
+		FROM business_enquiries WHERE reference = $1`, short).Scan(&empty)
+	if empty != 6 {
+		t.Errorf("short enquiry: %d of 6 optional details are NULL", empty)
+	}
+	code, b = call(t, r, http.MethodGet, "/admin/business-enquiries", nil)
+	listed := false
+	for _, e := range b["data"].([]any) {
+		m := e.(map[string]any)
+		listed = listed || (m["reference"] == short && m["companyName"] == "" && m["buyerType"] == "")
+	}
+	if code != http.StatusOK || !listed {
+		t.Errorf("short enquiry not in the staff list: %d", code)
+	}
+
 	// The honeypot stores nothing.
 	var before int
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM business_enquiries`).Scan(&before)
@@ -69,7 +92,7 @@ func TestBusinessEnquiryWorkflow(t *testing.T) {
 	}
 
 	// A complete enquiry is stored, normalised.
-	code, b := call(t, r, http.MethodPost, "/api/v1/business-enquiries", validBizEnquiry())
+	code, b = call(t, r, http.MethodPost, "/api/v1/business-enquiries", validBizEnquiry())
 	if code != http.StatusCreated {
 		t.Fatalf("create: %d %v", code, b)
 	}

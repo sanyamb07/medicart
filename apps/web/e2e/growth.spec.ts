@@ -31,7 +31,7 @@ test.describe("licensed buyers", () => {
     const name = (await card.innerText()).trim();
     await card.click();
     await page.getByRole("main").getByRole("link", { name: "Send a business enquiry" }).click();
-    await expect(page.getByLabel("Products of interest")).toHaveValue(name);
+    await expect(page.getByLabel("Medicines you are interested in")).toHaveValue(name);
   });
 
   test("a product on the list and from its own page is written once", async ({ page }) => {
@@ -39,11 +39,11 @@ test.describe("licensed buyers", () => {
     await page.goto(`/products/${p.slug}`);
     await page.getByRole("button", { name: /^Add to quote: / }).locator("visible=true").first().click();
     await page.getByRole("main").getByRole("link", { name: "Send a business enquiry" }).click();
-    const box = page.getByLabel("Products of interest");
+    const box = page.getByLabel("Medicines you are interested in");
     const before = await box.inputValue();
     expect(before).not.toBe("");
     await page.getByRole("button", { name: "Copy it into this form" }).click();
-    await expect(page.getByLabel("Expected order quantity")).not.toHaveValue("");
+    await expect(page.getByLabel("Quantity (optional)")).not.toHaveValue("");
     await expect(box).toHaveValue(before);
   });
 
@@ -69,17 +69,15 @@ test.describe("licensed buyers", () => {
     });
     await page.goto("/business-enquiry");
     await page.getByRole("button", { name: "Copy it into this form" }).click();
-    await expect(page.getByLabel("Products of interest")).toHaveValue(/^Test One 5mg$/i);
-    await expect(page.getByLabel("Expected order quantity")).toHaveValue(/: 500$/);
-    await page.getByLabel("Company legal name").fill("Example Ltd");
-    await page.getByLabel("Country of registration").selectOption("KE");
-    await page.getByLabel("Company registration number").fill("123");
-    await page.getByLabel("Type of business").selectOption("importer");
-    await page.getByLabel("Pharmaceutical licence details").fill("Test licence");
+    await expect(page.getByLabel("Medicines you are interested in")).toHaveValue(/^Test One 5mg$/i);
+    await expect(page.getByLabel("Quantity (optional)")).toHaveValue(/: 500$/);
+    await expect(page.getByLabel(/licence|registration/i)).toHaveCount(0);
+    await page.getByLabel("Company name (optional)").fill("Example Ltd");
+    await page.getByLabel("Type of business (optional)").selectOption("importer");
     await page.getByLabel("Full name").fill("Test Person");
-    await page.getByLabel("Business email").fill("test@example.test");
-    await page.getByLabel("Business phone, with country code").fill("+254700000000");
-    await page.getByLabel("Destination market").selectOption("KE");
+    await page.getByLabel("Email", { exact: true }).fill("test@example.test");
+    await page.getByLabel("Phone, with country code").fill("+254700000000");
+    await page.getByLabel(/^Country/).selectOption("KE");
     await page.getByRole("button", { name: "Send business enquiry" }).dblclick();
     await expect(page.getByRole("heading", { name: "We have your business enquiry" })).toBeVisible();
     await expect.poll(() => events.filter((e) => e.event === "business_enquiry_submitted").length, { timeout: 8000 }).toBe(1);
