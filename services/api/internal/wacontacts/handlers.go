@@ -16,7 +16,7 @@ type Handlers struct{ repo *Repo }
 
 func NewHandlers(repo *Repo) *Handlers { return &Handlers{repo: repo} }
 
-// RegisterAdmin mounts the staff routes. The caller has checked the staff role.
+// RegisterAdmin mounts the routes. The caller has checked that the user is an administrator.
 func (h *Handlers) RegisterAdmin(r gin.IRouter) {
 	r.GET("/whatsapp-contacts", h.list)
 	r.POST("/whatsapp-contacts", h.save)

@@ -25,7 +25,7 @@ func waRouter(userID string) *gin.Engine {
 		if userID != "" {
 			httpx.SetPrincipal(c, &httpx.Principal{UserID: userID})
 		}
-	}, tenancy.RequireBusinessRole(bizRepo, httpx.RoleAdmin, httpx.RoleOrderManager, httpx.RoleCustomerSupport))
+	}, tenancy.RequireBusinessRole(bizRepo, httpx.RoleAdmin))
 	wacontacts.NewHandlers(wacontacts.NewRepo(pool, audit.New(pool))).RegisterAdmin(g)
 	return r
 }
@@ -46,23 +46,29 @@ func waUser(t *testing.T, role string) string {
 	return id
 }
 
-func TestWhatsAppContactsAreForStaffOnly(t *testing.T) {
-	for name, user := range map[string]string{"nobody": "", "customer": waUser(t, ""), "stock keeper": waUser(t, httpx.RoleInventoryManager)} {
+func TestWhatsAppContactsAreForAdministratorsOnly(t *testing.T) {
+	for name, user := range map[string]string{"nobody": "", "customer": waUser(t, ""), "stock keeper": waUser(t, httpx.RoleInventoryManager),
+		"support": waUser(t, httpx.RoleCustomerSupport), "order manager": waUser(t, httpx.RoleOrderManager)} {
 		r := waRouter(user)
 		for _, path := range []string{"", "/team", "/report"} {
 			if code, b := call(t, r, http.MethodGet, "/admin/whatsapp-contacts"+path, nil); code != http.StatusUnauthorized && code != http.StatusForbidden {
 				t.Errorf("%s reads %q: %d %v", name, path, code, b)
 			}
 		}
+		for method, path := range map[string]string{http.MethodPost: "", http.MethodPut: "/00000000-0000-0000-0000-000000000000"} {
+			if code, b := call(t, r, method, "/admin/whatsapp-contacts"+path, map[string]any{}); code != http.StatusUnauthorized && code != http.StatusForbidden {
+				t.Errorf("%s writes with %s: %d %v", name, method, code, b)
+			}
+		}
 	}
-	if code, b := call(t, waRouter(waUser(t, httpx.RoleCustomerSupport)), http.MethodGet, "/admin/whatsapp-contacts", nil); code != http.StatusOK {
-		t.Errorf("support staff: %d %v", code, b)
+	if code, b := call(t, waRouter(waUser(t, httpx.RoleAdmin)), http.MethodGet, "/admin/whatsapp-contacts", nil); code != http.StatusOK {
+		t.Errorf("administrator: %d %v", code, b)
 	}
 }
 
 func TestWhatsAppContactWorkflow(t *testing.T) {
 	ctx := context.Background()
-	staff, outsider := waUser(t, httpx.RoleCustomerSupport), waUser(t, "")
+	staff, outsider := waUser(t, httpx.RoleAdmin), waUser(t, "")
 	r := waRouter(staff)
 	// A month nothing else in the suite uses.
 	got := time.Date(2024, 2, 10, 9, 0, 0, 0, time.UTC)
@@ -110,6 +116,14 @@ func TestWhatsAppContactWorkflow(t *testing.T) {
 	// The person asks not to be messaged; it is kept until staff undo it.
 	if code, c := put(map[string]any{"status": "COMPLETED", "repliedAt": reply, "optedOut": true}); code != http.StatusOK || c["optedOutAt"] == nil || c["completedAt"] == nil {
 		t.Fatalf("completed: %d %v", code, c)
+	}
+
+	// After that, no step that means writing to them, and no second record that hides it.
+	if code, _ := put(map[string]any{"status": "FOLLOW_UP", "optedOut": true}); code != http.StatusUnprocessableEntity {
+		t.Errorf("follow-up after opting out: %d", code)
+	}
+	if code, b := call(t, r, http.MethodPost, "/admin/whatsapp-contacts", in(map[string]any{"phone": "0044 20 7946 0000"})); code != http.StatusUnprocessableEntity {
+		t.Errorf("second record for a number that opted out: %d %v", code, b)
 	}
 
 	// The report has totals and nothing about the person.

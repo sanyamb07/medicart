@@ -28,7 +28,9 @@ var Statuses = []string{"NEW", "ACKNOWLEDGED", "UNDER_REVIEW", "VERIFICATION_PEN
 var (
 	businessOnly = []string{"VERIFICATION_PENDING", "VERIFIED", "QUOTATION_PENDING", "QUOTATION_SENT"}
 	quotation    = []string{"QUOTATION_PENDING", "QUOTATION_SENT"}
-	beforeCheck  = []string{"NEW", "ACKNOWLEDGED", "UNDER_REVIEW", "VERIFICATION_PENDING"}
+	// Steps that mean writing to the person; closed to anyone who opted out.
+	contacting  = []string{"QUOTATION_PENDING", "QUOTATION_SENT", "FOLLOW_UP"}
+	beforeCheck = []string{"NEW", "ACKNOWLEDGED", "UNDER_REVIEW", "VERIFICATION_PENDING"}
 )
 
 // Input is a new contact, or the edited version of one.
@@ -147,6 +149,22 @@ func (r *Repo) Save(ctx context.Context, businessID, id, userID string, in Input
 	}
 	if err := check(in, verified, time.Now()); err != nil {
 		return Contact{}, err
+	}
+	// An opt-out can always be recorded; no new step that means writing to the
+	// person can follow it, and a second record can't hide it.
+	if in.OptedOut && in.Status != from && slices.Contains(contacting, in.Status) {
+		return Contact{}, refuse("status", "This person asked not to be messaged.")
+	}
+	if !in.OptedOut {
+		var other string
+		err := tx.QueryRow(ctx, `SELECT reference FROM whatsapp_contacts WHERE business_id = $1 AND ltrim(contact_phone, '+0') = ltrim($2, '+0')
+			AND opted_out_at IS NOT NULL AND id::text <> $3 LIMIT 1`, businessID, phone, id).Scan(&other)
+		if err == nil {
+			return Contact{}, refuse("phone", "This number asked not to be messaged. See "+other+".")
+		}
+		if !db.IsNoRows(err) {
+			return Contact{}, err
+		}
 	}
 	if in.AssignedTo != "" {
 		var staff bool

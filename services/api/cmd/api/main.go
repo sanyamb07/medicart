@@ -392,7 +392,8 @@ func run() error {
 			enquiryHandlers.Register(crmAdmin)
 			supportHandlers.RegisterAdmin(crmAdmin)
 			bizEnquiryHandlers.RegisterAdmin(crmAdmin)
-			wacontacts.NewHandlers(wacontacts.NewRepo(pool, rec)).RegisterAdmin(crmAdmin)
+			// Names, numbers and notes of people who wrote on WhatsApp: administrators only.
+			wacontacts.NewHandlers(wacontacts.NewRepo(pool, rec)).RegisterAdmin(admin.Group("", httpx.OwnSiteWrites(cfg.CORSAllowedOrigins), tenancy.RequireBusinessRole(bizRepo, httpx.RoleAdmin)))
 		}
 
 		// The affiliate's own portal: a signed-in affiliate sees only their

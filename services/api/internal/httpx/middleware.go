@@ -126,6 +126,26 @@ func CORS(allowed []string) gin.HandlerFunc {
 	}
 }
 
+// OwnSiteWrites refuses a change sent from a page of another site. The staff
+// cookie is SameSite=None, so a browser may attach it to a request another
+// site makes; browsers name that site in Origin on every such write.
+func OwnSiteWrites(allowed []string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
+			origin := strings.TrimRight(c.GetHeader("Origin"), "/")
+			own := origin == "" // not a browser page: no cookie to misuse
+			for _, o := range allowed {
+				own = own || origin == strings.TrimRight(strings.TrimSpace(o), "/")
+			}
+			if !own {
+				Fail(c, ErrForbidden)
+				return
+			}
+		}
+		c.Next()
+	}
+}
+
 // SecurityHeaders sets defensive response headers. The API serves JSON and
 // uploaded files, so the CSP is deliberately restrictive — it stops an
 // uploaded SVG or HTML file from executing in the API's origin.
