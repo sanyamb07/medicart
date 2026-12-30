@@ -3,7 +3,7 @@ import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, ChevronLeft, ChevronRight, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
 import { OPEN_SUPPORT } from "../lib/support";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
@@ -12,6 +12,7 @@ import type { Category } from "../types";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { useWishlist } from "../lib/prefs";
+import { useSentEnquiries } from "../lib/sentEnquiries";
 import { categoryLook } from "../lib/categories";
 import SearchBox from "./SearchBox";
 import PinSelector from "./PinSelector";
@@ -60,6 +61,7 @@ export default function Header() {
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
     staleTime: 5 * 60_000,
   });
+  const sent = useSentEnquiries();
   const catRef = useRef<HTMLUListElement>(null);
   const catEdge = useScrollEdges(catRef, categories);
 
@@ -205,7 +207,15 @@ export default function Header() {
                 </Link>
                   </>
                 )}
-                <Link to="/wishlist" className="icon-btn relative" aria-label={`Wishlist, ${wishlist.slugs.length} items`}>
+                {QUOTES_ONLY && sent.length > 0 && (
+                  // Returning buyers: earlier enquiries one click away, only once
+                  // there are some on this device.
+                  <Link to="/enquiry-status" className="hidden lg:inline-flex icon-btn w-auto gap-1.5 px-2.5 text-sm font-medium" title="Your enquiries">
+                    <ClipboardCheck size={19} aria-hidden /> <span className="hidden xl:inline">Your enquiries</span>
+                    <span className="sr-only xl:hidden">Your enquiries</span>
+                  </Link>
+                )}
+                <Link to="/wishlist" className="icon-btn relative" aria-label={QUOTES_ONLY ? `Saved, ${wishlist.slugs.length} products` : `Wishlist, ${wishlist.slugs.length} items`}>
                   <Heart size={20} aria-hidden />
                   {wishlist.slugs.length > 0 && (
                     <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" aria-hidden />

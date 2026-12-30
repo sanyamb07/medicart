@@ -11,7 +11,7 @@ import { useAiEnabled } from "../lib/ai";
 import { api, type Envelope } from "../lib/api";
 import type { Category, MakerSummary, Product } from "../types";
 import { usdDiscountPercent, usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, canOrder, RX_TAG } from "../lib/features";
+import { CATALOGUE_ONLY, QUOTES_ONLY, canOrder, RX_TAG } from "../lib/features";
 import { track } from "../lib/analytics";
 import { useSearchHistory } from "../lib/prefs";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
@@ -264,7 +264,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           enterKeyHint="search"
           autoComplete="off"
           spellCheck={false}
-          placeholder={hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
+          placeholder={QUOTES_ONLY ? (hero ? "Search by brand, salt or manufacturer" : "Brand, salt or manufacturer") : hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
           className={`h-full w-full min-w-0 bg-transparent outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
             hero ? (mic ? "pl-14 pr-48 text-base sm:text-lg" : "pl-14 pr-32 text-base sm:text-lg") : mic ? "pl-10 pr-[5.5rem] text-[15px]" : "pl-10 pr-10 text-[15px]"
           }`}
