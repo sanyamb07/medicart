@@ -3,7 +3,7 @@ import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
 import { OPEN_SUPPORT } from "../lib/support";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
@@ -17,6 +17,25 @@ import SearchBox from "./SearchBox";
 import PinSelector from "./PinSelector";
 import Logo from "./Logo";
 import { useMarket } from "../hooks/useMarket";
+
+/** Whether a sideways strip has more to show on either side. */
+function useScrollEdges(ref: React.RefObject<HTMLElement | null>, deps: unknown) {
+  const [edge, setEdge] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, [ref, deps]);
+  return edge;
+}
 
 export default function Header() {
   const { t } = useMarket();
@@ -41,6 +60,8 @@ export default function Header() {
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
     staleTime: 5 * 60_000,
   });
+  const catRef = useRef<HTMLUListElement>(null);
+  const catEdge = useScrollEdges(catRef, categories);
 
   // Exactly one search box is mounted (desktop row or mobile row) so focus,
   // the "/" shortcut and screen readers never meet a hidden duplicate.
@@ -245,8 +266,14 @@ export default function Header() {
             )}
 
             <div className="hidden md:flex -mb-px items-center gap-2">
-            <nav aria-label="Shop by category" className="min-w-0 flex-1">
-              <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]">
+            <nav aria-label="Shop by category" className="relative min-w-0 flex-1">
+              <ul
+                ref={catRef}
+                className={`no-scrollbar flex items-center gap-1 overflow-x-auto scroll-smooth ${catEdge.right ? "pr-10" : ""}`}
+                style={{
+                  maskImage: `linear-gradient(to right, ${catEdge.left ? "transparent, #000 2.5rem" : "#000"}, ${catEdge.right ? "#000 calc(100% - 3rem), transparent" : "#000"})`,
+                }}
+              >
                 {LIMITED_ORDERING && (
                   <li>
                     <Link
@@ -283,6 +310,22 @@ export default function Header() {
                   );
                 })}
               </ul>
+              {/* With a mouse a sideways strip has no visible way to scroll;
+                  these appear only when there are more categories that way. */}
+              {(["left", "right"] as const).map((side) =>
+                catEdge[side] ? (
+                  <button
+                    key={side}
+                    type="button"
+                    tabIndex={-1}
+                    aria-hidden
+                    onClick={() => catRef.current?.scrollBy({ left: (side === "left" ? -1 : 1) * catRef.current.clientWidth * 0.7 })}
+                    className={`absolute top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-ink-200 bg-white text-ink-600 shadow-sm hover:text-ink-900 ${side === "left" ? "left-0" : "right-0"}`}
+                  >
+                    {side === "left" ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                  </button>
+                ) : null,
+              )}
             </nav>
             {CATALOGUE_ONLY && (
               <nav aria-label="About and help" className="shrink-0">
