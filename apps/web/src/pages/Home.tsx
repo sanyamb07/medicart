@@ -670,7 +670,7 @@ function TalkToUs() {
   return (
     <section aria-labelledby="talk-title" className="grid gap-6 overflow-hidden rounded-4xl bg-brand-50 p-3 sm:p-4 lg:grid-cols-[22rem_1fr] lg:items-center lg:gap-10">
       <div className="aspect-[16/10] overflow-hidden rounded-[1.6rem] bg-brand-100 lg:aspect-square">
-        <Photo name="support" alt="Hands typing a message on a phone" sizes="(min-width: 1024px) 22rem, 92vw" />
+        <Photo name="support" alt="A smiling man reading a message on his phone" sizes="(min-width: 1024px) 22rem, 92vw" />
       </div>
       <div className="grid gap-6 px-3 pb-4 sm:px-5 lg:py-6 lg:pr-10 xl:grid-cols-[1.15fr_1fr] xl:items-center">
       <div>
@@ -779,11 +779,11 @@ function HeroStage() {
       <div className="relative isolate aspect-[10/11] w-full sm:aspect-[6/5]">
         {/* A person on their own phone, in an arch on the emerald field. */}
         <div className="absolute right-[2%] top-0 aspect-[4/5] w-[64%] overflow-hidden sm:right-[4%] sm:w-[60%] rounded-b-[2rem] rounded-t-full bg-brand-700 shadow-[0_40px_80px_-40px_rgba(5,32,26,0.6)]">
-          <Photo name="moment" alt="A person checking a medicine list on their phone" sizes="(min-width: 1024px) 26rem, 60vw" className="object-[28%_50%]" eager />
+          <Photo name="hero" alt="A young man helping an older man sort his tablets at a kitchen table" sizes="(min-width: 1024px) 26rem, 60vw" className="object-[50%_30%]" eager />
         </div>
         <div aria-hidden className="absolute right-0 top-[8%] -z-10 aspect-square w-[66%] rounded-full bg-sage" />
         {/* The pack. */}
-        <div className="absolute bottom-[22%] right-0 w-[44%] rotate-[-3deg] sm:bottom-[14%] sm:w-[42%] rounded-[1.5rem] bg-white p-2.5 shadow-[0_30px_60px_-28px_rgba(5,32,26,0.55)] transition-transform duration-500 motion-safe:hover:rotate-0">
+        <div className="absolute bottom-[10%] right-0 w-[40%] rotate-[-3deg] sm:bottom-[2%] sm:w-[38%] rounded-[1.5rem] bg-white p-2.5 shadow-[0_30px_60px_-28px_rgba(5,32,26,0.55)] transition-transform duration-500 motion-safe:hover:rotate-0">
           {hero && (
             <Link to={`/products/${hero.slug}`} className="block px-1.5 pb-2.5 pt-1">
               <span className="block truncate text-[13px] font-semibold text-ink-900">{titleCase(hero.name)}</span>
@@ -830,7 +830,7 @@ function TwoPaths() {
     <section aria-label="Choose how you use OneTrueDose" className="grid gap-4 lg:grid-cols-2">
       <div className="group relative flex flex-col overflow-hidden rounded-4xl bg-sage p-3 sm:p-4">
         <div className="relative aspect-[16/9] overflow-hidden rounded-[1.6rem] bg-brand-100">
-          <Photo name="individuals" alt="A person at home looking up a medicine on their phone" sizes="(min-width: 1024px) 34rem, 92vw" className="transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
+          <Photo name="individuals" alt="A woman at her kitchen table reading the label on a medicine box" sizes="(min-width: 1024px) 34rem, 92vw" className="transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
           <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-900 shadow-sm"><User size={14} className="text-brand-700" aria-hidden /> For individuals</span>
         </div>
         <div className="flex flex-1 flex-col px-3 pb-3 pt-6 sm:px-5 sm:pb-5">
@@ -848,7 +848,7 @@ function TwoPaths() {
       </div>
       <div className="group relative flex flex-col overflow-hidden rounded-4xl bg-brand-900 p-3 text-white sm:p-4">
         <div className="relative aspect-[16/9] overflow-hidden rounded-[1.6rem] bg-brand-800">
-          <Photo name="business" alt="A buyer at a laptop with a phone, putting an order list together" sizes="(min-width: 1024px) 34rem, 92vw" className="object-[60%_40%] transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
+          <Photo name="business" alt="A man taking a medicine box from a shelf of stock" sizes="(min-width: 1024px) 34rem, 92vw" className="object-[60%_30%] transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
           <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-900 shadow-sm"><Building2 size={14} className="text-brand-700" aria-hidden /> For businesses</span>
         </div>
         <div className="flex flex-1 flex-col px-3 pb-3 pt-6 sm:px-5 sm:pb-5">

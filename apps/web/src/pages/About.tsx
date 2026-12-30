@@ -1,7 +1,8 @@
 import { Globe2, MessageSquareText, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BRAND_NAME } from "../lib/brand";
-import { CATALOGUE_NOTICE_LONG } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, QUOTES_ONLY } from "../lib/features";
+import { Photo } from "../components/Photo";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 
@@ -37,6 +38,11 @@ export default function About() {
         / <span className="text-ink-700">About</span>
       </nav>
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">About {BRAND_NAME}</h1>
+      {QUOTES_ONLY && (
+        <div className="mt-6 aspect-[2/1] overflow-hidden rounded-3xl bg-ink-100">
+          <Photo name="about" alt="A young woman showing an older woman something on her phone on a park bench" sizes="(min-width: 896px) 56rem, 92vw" className="object-[50%_40%]" eager />
+        </div>
+      )}
       <p className="mt-4 max-w-3xl text-lg leading-relaxed text-ink-700">
         {BRAND_NAME} (onetruedose.com) is a medicine catalogue and quote service. You can search more than 3,000 medicines and
         health products by brand name or by salt, see their composition, strength and pack, and compare brands that share an

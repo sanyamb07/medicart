@@ -1,4 +1,5 @@
 import { Building2, MessageCircle, UserRound } from "lucide-react";
+import { Photo } from "./Photo";
 import { Link } from "react-router-dom";
 import { BRAND_NAME } from "../lib/brand";
 import { channelHref, useSupportConfig } from "../lib/support";
@@ -32,7 +33,10 @@ export default function ContactPaths() {
   return (
     <section aria-label="Choose how to contact us" className="mt-6">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col rounded-2xl border border-brand-200 bg-brand-50 p-4">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-brand-200 bg-brand-50 p-4">
+          <div className="-mx-4 -mt-4 mb-3 hidden aspect-[16/7] bg-ink-100 sm:block">
+            <Photo name="business" alt="A man taking a medicine box from a shelf of stock" sizes="(min-width: 640px) 20rem, 92vw" className="object-[60%_30%]" />
+          </div>
           <h2 className="flex items-center gap-2 font-sans text-base font-semibold text-ink-900">
             <Building2 size={18} className="shrink-0 text-brand-700" aria-hidden /> For businesses
           </h2>
@@ -46,7 +50,10 @@ export default function ContactPaths() {
             {button("business", "Business help on WhatsApp")}
           </div>
         </div>
-        <div className="flex flex-col rounded-2xl border border-ink-200 bg-white p-4">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white p-4">
+          <div className="-mx-4 -mt-4 mb-3 hidden aspect-[16/7] bg-ink-100 sm:block">
+            <Photo name="individuals" alt="A woman at her kitchen table reading the label on a medicine box" sizes="(min-width: 640px) 20rem, 92vw" className="object-[70%_35%]" />
+          </div>
           <h2 className="flex items-center gap-2 font-sans text-base font-semibold text-ink-900">
             <UserRound size={18} className="shrink-0 text-brand-700" aria-hidden /> For individuals
           </h2>
