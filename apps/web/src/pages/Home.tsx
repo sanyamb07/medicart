@@ -8,6 +8,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  CircleCheck,
+  FileText,
   BadgeIndianRupee,
   Building2,
   Globe2,
@@ -41,7 +43,7 @@ import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
 import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
-import { OPEN_SUPPORT } from "../lib/support";
+import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
 
 function useProducts(key: string, qs: string, enabled = true) {
   return useQuery({
@@ -159,8 +161,9 @@ export default function Home() {
   if (QUOTES_ONLY) {
     return (
       <div>
-        <Hero />
-        <div className="page space-y-16 py-12 sm:space-y-20 sm:py-16">
+        <OtdHero />
+        <BenefitStrip />
+        <div className="page space-y-16 py-12 sm:space-y-24 sm:py-16">
           {/* Returning buyers pick up where they left off (this device only). */}
           {(returning || quoteLines.length > 0 || pastEnquiries.length > 0) && (
             <div className="space-y-6">
@@ -181,8 +184,7 @@ export default function Home() {
               )}
             </div>
           )}
-          <CategoryGrid categories={categories?.data} loading={loadingCats} />
-          <MakerGrid />
+          <CategoryTiles categories={categories?.data} loading={loadingCats} />
           <ProductRail
             id="packs"
             title="Manufacturer pack photos"
@@ -191,9 +193,13 @@ export default function Home() {
             products={packs.data?.data}
             loading={packs.isLoading}
           />
+          <BusinessBanner products={packs.data?.data} />
+          <MakerGrid />
+          <AssistantBand />
+          <QualityGuides />
           <TalkToUs />
-          <WhyUs />
           <CatalogueFAQ />
+          <ClosingBand />
         </div>
       </div>
     );
@@ -513,8 +519,8 @@ function Hero() {
           )}
         </div>
 
-        <div className={QUOTES_ONLY ? "min-w-0" : "hidden lg:block"}>
-          {QUOTES_ONLY ? <ListPreview /> : <PackShowcase />}
+        <div className="hidden lg:block">
+          <PackShowcase />
         </div>
       </div>
     </section>
@@ -642,109 +648,376 @@ function PackShowcase() {
   );
 }
 
-// What OneTrueDose does, shown rather than told: a quote list built from
-// three real catalogue products, then what happens to it. Quantities are
-// marked as an example; nothing here is a price, stock or promise.
-const PREVIEW = ["cetriheal-tab-523", "celeheal-200mg-486", "citicoheal-500mg-554", "uriheal-100mg-3034", "torseheal-10mg-2939"];
-const PREVIEW_QTY = ["20 boxes", "50 boxes", "10 boxes"];
-
-function ListPreview() {
-  const picks = useProductsBySlug(PREVIEW);
-  const items = picks.products.slice(0, 3);
-  const steps = [
-    { icon: ClipboardList, title: "Add medicines", body: "Search by brand or salt" },
-    { icon: MessageCircle, title: "Send your list", body: "By email or WhatsApp" },
-    { icon: PackageCheck, title: "Get a quotation", body: "From a licensed supplier" },
-  ];
-  return (
-    <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
-      <div className="rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-30px_rgba(23,37,33,0.28)]">
-        <div className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3.5">
-          <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
-            <ClipboardList size={17} className="text-brand-700" aria-hidden /> Quote list
-          </p>
-          <span className="rounded-full bg-accent-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
-        </div>
-        <ul className="divide-y divide-ink-100 px-2">
-          {picks.loading && items.length === 0 &&
-            Array.from({ length: 3 }).map((_, i) => (
-              <li key={i} className="flex items-center gap-3 px-3 py-3">
-                <span className="skeleton h-12 w-12 rounded-xl" />
-                <span className="flex-1 space-y-1.5"><span className="skeleton block h-3 w-2/3 rounded" /><span className="skeleton block h-3 w-1/2 rounded" /></span>
-              </li>
-            ))}
-          {items.map((p, i) => (
-            <li key={p.id}>
-              <Link to={`/products/${p.slug}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-ink-50">
-                <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-ink-50">
-                  <ProductImage src={productImage(p)} alt="" pad="p-1" eager />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink-900">{titleCase(p.name)}</span>
-                  <span className="block truncate text-xs text-ink-500">{p.genericName ? titleCase(p.genericName) : p.manufacturer ?? ""}</span>
-                </span>
-                <span className="shrink-0 rounded-lg bg-ink-50 px-2 py-1 text-xs font-medium text-ink-700 tabular">{PREVIEW_QTY[i]}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className="border-t border-ink-100 px-5 py-4">
-          <ol className="grid grid-cols-3 gap-2">
-            {steps.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-700 tabular">
-                  <Icon size={14} aria-hidden /> {i + 1}
-                </span>
-                <span className="mt-1 block text-[13px] font-semibold leading-tight text-ink-900">{title}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-ink-500">{body}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      <figcaption className="mt-3 text-center text-xs text-ink-500">
-        Nothing is charged here. The supplier confirms price, stock and delivery in its quotation.
-      </figcaption>
-    </figure>
-  );
-}
-
 // A real business with real people: the ways to reach the team, plainly
 // separated from the automatic assistant. No reply times are promised.
 function TalkToUs() {
   const open = (view?: string) => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: view }));
   return (
-    <section aria-labelledby="talk-title" className="grid gap-8 overflow-hidden rounded-4xl bg-brand-900 p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+    <section aria-labelledby="talk-title" className="grid gap-8 overflow-hidden rounded-4xl border border-ink-200 bg-white p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
       <div>
-        <h2 id="talk-title" className="font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">Questions before you send a list?</h2>
-        <p className="mt-3 max-w-lg leading-relaxed text-brand-100">
+        <h2 id="talk-title" className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Questions before you send a list?</h2>
+        <p className="mt-3 max-w-lg leading-relaxed text-ink-600">
           Write to the OneTrueDose team about a product, a market or an enquiry you have sent. Messages go to the team, not to the assistant.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <button type="button" onClick={() => open("human")} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left text-ink-900 transition-colors hover:bg-brand-50">
-          <MessageCircle size={20} className="shrink-0 text-brand-700" aria-hidden />
+        <button type="button" onClick={() => open("human")} className="flex items-center gap-3 rounded-2xl bg-brand-700 p-4 text-left text-white transition-colors hover:bg-brand-800">
+          <MessageCircle size={20} className="shrink-0" aria-hidden />
           <span>
             <span className="block text-sm font-semibold">Message the team</span>
-            <span className="block text-xs text-ink-500">WhatsApp or email</span>
+            <span className="block text-xs text-brand-100">WhatsApp or email</span>
           </span>
         </button>
         {CONTACT_EMAIL && (
-          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/15 transition-colors hover:bg-white/15">
-            <Mail size={20} className="shrink-0 text-accent-300" aria-hidden />
+          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl border border-ink-200 p-4 text-left transition-colors hover:border-brand-300 hover:bg-brand-50">
+            <Mail size={20} className="shrink-0 text-brand-700" aria-hidden />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold">Email us</span>
-              <span className="block truncate text-xs text-brand-100">{CONTACT_EMAIL}</span>
+              <span className="block text-sm font-semibold text-ink-900">Email us</span>
+              <span className="block truncate text-xs text-ink-500">{CONTACT_EMAIL}</span>
             </span>
           </a>
         )}
-        <button type="button" onClick={() => open()} className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/15 transition-colors hover:bg-white/15 sm:col-span-2">
-          <Sparkles size={20} className="shrink-0 text-accent-300" aria-hidden />
-          <span>
-            <span className="block text-sm font-semibold">Ask OneTrueDose AI</span>
-            <span className="block text-xs text-brand-100">Answers at once about the catalogue and enquiries. It is automatic, not a person, and not medical advice.</span>
+      </div>
+    </section>
+  );
+}
+
+// ================================================================ OneTrueDose home
+// Visual sections for the quotes site. Every product, photo, maker, guide and
+// assistant prompt shown comes from the live catalogue or the site itself;
+// nothing here is a price, stock level, rating or approval.
+
+const HERO_PACKS = ["celeheal-200mg-486", "cetriheal-tab-523", "citicoheal-500mg-554", "azelax-cream-20gm-243", "uriheal-100mg-3034", "torseheal-10mg-2939"];
+
+function OtdHero() {
+  const navigate = useNavigate();
+  const history = useSearchHistory();
+  const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
+  return (
+    <section className="relative overflow-hidden bg-[linear-gradient(180deg,rgb(var(--c-brand-50))_0%,rgb(var(--c-canvas))_100%)]">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgba(198,164,108,0.16),transparent)]" />
+      </div>
+      <div className="page relative grid items-center gap-10 pb-12 pt-8 sm:pt-12 lg:grid-cols-[1.02fr_1fr] lg:gap-14 lg:pb-20 lg:pt-16">
+        <div className="min-w-0">
+          <p className="eyebrow">Medicine sourcing for licensed businesses</p>
+          <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] text-ink-900 [text-wrap:balance] sm:text-[3rem] lg:text-[4rem]">
+            Medicine quotes,
+            <span className="block text-brand-700">in one list.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
+            Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.
+          </p>
+          <div className="mt-6 max-w-2xl sm:mt-8">
+            <div id="hero-search" className="hidden lg:block">
+              <SearchBox variant="hero" />
+            </div>
+            <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
+              <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+              {quick.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
+                  className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white/80 px-3 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 shadow-[0_10px_24px_-12px_rgba(15,76,59,0.6)] sm:flex-none sm:px-6">
+              <Building2 size={18} aria-hidden /> Start a business enquiry
+            </Link>
+            <Link to="/products" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
+              <ClipboardList size={18} aria-hidden /> Browse the catalogue
+            </Link>
+          </div>
+          <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-ink-500">
+            Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
+          </p>
+        </div>
+        <HeroStage />
+      </div>
+    </section>
+  );
+}
+
+// The hero picture: a real manufacturer pack on an emerald disc, with the
+// quote list it would go on laid over it.
+function HeroStage() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const withPhoto = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/"));
+  const hero = withPhoto[0];
+  const list = withPhoto.slice(1, 4);
+  const qty = ["20 boxes", "50 boxes", "10 boxes"];
+  return (
+    <div className="relative mx-auto w-full max-w-[34rem] lg:max-w-none">
+      <div className="relative aspect-[6/5] w-full">
+        {/* The disc and the logo's open ring. */}
+        <div aria-hidden className="absolute right-0 top-[2%] aspect-square w-[72%] rounded-full bg-brand-700" />
+        {/* The pack. */}
+        <div className="absolute right-[6%] top-[4%] w-[56%] rotate-[-4deg] rounded-[1.75rem] bg-white p-3 shadow-[0_40px_70px_-30px_rgba(5,32,26,0.55)] transition-transform duration-500 motion-safe:hover:rotate-0">
+          {hero && (
+            <Link to={`/products/${hero.slug}`} className="block px-1.5 pb-2.5 pt-1">
+              <span className="block truncate text-sm font-semibold text-ink-900">{titleCase(hero.name)}</span>
+              <span className="block truncate text-xs text-ink-500">{hero.genericName ? titleCase(hero.genericName) : "Manufacturer's pack photo"}</span>
+            </Link>
+          )}
+          <div className="aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-ink-50">
+            {hero ? <ProductImage src={productImage(hero)} alt={`${titleCase(hero.name)} pack`} pad="p-4" eager /> : <div className="skeleton h-full w-full" />}
+          </div>
+        </div>
+        {/* The list it goes on. */}
+        <div className="absolute bottom-0 left-0 w-[58%] min-w-[15rem] rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-30px_rgba(23,37,33,0.45)]">
+          <div className="flex items-center justify-between gap-2 border-b border-ink-100 px-4 py-2.5">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+              <ClipboardList size={15} className="text-brand-700" aria-hidden /> Quote list
+            </p>
+            <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
+          </div>
+          <ul className="divide-y divide-ink-100 px-1.5">
+            {list.length === 0 && Array.from({ length: 3 }).map((_, i) => <li key={i} className="px-2.5 py-2"><span className="skeleton block h-8 rounded-lg" /></li>)}
+            {list.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-2.5 px-2.5 py-2">
+                <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-ink-50">
+                  <ProductImage src={productImage(p)} alt="" pad="p-0.5" eager />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-800">{titleCase(p.name)}</span>
+                <span className="shrink-0 text-xs text-ink-500 tabular">{qty[i]}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="flex items-center gap-1.5 border-t border-ink-100 px-4 py-2.5 text-xs font-medium text-brand-800">
+            <PackageCheck size={14} aria-hidden /> A licensed supplier sends the quotation
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BenefitStrip() {
+  const items = [
+    { icon: FlaskConical, title: "Search by composition", body: "Every brand with the same salt, side by side" },
+    { icon: ClipboardList, title: "One list, one enquiry", body: "Every product and quantity together" },
+    { icon: ClipboardCheck, title: "Licensed suppliers quote", body: "Price, stock and delivery in their quotation" },
+    { icon: Lock, title: "Nothing charged here", body: "You deal with the supplier directly" },
+  ];
+  return (
+    <section aria-label="How OneTrueDose works" className="border-y border-ink-200 bg-white">
+      <ul className="page grid grid-cols-2 gap-x-4 gap-y-5 py-6 lg:grid-cols-4 lg:py-7">
+        {items.map(({ icon: Icon, title, body }) => (
+          <li key={title} className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon size={19} aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-ink-900">{title}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-500 sm:text-[13px]">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const TILE_TINTS = ["bg-brand-50", "bg-accent-50", "bg-[#eef1f6]", "bg-[#f6eeee]", "bg-[#eef4ea]", "bg-ink-100", "bg-[#f3eef6]", "bg-brand-100/60"];
+
+function CategoryTiles({ categories, loading }: { categories: Category[] | undefined; loading: boolean }) {
+  const list = (categories ?? []).filter((c) => (c.productCount ?? 0) > 0).slice(0, 8);
+  return (
+    <section aria-labelledby="cats-title">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <h2 id="cats-title" className="section-title">Shop the catalogue by category</h2>
+          <p className="section-sub">Every product with its composition, form and maker</p>
+        </div>
+        <Link to="/categories" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All categories</Link>
+      </div>
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {loading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-40 rounded-3xl sm:h-48" />)}
+        {list.map((c, i) => <CategoryTile key={c.slug} category={c} tint={TILE_TINTS[i % TILE_TINTS.length]} />)}
+        {!loading && list.length % 4 !== 0 && (
+          <li className={list.length % 2 ? "" : "col-span-2 lg:col-span-1"}>
+            <Link to="/products" className="group flex h-40 flex-col justify-between rounded-3xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-800 sm:h-48 sm:p-5">
+              <span className="font-display text-base font-bold leading-tight sm:text-lg">All products</span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-100">
+                Browse the catalogue <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </span>
+            </Link>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function CategoryTile({ category, tint }: { category: Category; tint: string }) {
+  const { data } = useQuery({
+    queryKey: ["cat-photo", category.slug],
+    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?category=${encodeURIComponent(category.slug)}&photo=1&pageSize=1`),
+    staleTime: 10 * 60_000,
+  });
+  const p = data?.data?.[0];
+  return (
+    <li>
+      <Link to={categoryPath(category.slug)} className={`group relative flex h-40 flex-col overflow-hidden rounded-3xl p-4 transition-shadow hover:shadow-cardHover sm:h-48 sm:p-5 ${tint}`}>
+        <span className="relative z-10 font-display text-base font-bold leading-tight text-ink-900 sm:text-lg">{titleCase(category.name)}</span>
+        <span className="relative z-10 mt-1 text-xs text-ink-600 tabular">{category.productCount} products</span>
+        <span className="relative z-10 mt-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-800">
+          Browse <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </span>
+        {p && (
+          <span className="absolute -bottom-3 -right-3 h-24 w-24 overflow-hidden rounded-full bg-white p-2 shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-32 sm:w-32 sm:p-3">
+            <ProductImage src={productImage(p)} alt="" pad="p-1" />
           </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function BusinessBanner({ products }: { products: Product[] | undefined }) {
+  // Packs from further along, so they are not the ones in the row above.
+  const all = (products ?? []).filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/"));
+  const packs = (all.length >= 9 ? all.slice(5, 9) : all.slice(-4));
+  const points = [
+    "Search by brand or composition, and compare makers",
+    "Put every product and quantity on one list",
+    "Send it by email or WhatsApp; a licensed supplier replies with a quotation",
+  ];
+  return (
+    <section aria-labelledby="biz-title" className="grid overflow-hidden rounded-4xl bg-accent-50 lg:grid-cols-2">
+      <div className="relative order-last min-h-[16rem] p-6 sm:p-10 lg:order-first">
+        <ul aria-hidden className="grid h-full grid-cols-2 gap-3 sm:gap-4">
+          {packs.map((p, i) => (
+            <li key={p.id} className={`overflow-hidden rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(23,37,33,0.35)] ${i % 2 ? "translate-y-4 rotate-[2deg]" : "-rotate-[2deg]"}`}>
+              <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-ink-50">
+                <ProductImage src={productImage(p)} alt="" pad="p-2" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col justify-center p-6 sm:p-10 lg:pl-4">
+        <p className="eyebrow">For pharmacies, distributors and importers</p>
+        <h2 id="biz-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-[2.25rem]">
+          One enquiry for your whole order
+        </h2>
+        <ul className="mt-5 space-y-3">
+          {points.map((t) => (
+            <li key={t} className="flex gap-3 text-[15px] leading-relaxed text-ink-700">
+              <CircleCheck size={20} className="mt-0.5 shrink-0 text-brand-600" aria-hidden /> {t}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Link to="/business-enquiry" className="btn btn-lg btn-primary">
+            <Building2 size={18} aria-hidden /> Start a business enquiry
+          </Link>
+          <Link to="/guides/sourcing-checklist-for-licensed-buyers" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+            Sourcing checklist <ArrowRight size={15} aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// The assistant, introduced with its own welcome and suggested questions
+// (read from the live settings); a question opens the chat and asks it.
+function AssistantBand() {
+  const cfg = useSupportConfig();
+  if (cfg.data && !cfg.data.enabled) return null;
+  const welcome = (cfg.data?.welcome ?? "").split("\n")[0];
+  const quick = (cfg.data?.quickActions ?? []).filter((q) => q !== "Talk to a human" && q !== "Ask about symptoms").slice(0, 4);
+  return (
+    <section aria-labelledby="ai-title" className="grid items-center gap-8 overflow-hidden rounded-4xl bg-brand-900 p-6 text-white sm:p-10 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent-300">
+          <Sparkles size={15} aria-hidden /> OneTrueDose AI
+        </p>
+        <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem]">
+          Ask in your own words
+        </h2>
+        <p className="mt-4 max-w-md leading-relaxed text-brand-100">
+          Find a medicine by brand or salt, learn how quotations work, or check on an enquiry. Type or speak in English, Hindi or Hinglish.
+        </p>
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT))} className="btn btn-lg mt-7 bg-white text-brand-900 hover:bg-brand-50">
+          <Sparkles size={18} aria-hidden /> Ask OneTrueDose AI
         </button>
+        <p className="mt-4 text-xs text-brand-200">An automatic assistant, not a person, a doctor or a pharmacist.</p>
+      </div>
+      <div className="rounded-3xl bg-white p-4 text-ink-900 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] sm:p-5">
+        <div className="flex items-center gap-2.5 border-b border-ink-100 pb-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-white"><Sparkles size={17} aria-hidden /></span>
+          <span>
+            <span className="block text-sm font-semibold">OneTrueDose AI</span>
+            <span className="block text-xs text-ink-500">Automatic assistant</span>
+          </span>
+        </div>
+        <p className="mt-4 rounded-2xl rounded-tl-md bg-ink-50 px-4 py-3 text-sm leading-relaxed text-ink-700">
+          {welcome || "Hello! I'm the OneTrueDose assistant."}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2" aria-label="Suggested questions">
+          {quick.map((q) => (
+            <button key={q} type="button" onClick={() => askAssistant(q)} className="rounded-full border border-brand-200 bg-white px-3.5 py-2 text-left text-[13px] font-medium text-brand-800 transition-colors hover:border-brand-400 hover:bg-brand-50">
+              {q}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function QualityGuides() {
+  const cards = [
+    { icon: FileText, title: "Read a medicine listing", body: "What each part of a product page tells you, and what it doesn't.", to: "/guides/reading-a-medicine-listing" },
+    { icon: FlaskConical, title: "Certificate of Analysis", body: "How to read a CoA from a supplier, line by line.", to: "/guides/read-certificate-of-analysis-medicines" },
+    { icon: ClipboardCheck, title: "Documents to request", body: "Licences and papers to ask an Indian supplier for.", to: "/guides/documents-to-request-indian-pharmaceutical-supplier" },
+    { icon: ShieldCheck, title: "What we check", body: "What OneTrueDose verifies, what it doesn't, and how to report a concern.", to: "/trust" },
+  ];
+  return (
+    <section aria-labelledby="quality-title">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <h2 id="quality-title" className="section-title">Quality, in plain words</h2>
+          <p className="section-sub">Guides for checking a medicine and a supplier before you buy</p>
+        </div>
+        <Link to="/guides" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All guides</Link>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        {cards.map(({ icon: Icon, title, body, to }) => (
+          <li key={title}>
+            <Link to={to} className="group flex h-full flex-col rounded-3xl border border-ink-200 bg-white p-5 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><Icon size={20} aria-hidden /></span>
+              <span className="mt-4 font-semibold text-ink-900 group-hover:text-brand-800">{title}</span>
+              <span className="mt-1 text-sm leading-relaxed text-ink-600">{body}</span>
+              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
+                Read <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ClosingBand() {
+  return (
+    <section aria-labelledby="close-title" className="relative overflow-hidden rounded-4xl bg-brand-50 px-6 py-10 text-center sm:px-10 sm:py-14">
+      <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 text-brand-700/[0.08]">
+        <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      </svg>
+      <h2 id="close-title" className="font-display text-[1.75rem] font-bold tracking-tight text-ink-900 sm:text-[2.25rem]">Start your quote list</h2>
+      <p className="mx-auto mt-3 max-w-lg text-ink-600">Add the medicines you need, then send one enquiry for all of them.</p>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <Link to="/products" className="btn btn-lg btn-primary"><ClipboardList size={18} aria-hidden /> Browse the catalogue</Link>
+        <Link to="/business-enquiry" className="btn btn-lg btn-secondary"><Building2 size={18} aria-hidden /> Start a business enquiry</Link>
       </div>
     </section>
   );
