@@ -55,6 +55,25 @@ dense promotional tiles.
 country selector offered once. Learn: restraint; fewer, larger, clearer
 things.
 
+## 1b. Second round (observed the same way)
+
+**Observed:** One Medical, Cleveland Clinic, IKEA, Airbnb, Sonos, Dyson,
+Linear, Stripe, Faire, IndiaMART, Global Sources, Medline, Thermo Fisher,
+Notion, Vercel. **Refused automated visits (403), not observed:** Mayo
+Clinic, Nike, Sephora. **Not captured (the visit stalled):** Henry Schein,
+Sigma-Aldrich, Zappos.
+
+| Site | Idea worth taking | Used in OneTrueDose |
+|---|---|---|
+| Thermo Fisher | Search box says what it searches by ("catalog number, product name, keyword"); "Order Status" and "Quick Order" in the header | Search now reads "Search by brand, salt or manufacturer"; "Your enquiries" in the header once a buyer has sent one |
+| IndiaMART | "Post Requirement" next to search: say what you need when you can't find it | Close-match results offer "Ask the supplier for … anyway" |
+| Stripe | One sentence says what the business does, then one action | Proposal: tighten the home intro (owner-led) |
+| One Medical | Warm photography of real people, one primary action | Needs real photos of the team (owner) |
+| Linear / Vercel | Precise, quiet interface; every control does one thing | Category strip arrows appear only when there is more to see |
+| Airbnb / IKEA | Search is the hero; categories as a scannable strip | Kept: search-first header and category strip |
+| Medline | Professional catalogue with specifications up front | Product page panel separates what is and isn't confirmed |
+| Avoid | Logo walls, user counts, award badges (IndiaMART "21 Cr+ buyers", Stripe customer logos) | We have no such verified numbers; none added |
+
 ## 2. Amazon Pharmacy and OneTrueDose compared
 
 Different businesses: Amazon dispenses prescriptions to US patients;
@@ -106,6 +125,10 @@ sell. Rows where that difference decides the score are marked †.
 | Search: a misspelt name plus a form word ("zzqxv tablets") no longer lists unrelated tablets; form words lift products of that form instead | Go unit test; e2e |
 | Search: when results are only close names, the heading says "Close matches for …" and offers to ask the supplier by name | e2e with a mocked response |
 | Phone product page: the bottom bar steps aside while the page's own buttons are on screen | e2e (mobile) |
+| Desktop category strip: arrows and fades only where categories are hidden (before: "Skin C…" cut off with no way to scroll by mouse) | Checked at 1024, 1366 and 1920 px |
+| Header: "Your enquiries" link once a buyer has sent an enquiry from this browser | Screenshot check |
+| Search placeholder says what can be searched: brand, salt or manufacturer | e2e suites pass |
+| Search ranking never trusts the default TABLET form | Go test |
 
 ## 5. Proposals that need the owner
 
