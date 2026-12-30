@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
 import { track } from "../lib/analytics";
 import { categoryPath } from "../lib/paths";
@@ -122,7 +122,18 @@ export default function Home() {
   const pain = useProducts("pain", "category=pain-relief&pageSize=12", shop);
   const diabetes = useProducts("diabetes", "category=diabetes-care&pageSize=12", shop);
   const skin = useProducts("skin", "category=skin-care&pageSize=12", shop);
-  const packs = useProducts("packs", "photo=1&pageSize=12", QUOTES_ONLY);
+  const packs = useProducts("packs", "photo=1&sort=name_asc&pageSize=48", QUOTES_ONLY);
+  // One product per active ingredient, so the row shows range rather than
+  // five strengths of one brand. Alphabetical: no ranking is implied.
+  const packList = useMemo(() => {
+    const seen = new Set<string>();
+    return (packs.data?.data ?? []).filter((p) => {
+      const k = (p.genericName ?? p.name).toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 16);
+  }, [packs.data]);
 
   const recentSlugs = useRecentlyViewed();
   const recent = useProductsBySlug(recentSlugs.slice(0, 10));
@@ -192,10 +203,10 @@ export default function Home() {
             title="Manufacturer pack photos"
             subtitle="Products in the catalogue shown with the manufacturer's own pack"
             seeAllTo="/products?photo=1"
-            products={packs.data?.data}
+            products={packList.slice(0, 12)}
             loading={packs.isLoading}
           />
-          <BusinessBanner products={packs.data?.data} />
+          <BusinessBanner products={packList.slice(12)} />
           <MakerGrid />
           <AssistantBand />
           <QualityGuides />
@@ -920,9 +931,8 @@ function CategoryTile({ category, tint }: { category: Category; tint: string }) 
 }
 
 function BusinessBanner({ products }: { products: Product[] | undefined }) {
-  // Packs from further along, so they are not the ones in the row above.
-  const all = (products ?? []).filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/"));
-  const packs = (all.length >= 9 ? all.slice(5, 9) : all.slice(-4));
+  // Packs after the ones in the row above, so none repeats.
+  const packs = (products ?? []).filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(0, 4);
   const points = [
     "Find products by brand or composition, and compare makers",
     "Put every product and quantity on one enquiry list",
