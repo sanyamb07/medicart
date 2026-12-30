@@ -50,14 +50,10 @@ Design must make this clear and never suggest more.
 | Palette fit | Excellent | Weak (hot pink) | Good |
 | Explains the product | Through the text | Through the text | Best |
 
-**Decision (owner, 31 December 2026): A.** The hero is a full-width
-photograph:
+**Superseded (31 December 2026).** After the owner asked for a stronger hero
+and colour identity, ten hero concepts and six palettes were compared in the
+real page. Selected: concept 8, a deep teal colour field with a warm photograph
+in an arch and the example quote list of real packs. Palette: A, pharmacy teal
+on white. See `onetruedose-hero-comparison.md` and
+`onetruedose-colour-system.md`. Awaiting owner approval before publishing.
 
-- desktop: a wide crop behind the headline, with an ivory fade at the left
-  only as far as the text needs;
-- phones and tablets: a separate crop below the actions, 4:3 on phones and
-  16:9 on tablets, so search and the buttons stay at the top.
-
-C's example quote list (real pack photos, tagged "Example") moved into the
-strip directly below the hero (tablet and desktop), so the "what it does"
-explanation is kept. The concept switch and concept B were removed.

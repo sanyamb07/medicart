@@ -41,7 +41,7 @@ and title. Downloads use the Pexels CDN at up to 2400 px wide
 
 | Slot (files) | Used in | Pexels ID and page | Photographer | Alt text |
 |---|---|---|---|---|
-| hero-counter (1200/1600/2400, 16:9) and hero-counter-m (480/800/1200, 4:3) | Home hero: full width on desktop, a band below the actions on phones and tablets | 8657375 https://www.pexels.com/photo/adult-woman-looking-at-the-medicine-bottle-8657375/ | cottonbro studio | A woman reading the label on a medicine bottle at a pharmacy counter |
+| hp8 (480/800/1200, 4:5) and hp8-m (480/800/1200, 4:3) | Home hero: photo in an arch on the teal colour field (from 1024 px), a 4:3 band below the actions on smaller screens | 8972319 https://www.pexels.com/photo/8972319/ | SHVETS production | A smiling woman in a pink shirt using her phone at a table |
 | individuals (480/800/1200, 16:9) | Home "Looking for a medicine?" card; Contact "For individuals" card (tablet and desktop only) | 7190930 https://www.pexels.com/photo/woman-sitting-beside-white-table-holding-white-box-7190930/ | Pavel Danilyuk | A woman at her kitchen table reading the label on a medicine box |
 | business (480/800/1200, 16:9) | Home "Buying for a business?" card; Contact "For businesses" card (tablet and desktop only) | 13119976 https://www.pexels.com/photo/professional-pharmacist-in-modern-drugstore-space-for-text-13119976/ | Abdul batin | A man taking a medicine box from a shelf of stock |
 | support (480/800/1200, 1:1) | Home "Talk to us" | 4307664 https://www.pexels.com/photo/young-bearded-man-of-eastern-origin-texting-on-mobile-phone-4307664/ | Ketut Subiyanto | A smiling man reading a message on his phone |
@@ -60,6 +60,11 @@ support. The alt text describes what is in each photo. It never calls the people
 staff, customers, pharmacists or suppliers of OneTrueDose.
 
 ## Replaced
+
+On 31 December 2026 the hero changed again, to Pexels 8972319 (SHVETS
+production), after ten concepts were compared in the real page
+(`onetruedose-hero-comparison.md`). The previous hero, 8657375 (cottonbro
+studio), is kept only as a dev-server preview (`?hero=a`).
 
 The first Pexels hero (7551643, Kampus Production, "young man helping older
 man") was replaced by 8657375 on 31 December 2026 after three hero concepts

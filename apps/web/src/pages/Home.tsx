@@ -437,7 +437,7 @@ function Hero() {
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
 
-          <div className="mt-6 max-w-2xl sm:mt-8">
+          <div className={`mt-6 sm:mt-8 ${dark ? "max-w-xl" : "max-w-2xl"}`}>
             {/* Desktop: the hero owns the search (the header copy hides while
                 this is visible). Phones and tablets use the header search. */}
             <div id="hero-search" className="hidden lg:block">
@@ -713,40 +713,186 @@ const HERO_PACKS = ["cetriheal-tab-523", "citicoheal-500mg-554", "celeheal-200mg
 // The hero: a full-width photograph (a customer reading a label at a counter)
 // behind the headline, softened on the left only as far as the text needs.
 // Concept A of three compared in docs/design/onetruedose-design-strategy.md.
+// Design review only: five hero concepts, chosen with ?hero=1..5 on the dev
+// server (see main.tsx). Builds render the default.
 function OtdHero() {
+  const v = import.meta.env.DEV && typeof document !== "undefined" ? document.documentElement.dataset.hero : undefined;
+  if (v === "1") return <HeroCare />;
+  if (v === "2") return <HeroEveryday />;
+  if (v === "3") return <HeroField />;
+  if (v === "4") return <HeroCatalogue />;
+  if (v === "5") return <HeroSearchFirst />;
+  if (v === "6") return <HeroFieldPeople />;
+  if (v === "7") return <HeroFieldPeople photo={FIELD_PHOTOS.hp7} />;
+  if (v === "8") return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
+  if (v === "9") return <HeroFieldPeople photo={FIELD_PHOTOS.hp9} />;
+  if (v === "10") return <HeroFieldPeople photo={FIELD_PHOTOS.hp10} />;
+  if (v === "a") return <HeroCounterA />;
+  return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
+}
+
+function HeroCounterA() {
   return (
     <section className="relative isolate overflow-hidden bg-canvas">
       <div className="page grid pb-8 pt-8 sm:pt-12 lg:min-h-[38rem] lg:grid-cols-[minmax(0,38rem)_1fr] lg:items-center lg:py-20">
         <HeroCopy />
       </div>
       <div className="mx-4 mb-10 aspect-[4/3] overflow-hidden rounded-3xl sm:mx-6 sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:aspect-auto lg:rounded-none">
-        <HeroPicture
-          desk="hero-counter"
-          deskWidths={[1200, 1600, 2400]}
-          deskSizes="100vw"
-          mob="hero-counter-m"
-          alt="A woman reading the label on a medicine bottle at a pharmacy counter"
-          className="lg:object-[70%_35%]"
-        />
+        <HeroPicture desk="hero-counter" deskWidths={[1200, 1600, 2400]} deskSizes="100vw" mob="hero-counter-m" alt="A woman reading the label on a medicine bottle at a pharmacy counter" className="lg:object-[70%_35%]" />
         <div aria-hidden className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgb(var(--c-canvas))_0%,rgb(var(--c-canvas)/0.96)_30%,rgb(var(--c-canvas)/0.7)_44%,rgb(var(--c-canvas)/0)_60%)] lg:block" />
       </div>
     </section>
   );
 }
 
+// 1. Pharmacy care: a bright pharmacy photograph across the whole width, the
+// copy on a white panel over the shelves.
+function HeroCare() {
+  return (
+    <section className="relative isolate overflow-hidden bg-canvas">
+      <div className="page relative pb-6 pt-6 sm:pt-10 lg:flex lg:min-h-[40rem] lg:items-center lg:py-16">
+        <div className="lg:max-w-[37rem] lg:rounded-[2rem] lg:bg-white/95 lg:p-10 lg:shadow-[0_40px_80px_-40px_rgba(16,40,48,0.45)] lg:ring-1 lg:ring-ink-200/60">
+          <HeroCopy />
+        </div>
+      </div>
+      <div className="mx-4 mb-10 aspect-[4/3] overflow-hidden rounded-3xl sm:mx-6 sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:aspect-auto lg:rounded-none">
+        <HeroPicture desk="hc1" deskWidths={[1200, 1600, 2400]} deskSizes="100vw" mob="hc1-m" alt="A pharmacist showing a customer a medicine pack in a bright pharmacy" className="lg:object-[78%_30%]" />
+      </div>
+    </section>
+  );
+}
+
+// 2. Everyday life: copy beside a tall rounded photograph of people at home,
+// with the example quote list resting on its corner.
+function HeroEveryday() {
+  return (
+    <section className="bg-canvas">
+      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:py-16 xl:grid-cols-[minmax(0,1fr)_34rem]">
+        <HeroCopy />
+        <div className="relative">
+          <div className="aspect-[4/3] overflow-hidden rounded-[2rem] lg:aspect-[4/5]">
+            <HeroPicture desk="hc2" deskWidths={[480, 800, 1200]} deskSizes="34rem" mob="hc2-m" alt="An older couple at their kitchen table, looking at a phone together and smiling" />
+          </div>
+          <div className="absolute -bottom-6 -left-12 hidden w-72 lg:block">
+            <QuoteListExample />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// 3. Colour field: the brand colour as a deep band, white headline, and a
+// product still life in an arch.
+function HeroField() {
+  return (
+    <section className="relative isolate overflow-hidden bg-brand-900 text-white">
+      <div aria-hidden className="absolute -right-40 -top-40 -z-10 h-[34rem] w-[34rem] rounded-full bg-brand-700/60" />
+      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:py-16 xl:grid-cols-[minmax(0,1fr)_30rem]">
+        <HeroCopy tone="dark" />
+        <div className="aspect-[4/3] overflow-hidden rounded-[2rem] lg:aspect-[4/5] lg:rounded-t-full">
+          <HeroPicture desk="hc3" deskWidths={[480, 800, 1200]} deskSizes="30rem" mob="hc3-m" alt="Medicine bottles on a white table, one clear bottle of amber syrup in focus" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// 6. Selected direction: the colour field of 3, the people of 2 and the real
+// packs of 4. Deep brand band, white headline, a photograph of people ordering
+// at home in an arch, and the example quote list resting on it.
+const FIELD_PHOTOS = {
+  hc2: { name: "hc2", alt: "An older couple at their kitchen table, looking at a phone together and smiling", pos: "lg:object-[45%_50%]" },
+  hp7: { name: "hp7", alt: "An older woman in a green blouse smiling as she uses her phone", pos: "" },
+  hp8: { name: "hp8", alt: "A smiling woman in a pink shirt using her phone at a table", pos: "" },
+  hp9: { name: "hp9", alt: "A woman at home smiling at her phone", pos: "" },
+  hp10: { name: "hp10", alt: "An older couple sitting together, the woman looking at her phone", pos: "" },
+};
+
+function HeroFieldPeople({ photo = FIELD_PHOTOS.hc2 }: { photo?: { name: string; alt: string; pos: string } }) {
+  return (
+    <section className="relative isolate overflow-hidden bg-brand-900 text-white">
+      <div aria-hidden className="absolute -right-48 -top-56 -z-10 h-[40rem] w-[40rem] rounded-full bg-brand-700/45" />
+      <div aria-hidden className="absolute -bottom-40 left-[38%] -z-10 hidden h-80 w-80 rounded-full bg-brand-800/70 lg:block" />
+      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-12 lg:py-16 xl:grid-cols-[minmax(0,1fr)_29rem] xl:gap-16 xl:pb-20">
+        <HeroCopy tone="dark" />
+        <div className="relative">
+          <div className="aspect-[4/3] overflow-hidden rounded-[2rem] ring-1 ring-white/10 lg:aspect-[4/5] lg:rounded-t-full">
+            <HeroPicture desk={photo.name} deskWidths={[480, 800, 1200]} deskSizes="29rem" mob={`${photo.name}-m`} alt={photo.alt} className={photo.pos} />
+          </div>
+          <div className="absolute -bottom-12 -left-12 hidden w-72 text-ink-900 xl:block">
+            <QuoteListExample />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// 4. Catalogue stage: no stock photograph. Real manufacturer pack photos from
+// the catalogue on a soft circle.
+function HeroCatalogue() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const packs = picks.products
+    .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
+    .sort((a, b) => HERO_PACKS.indexOf(a.slug) - HERO_PACKS.indexOf(b.slug))
+    .slice(0, 4);
+  const spots = ["left-[2%] top-[6%] -rotate-3", "right-[0%] top-[0%] rotate-2", "left-[8%] bottom-[4%] rotate-2", "right-[4%] bottom-[10%] -rotate-2"];
+  return (
+    <section className="relative isolate overflow-hidden bg-canvas">
+      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:items-center lg:gap-12 lg:py-16 xl:grid-cols-[minmax(0,1fr)_36rem]">
+        <HeroCopy />
+        <div className="relative mx-auto aspect-square w-full max-w-[26rem] lg:max-w-none">
+          <div aria-hidden className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_35%_30%,rgb(var(--c-brand-100)),rgb(var(--c-brand-200)/0.75)_60%,rgb(var(--c-brand-300)/0.55))]" />
+          <div aria-hidden className="absolute inset-[22%] rounded-full border-2 border-dashed border-white/70" />
+          {packs.map((p, i) => (
+            <Link key={p.id} to={`/products/${p.slug}`} className={`absolute w-[44%] rounded-2xl bg-white p-2 shadow-[0_24px_48px_-24px_rgba(16,40,48,0.45)] ring-1 ring-ink-200/70 transition-transform motion-safe:hover:-translate-y-1 ${spots[i]}`}>
+              <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-white">
+                <ProductImage src={productImage(p)} alt="" pad="p-1" />
+              </span>
+              <span className="mt-1.5 block truncate px-1 text-[12px] font-semibold text-ink-900">{titleCase(p.name)}</span>
+              {p.genericName && <span className="block truncate px-1 pb-0.5 text-[11px] text-ink-500">{titleCase(p.genericName)}</span>}
+            </Link>
+          ))}
+          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-800 shadow">From the catalogue</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// 5. Search first: a centred headline and search, then a wide photograph band.
+function HeroSearchFirst() {
+  return (
+    <section className="bg-canvas">
+      <div className="page pb-8 pt-8 text-center sm:pt-14 lg:pb-10">
+        <div className="mx-auto max-w-3xl [&_.eyebrow]:justify-center [&_.flex-wrap]:justify-center [&_p]:mx-auto lg:[&_.no-scrollbar]:justify-center">
+          <HeroCopy />
+        </div>
+      </div>
+      <div className="page pb-10">
+        <div className="aspect-[4/3] overflow-hidden rounded-[2rem] sm:aspect-[16/7] lg:aspect-[16/5]">
+          <HeroPicture desk="hc5" deskWidths={[1200, 1600, 2400]} deskSizes="92vw" mob="hc5-m" alt="Amber glass medicine bottles on a white shelf in a bright room" className="object-[50%_60%]" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // Headline, search, quick searches and the two actions.
-function HeroCopy() {
+function HeroCopy({ tone = "light" }: { tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   const navigate = useNavigate();
   const history = useSearchHistory();
   const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
   return (
     <div className="min-w-0 motion-safe:animate-[otd-rise_.7s_cubic-bezier(.2,.7,.2,1)_both]">
-      <p className="eyebrow">Medicine sourcing for licensed businesses</p>
-      <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] text-ink-900 [text-wrap:balance] sm:text-[3rem] lg:text-[4rem]">
+      <p className={`eyebrow ${dark ? "!text-brand-200" : ""}`}>Medicine sourcing for licensed businesses</p>
+      <h1 className={`mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[3rem] lg:text-[4rem] ${dark ? "text-white" : "text-ink-900"}`}>
         Medicine quotes,
-        <span className="block text-brand-700">in one list.</span>
+        <span className={`block ${dark ? "text-brand-200" : "text-brand-700"}`}>in one list.</span>
       </h1>
-      <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
+      <p className={`mt-5 max-w-xl text-base leading-relaxed sm:text-lg ${dark ? "text-white/85" : "text-ink-600"}`}>
         Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.
       </p>
       <div className="mt-6 max-w-2xl sm:mt-8">
@@ -754,12 +900,12 @@ function HeroCopy() {
           <SearchBox variant="hero" />
         </div>
         <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
-          <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+          <span className={`shrink-0 text-sm ${dark ? "text-white/75" : "text-ink-500"}`}>{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
           {quick.map((q) => (
             <button
               key={q}
               onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
-              className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white/80 px-3 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+              className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors ${dark ? "border-white/25 bg-white/10 text-white hover:bg-white/20" : "border-ink-200 bg-white/80 text-ink-700 hover:border-brand-300 hover:text-brand-800"}`}
             >
               {q}
             </button>
@@ -770,11 +916,11 @@ function HeroCopy() {
         <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 shadow-[0_10px_24px_-12px_rgba(15,76,59,0.6)] sm:flex-none sm:px-6">
           <Building2 size={18} aria-hidden /> Start a business enquiry
         </Link>
-        <Link to="/products" className="btn btn-lg btn-secondary flex-1 px-3 sm:flex-none sm:px-6">
+        <Link to="/products" className={`btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 ${dark ? "border border-white/40 bg-transparent text-white hover:bg-white/10" : "btn-secondary"}`}>
           <ClipboardList size={18} aria-hidden /> Browse the catalogue
         </Link>
       </div>
-      <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-ink-500">
+      <p className={`mt-5 max-w-xl text-[13px] leading-relaxed ${dark ? "text-white/75" : "text-ink-500"}`}>
         Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
       </p>
     </div>
@@ -898,11 +1044,12 @@ function BenefitStrip() {
   ];
   return (
     <section aria-label="How OneTrueDose works" className="border-y border-ink-200 bg-white">
-      <div className="page grid items-center gap-8 py-6 md:grid-cols-[20rem_1fr] md:py-10 lg:grid-cols-[24rem_1fr] lg:gap-14">
-        <div className="hidden md:block">
+      <div className="page grid items-center gap-8 py-6 md:grid-cols-[20rem_1fr] md:py-10 xl:grid-cols-1 xl:py-9">
+        {/* On large screens the hero already shows this example. */}
+        <div className="hidden md:block xl:hidden">
           <QuoteListExample />
         </div>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 md:gap-x-8 md:gap-y-8">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 md:gap-x-8 md:gap-y-8 xl:grid-cols-4">
           {items.map(({ icon: Icon, title, body }) => (
             <li key={title} className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">

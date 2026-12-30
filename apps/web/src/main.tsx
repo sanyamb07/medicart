@@ -11,6 +11,20 @@ import { startVisit } from "./lib/visit";
 // rollout (Pages serving index.html before the file exists) can never stick.
 document.documentElement.dataset.build = import.meta.env.VITE_BUILD_REV ?? "dev";
 
+// Design review only (dev server): ?palette=a..f and ?hero=1..5 preview the
+// colour and hero concepts; the choice is kept while browsing.
+if (import.meta.env.DEV) {
+  void import("./styles/palette-preview.css");
+  const q = new URLSearchParams(location.search);
+  for (const key of ["palette", "hero"]) {
+    const v = q.get(key) ?? sessionStorage.getItem(`preview-${key}`);
+    if (v) {
+      sessionStorage.setItem(`preview-${key}`, v);
+      document.documentElement.dataset[key] = v;
+    }
+  }
+}
+
 startVisit();
 
 const queryClient = new QueryClient({

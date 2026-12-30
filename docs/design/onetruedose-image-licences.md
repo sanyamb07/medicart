@@ -27,14 +27,31 @@ placement are listed in `onetruedose-image-inventory.md`.
 
 ## Home hero photo
 
-| File | Pexels page | Photographer |
+| File | Pexels page | Photographer | Downloaded |
+|---|---|---|---|
+| hp8-480/800/1200 (arch, 4:5, from 1024 px), hp8-m-480/800/1200 (4:3, below 1024 px) | https://www.pexels.com/photo/8972319/ ("Woman Smiling While Holding a Cellphone") | SHVETS production | 31 Dec 2026, 2400×3600 |
+
+Licence: Pexels License. Free for commercial use, no attribution required. The
+person shown must not appear to endorse a product, and is not shown in a bad
+light. The page uses the photo as an illustration of shopping online, with no
+quote, name or claim attached to her.
+
+### Concept preview photos (dev server only, remove when the owner approves)
+
+These files exist only so the ten concepts can be compared on the dev server
+(`?hero=1…10`). Production does not reference them. All are Pexels License.
+Credits are in `onetruedose-hero-comparison.md`.
+
+| Files | Pexels id | Photographer |
 |---|---|---|
-| hero-counter-1200/1600/2400 (desktop, 16:9), hero-counter-m-480/800/1200 (phones and tablets, 4:3) | https://www.pexels.com/photo/adult-woman-looking-at-the-medicine-bottle-8657375/ | cottonbro studio |
-
-Two photos were compared but not used, and their files were removed:
-
-- Pexels 30678215 (Ninthgrid), concept B;
-- the earlier arch photo, Pexels 7551643 (Kampus Production).
+| hc1-*, hc1-m-* | 30678215 | Ninthgrid |
+| hc2-*, hc2-m-* | 6975181 | T Leish |
+| hc3-*, hc3-m-* | 10022079 | Towfiqu barbhuiya |
+| hc5-*, hc5-m-* | 9628834 | Ivan S |
+| hp7-*, hp7-m-* | 7544854 | SHVETS production |
+| hp9-*, hp9-m-* | 7477720 | Kampus Production |
+| hp10-*, hp10-m-* | 8790889 | ANTONI SHKRABA production |
+| hero-counter-* (previous hero A) | 8657375 | cottonbro studio |
 
 ## Other images
 
