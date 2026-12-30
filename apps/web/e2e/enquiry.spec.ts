@@ -215,6 +215,8 @@ test("a manufacturer can be saved and appears on the Saved page", async ({ page 
   await expect(page).toHaveURL(/\/manufacturer\/[^/]+/);
   const save = page.getByRole("button", { name: "Save manufacturer" });
   await expect(save).toBeVisible();
+  // The heading changes from the last page's once the maker's details arrive.
+  await expect(page.locator("h1")).not.toHaveText(/^(All products|Manufacturers)$/);
   const maker = (await page.locator("h1").innerText()).trim();
   await save.click();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
