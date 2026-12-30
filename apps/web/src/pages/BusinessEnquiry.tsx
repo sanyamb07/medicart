@@ -32,7 +32,7 @@ const BUYER_TYPES = [
 const KNOWN = new Set(COUNTRIES.map((c) => c.code));
 const TITLE = "Business enquiry for licensed pharmaceutical buyers";
 const DESCRIPTION =
-  "Licensed wholesalers, distributors, importers and pharmacies: send us the medicines you need and your contact details. We check your business before any quotation.";
+  "Licensed wholesalers, distributors, importers and pharmacies: send the medicines you need and your contact details. We check your business before quoting.";
 
 const EMPTY = {
   companyName: "",
