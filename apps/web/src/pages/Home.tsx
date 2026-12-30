@@ -39,7 +39,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, ENQUIRY_MARKETS, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT } from "../lib/support";
 
@@ -181,7 +181,6 @@ export default function Home() {
               )}
             </div>
           )}
-          <MarketStrip />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
           <MakerGrid />
           <ProductRail
@@ -707,42 +706,6 @@ function ListPreview() {
         Nothing is charged here. The supplier confirms price, stock and delivery in its quotation.
       </figcaption>
     </figure>
-  );
-}
-
-// Where the buyer is: each market's own page explains who can enquire from
-// there. One line says what a listing does not mean.
-function MarketStrip() {
-  const markets = [
-    ...ENQUIRY_MARKETS.map((m) => ({ code: m.code === "GB" ? "UK" : m.code, name: m.name, to: m.path, note: "Licensed businesses" })),
-    { code: "IN", name: "India", to: "/pharmaceutical-suppliers-india", note: "Pharmacies and buyers" },
-    { code: "··", name: "Other countries", to: "/business-enquiry", note: "Business enquiry" },
-  ];
-  return (
-    <section aria-labelledby="markets-title">
-      <div className="mb-5">
-        <h2 id="markets-title" className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
-          Where are you buying from?
-        </h2>
-        <p className="mt-1 text-sm text-ink-600">Who can enquire, and how, for each market.</p>
-      </div>
-      <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
-        {markets.map((m) => (
-          <li key={m.name} className="w-48 shrink-0 sm:w-auto">
-            <Link to={m.to} className="group flex h-full items-center gap-3 rounded-2xl border border-ink-200 bg-white p-3.5 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold tracking-wide text-brand-800" aria-hidden>
-                {m.code}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold leading-tight text-ink-900 group-hover:text-brand-800">{m.name}</span>
-                <span className="mt-0.5 block text-xs text-ink-500">{m.note}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-ink-500">Being listed here does not mean a medicine is approved in your country.</p>
-    </section>
   );
 }
 
