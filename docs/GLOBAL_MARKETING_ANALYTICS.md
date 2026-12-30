@@ -6,6 +6,7 @@
   - Events carry codes and counts only: a country code, a buyer type, a slug, a length.
   - We never send what someone typed: no search words, medicine names, names, emails or notes.
   - GA4, when the build sets `VITE_GA4_ID`, receives only public catalogue page paths. `/business-enquiry`, `/quote`, `/trust/*`, `/guides/*` and the country pages are not sent to Google.
+- **Visitor country.** The API adds `visitorCountry` (two letters, from Cloudflare's `CF-IPCountry`) to every stored event. It never stores the IP address or a city, and the browser can't set it. Recorded from the release of 30 December 2026; earlier events have none. It is not the same as `country`, the market a page or form was about.
 - **Closed vocabulary.** The API rejects any event name not on the list (`internal/analytics/analytics.go`). The list below is the complete list.
 
 ## Events

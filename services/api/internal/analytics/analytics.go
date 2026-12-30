@@ -82,7 +82,11 @@ func NewService(pool *db.Pool) *Service { return &Service{pool: pool} }
 // Record validates and stores a batch of events in one insert. Invalid
 // individual events are dropped (not an error for the whole batch) — a typo'd
 // client-side event name should never surface as a user-visible failure.
-func (s *Service) Record(ctx context.Context, anonID string, events []Event) (accepted int, err error) {
+//
+// country is the visitor's two-letter country as the CDN reports it. It is the
+// only thing kept about where a visitor is: never the IP address or a city.
+func (s *Service) Record(ctx context.Context, anonID, country string, events []Event) (accepted int, err error) {
+	country = countryCode(country)
 	if len(events) > maxBatchSize {
 		events = events[:maxBatchSize]
 	}
@@ -95,6 +99,10 @@ func (s *Service) Record(ctx context.Context, anonID string, events []Event) (ac
 			continue
 		}
 		props := sanitiseProps(e.Properties)
+		delete(props, countryProp) // set here only, never by the browser
+		if country != "" {
+			props[countryProp] = country
+		}
 		raw, merr := json.Marshal(props)
 		if merr != nil {
 			continue
@@ -107,6 +115,19 @@ func (s *Service) Record(ctx context.Context, anonID string, events []Event) (ac
 		accepted++
 	}
 	return accepted, nil
+}
+
+// countryProp is where a visitor is. It differs from the "country" property
+// some events carry, which is the market the page or form was about.
+const countryProp = "visitorCountry"
+
+// countryCode returns a two-letter country code, or "" for anything else,
+// including Cloudflare's codes for "unknown" (XX) and Tor (T1).
+func countryCode(v string) string {
+	if len(v) != 2 || v == "XX" || v[0] < 'A' || v[0] > 'Z' || v[1] < 'A' || v[1] > 'Z' {
+		return ""
+	}
+	return v
 }
 
 // sanitiseProps keeps only primitive-valued keys, bounded in count and

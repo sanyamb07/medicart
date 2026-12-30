@@ -92,8 +92,8 @@ export default function PrivacySettings() {
           <div>
             <p className="font-medium text-ink-900">Anonymous usage statistics</p>
             <p className="text-sm text-ink-600">
-              Helps us improve search and pages. No name, phone number, address, search text or anything medical is ever
-              included.
+              Helps us improve search and pages. We record the pages you use and the country you visit from, not your exact
+              location or IP address. Your name, phone number, address and search text are never included.
             </p>
           </div>
           <Toggle checked={analytics} onChange={chooseAnalytics} label="Anonymous usage statistics" />

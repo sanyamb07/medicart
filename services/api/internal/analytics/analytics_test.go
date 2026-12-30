@@ -20,3 +20,11 @@ func TestSiteEventsAreAllowed(t *testing.T) {
 		t.Error("free-text events must not be allowed")
 	}
 }
+
+func TestCountryCode(t *testing.T) {
+	for in, want := range map[string]string{"IN": "IN", "US": "US", "": "", "XX": "", "T1": "", "us": "", "USA": "", "192.0.2.1": ""} {
+		if got := countryCode(in); got != want {
+			t.Errorf("countryCode(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -42,4 +42,20 @@ FROM enquiries WHERE created_at > now() - interval '90 days' GROUP BY 1, 2, 3 OR
 SELECT to_char(created_at, 'YYYY-MM') AS month, destination_market, buyer_type, count(*) AS received,
        count(*) FILTER (WHERE verified_at IS NOT NULL) AS qualified
 FROM business_enquiries GROUP BY 1, 2, 3 ORDER BY 1 DESC, 4 DESC;
+
+\echo '6. Visitors by country (recorded from 30 December 2026; one-action visitors are often robots)'
+WITH v AS (
+  SELECT anon_id, max(properties->>'visitorCountry') AS country, count(*) AS events,
+         bool_or(event_name = 'product_viewed') AS product, bool_or(event_name IN ('quote_sent', 'business_enquiry_submitted', 'whatsapp_enquiry')) AS enquired
+  FROM analytics_events WHERE created_at > now() - interval '30 days' AND properties ? 'visitorCountry' GROUP BY 1
+)
+SELECT country, count(*) AS visitors, count(*) FILTER (WHERE events > 1) AS more_than_one_action,
+       count(*) FILTER (WHERE product) AS viewed_a_product, count(*) FILTER (WHERE enquired) AS enquired
+FROM v GROUP BY 1 ORDER BY 2 DESC;
+
+\echo '7. Products viewed from outside India'
+SELECT e.properties->>'visitorCountry' AS country, coalesce(p.name, e.properties->>'productId') AS product, count(DISTINCT e.anon_id) AS visitors
+FROM analytics_events e LEFT JOIN products p ON p.id::text = e.properties->>'productId'
+WHERE e.event_name = 'product_viewed' AND e.created_at > now() - interval '30 days' AND e.properties->>'visitorCountry' <> 'IN'
+GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2 LIMIT 50;
 ROLLBACK;

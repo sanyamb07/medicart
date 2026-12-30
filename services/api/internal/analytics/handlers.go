@@ -25,7 +25,8 @@ func (h *Handlers) record(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	accepted, err := h.svc.Record(c.Request.Context(), req.AnonID, req.Events)
+	// Cloudflare sets this header itself. A forged one could only skew a count.
+	accepted, err := h.svc.Record(c.Request.Context(), req.AnonID, c.GetHeader("CF-IPCountry"), req.Events)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

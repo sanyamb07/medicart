@@ -160,6 +160,10 @@ export default function Trust() {
             <dd>Voice input uses your browser's speech service; we don't record audio. The help chat keeps its history in your browser until you close the tab. To count which questions we can't answer yet, we keep the question text without email addresses, phone numbers or references, for 180 days.</dd>
           </div>
           <div>
+            <dt className="font-semibold text-ink-900">Usage statistics</dt>
+            <dd>Unless you turn them off (or, in some countries, only if you turn them on), we record the pages you use and the country you visit from, under a random number instead of your name. We don't keep your IP address or exact location with them.</dd>
+          </div>
+          <div>
             <dt className="font-semibold text-ink-900">Your choices</dt>
             <dd>
               To ask about or delete your information, <button type="button" className="font-medium text-brand-700 underline underline-offset-2" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: "human" }))}>talk to our team</button> and choose “Privacy concern”. Cookie and analytics choices are on the <Link to="/privacy" className="font-medium text-brand-700 underline underline-offset-2">privacy choices</Link> page.
