@@ -1,4 +1,5 @@
 import QuoteButton from "../components/QuoteButton";
+import ListingChecks from "../components/ListingChecks";
 import { productImage } from "../lib/illustration";
 import { useEffect, useState } from "react";
 import { useSeo } from "../lib/seo";
@@ -288,10 +289,15 @@ export default function ProductDetail() {
             </div>
             )}
 
-            {product.isDemoData && !(LIMITED_ORDERING && canOrder(product)) && (
-              <p className="mt-3 text-xs text-ink-500">{MARKETPLACE
-                  ? "Details not yet confirmed with the manufacturer."
-                  : "This is a demonstration product listing with sample data."}</p>
+            {QUOTES_ONLY ? (
+              <ListingChecks product={product} info={info} illustration={isIllustration} />
+            ) : (
+              product.isDemoData &&
+              !(LIMITED_ORDERING && canOrder(product)) && (
+                <p className="mt-3 text-xs text-ink-500">{MARKETPLACE
+                    ? "Details not yet confirmed with the manufacturer."
+                    : "This is a demonstration product listing with sample data."}</p>
+              )
             )}
           </div>
         </div>
@@ -497,7 +503,7 @@ function EnquiryBox({ product }: { product: Product }) {
           <p className="text-sm font-semibold text-rx-800">Prescription-only medicine</p>
         </div>
       )}
-      <div className={canWhatsApp(product) ? "grid gap-3 sm:grid-cols-[1.4fr_1fr]" : undefined}>
+      <div id="product-actions" className={canWhatsApp(product) ? "grid gap-3 sm:grid-cols-[1.4fr_1fr]" : undefined}>
         <QuoteButton product={product} className="btn-lg w-full" />
         <WhatsAppButton product={product} className="btn-lg w-full" />
       </div>
@@ -554,8 +560,22 @@ function EnquiryBox({ product }: { product: Product }) {
 }
 
 function MobileEnquiryBar({ product }: { product: Product }) {
+  // The same two buttons sit in the page; the bar steps aside while they are
+  // on screen, so a buyer never sees two of each.
+  const [inPage, setInPage] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("product-actions");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setInPage(e.isIntersecting), { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [product.slug]);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-bar backdrop-blur md:hidden">
+    <div
+      aria-hidden={inPage || undefined}
+      inert={inPage || undefined}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-bar backdrop-blur transition-transform duration-200 motion-reduce:transition-none md:hidden ${inPage ? "translate-y-full" : ""}`}
+    >
       <div className={canWhatsApp(product) ? "grid grid-cols-2 gap-2" : undefined}>
         <QuoteButton product={product} className="w-full" />
         <WhatsAppButton product={product} label="WhatsApp" className="w-full px-2" />

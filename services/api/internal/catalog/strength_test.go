@@ -18,3 +18,19 @@ func TestQueryStrength(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitFormWords(t *testing.T) {
+	for q, want := range map[string][2]string{
+		"zzqxv tablets":   {"zzqxv", "TABLET"},
+		"crocin syp":      {"crocin", "SYRUP"},
+		"pan 40 tab":      {"pan 40", "TABLET"},
+		"tablets":         {"tablets", ""},
+		"azithromycin":    {"azithromycin", ""},
+		"Betnovate Cream": {"Betnovate", "CREAM"},
+	} {
+		m, f := splitFormWords(q)
+		if m != want[0] || f != want[1] {
+			t.Errorf("splitFormWords(%q) = %q, %q; want %q, %q", q, m, f, want[0], want[1])
+		}
+	}
+}

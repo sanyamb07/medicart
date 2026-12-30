@@ -74,7 +74,12 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 
 	q := strings.TrimSpace(f.Query)
 	if q != "" {
-		ph := addArg(q)
+		// Words naming a dosage form ("tablets", "syp") match almost every
+		// product, so a misspelt name plus "tablets" listed unrelated
+		// tablets. They are left out of matching when other words remain,
+		// and instead lift products of that form.
+		mq, form := splitFormWords(q)
+		ph := addArg(mq)
 		// Whole-name similarity (%) misses a one-letter typo in a long name
 		// ("viamin" vs "Vitamin C 500mg Tablets" = 0.19), so word-level
 		// similarity (<<%, pg_trgm strict_word_similarity >= 0.5, served by
@@ -99,18 +104,23 @@ func (r *Repo) ListForBusiness(ctx context.Context, businessID string, f ListFil
 		if n := queryStrength(q); n != "" {
 			str = addArg(n)
 		}
+		frm := "NULL::text"
+		if form != "" {
+			frm = addArg(form)
+		}
 		with = strings.ReplaceAll(strings.ReplaceAll(`WITH hits AS MATERIALIZED (
 			SELECT p.id,
 			       ts_rank(p.search_vector, websearch_to_tsquery('simple', $q)) +
 			       GREATEST(similarity(p.name, $q), similarity(coalesce(p.generic_name,''), $q),
 			                strict_word_similarity($q, p.name), strict_word_similarity($q, coalesce(p.generic_name,''))) +
 			       CASE WHEN p.name ILIKE $p || '%' THEN 0.5 WHEN p.name ILIKE '% ' || $p || '%' THEN 0.25 ELSE 0 END +
-			       CASE WHEN $s::text IS NOT NULL AND (coalesce(p.strength,'') || ' ' || p.name) ~ ('(^|[^0-9.])' || $s || '([^0-9.]|$)') THEN 0.4 ELSE 0 END AS rank
+			       CASE WHEN $s::text IS NOT NULL AND (coalesce(p.strength,'') || ' ' || p.name) ~ ('(^|[^0-9.])' || $s || '([^0-9.]|$)') THEN 0.4 ELSE 0 END +
+			       CASE WHEN $f::text IS NOT NULL AND upper(coalesce(p.dosage_form,'')) = $f THEN 0.3 ELSE 0 END AS rank
 			  FROM products p
 			 WHERE p.search_vector @@ websearch_to_tsquery('simple', $q)
 			    OR p.name % $q OR p.generic_name % $q OR $q <<% p.name OR $q <<% p.generic_name
 			    OR p.name ILIKE $p || '%' OR p.name ILIKE '% ' || $p || '%')`, "$q", ph), "$p", pfx)
-		with = strings.ReplaceAll(with, "$s", str)
+		with = strings.ReplaceAll(strings.ReplaceAll(with, "$s", str), "$f", frm)
 		hits = "JOIN hits ON hits.id = p.id"
 		rankSel = "hits.rank::float8"
 		if f.Sort == "" || f.Sort == "relevance" {
@@ -426,6 +436,36 @@ func (r *Repo) SetListing(ctx context.Context, businessID, productID string, in 
 
 // likeEscape makes s safe as a LIKE pattern prefix (backslash is the default
 // escape character).
+// formWords maps words that name a dosage form to the catalogue's form.
+var formWords = map[string]string{
+	"tab": "TABLET", "tabs": "TABLET", "tablet": "TABLET", "tablets": "TABLET", "tab.": "TABLET",
+	"cap": "CAPSULE", "caps": "CAPSULE", "capsule": "CAPSULE", "capsules": "CAPSULE",
+	"syp": "SYRUP", "syrup": "SYRUP", "syrups": "SYRUP",
+	"inj": "INJECTION", "injection": "INJECTION", "injections": "INJECTION",
+	"cream": "CREAM", "creams": "CREAM", "oint": "OINTMENT", "ointment": "OINTMENT",
+	"gel": "GEL", "drop": "DROPS", "drops": "DROPS",
+}
+
+// splitFormWords returns the query without dosage-form words, and the form
+// they name ("zzqxv tablets" -> "zzqxv", "TABLET"). A query made only of
+// such words is kept whole, so "tablets" alone still searches.
+func splitFormWords(q string) (match, form string) {
+	var keep []string
+	for _, w := range strings.Fields(q) {
+		if f, ok := formWords[strings.ToLower(w)]; ok {
+			if form == "" {
+				form = f
+			}
+			continue
+		}
+		keep = append(keep, w)
+	}
+	if len(keep) == 0 {
+		return q, ""
+	}
+	return strings.Join(keep, " "), form
+}
+
 // queryStrength is the strength typed after a name: the first number that
 // stands as its own word after the first word ("pan 40", "amoxicillin
 // 500mg", "vitamin d3 60000" -> "40", "500", "60000"), or one glued to a

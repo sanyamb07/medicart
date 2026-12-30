@@ -172,6 +172,11 @@ export default function ProductListing() {
     navigate(listingPath({ ...state, ...patch, page: 1 }));
   }
 
+  // Typo-tolerant search can return names that are only close (a brand we
+  // don't list matching a similar salt). Say so instead of calling them
+  // results for what was typed.
+  const closeOnly = !!q && page === 1 && products.length > 0 && !products.some((p) => matchesTyped(q, p));
+
   // GoodRx-style salt comparison: when a search lands on several brands that
   // share one composition, offer to line them up by price.
   const saltMatch =
@@ -269,7 +274,7 @@ export default function ProductListing() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{title}</h1>
+            <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">{closeOnly ? `Close matches for “${q}”` : title}</h1>
             {maker && <SaveMakerButton slug={maker} name={summary?.name ?? maker} />}
           </div>
           <p className="mt-1 text-sm text-ink-500" aria-live="polite">
@@ -303,7 +308,16 @@ export default function ProductListing() {
         </p>
       )}
 
-      {saltMatch && (
+      {closeOnly && (
+        <div role="status" className="mt-4 rounded-2xl border border-accent-300 bg-accent-50 p-4 text-sm text-ink-800">
+          <p>
+            <strong className="text-ink-900">We couldn't find an exact match for “{q}”.</strong> The products below have similar names. If none is the one you
+            need, check the spelling or search by the salt name, or ask the supplier for it by name.
+          </p>
+          {CATALOGUE_ONLY && <AskByName q={q} />}
+        </div>
+      )}
+      {saltMatch && !closeOnly && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 sm:p-4">
           <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-brand-200 sm:flex">
             <FlaskConical size={20} />
@@ -711,7 +725,7 @@ function AskByName({ q }: { q: string }) {
       “{q}” is on your quote list · View
     </Link>
   ) : (
-    <button type="button" onClick={() => quoteRequests.add(q, 1)} className="btn btn-secondary mt-5">
+    <button type="button" onClick={() => quoteRequests.add(q, 1)} className="btn btn-secondary mt-3">
       Ask the supplier for “{q}” anyway
     </button>
   );
@@ -849,4 +863,16 @@ function CompanyFacts({ name }: { name: string }) {
       </ul>
     </details>
   );
+}
+
+const FORM_WORDS = new Set(["tab", "tabs", "tablet", "tablets", "cap", "caps", "capsule", "capsules", "syp", "syrup", "inj", "injection", "cream", "oint", "ointment", "gel", "drop", "drops", "mg", "ml"]);
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ");
+
+/** Does a product contain at least one of the words typed (names, salt or
+ *  maker)? Numbers and dosage-form words don't count. */
+function matchesTyped(q: string, p: Product): boolean {
+  const words = norm(q).split(" ").filter((w) => w.length >= 3 && !/^\d/.test(w) && !FORM_WORDS.has(w));
+  if (words.length === 0) return true;
+  const hay = norm([p.name, p.brandName, p.genericName, p.manufacturer].filter(Boolean).join(" "));
+  return words.some((w) => hay.includes(w));
 }
