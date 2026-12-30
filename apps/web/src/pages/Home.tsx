@@ -37,6 +37,7 @@ import SearchBox from "../components/SearchBox";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 import { useQuoteList } from "../lib/quote";
 import { useSentEnquiries } from "../lib/sentEnquiries";
+import { homeSafe } from "../lib/homeShowcase";
 import { clearRecentlyViewed, useRecentlyViewed, useSearchHistory, useWishlist } from "../lib/prefs";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
@@ -127,7 +128,7 @@ export default function Home() {
   // five strengths of one brand. Alphabetical: no ranking is implied.
   const packList = useMemo(() => {
     const seen = new Set<string>();
-    return (packs.data?.data ?? []).filter((p) => {
+    return (packs.data?.data ?? []).filter(homeSafe).filter((p) => {
       const k = (p.genericName ?? p.name).toLowerCase();
       if (seen.has(k)) return false;
       seen.add(k);
@@ -761,7 +762,7 @@ function OtdHero() {
 // quote list it would go on laid over it.
 function HeroStage() {
   const picks = useProductsBySlug(HERO_PACKS);
-  const withPhoto = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/"));
+  const withPhoto = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p));
   const hero = withPhoto[0];
   const list = withPhoto.slice(1, 4);
   const qty = ["20 boxes", "50 boxes", "10 boxes"];
@@ -927,10 +928,10 @@ function CategoryTiles({ categories, loading }: { categories: Category[] | undef
 function CategoryTile({ category, tint }: { category: Category; tint: string }) {
   const { data } = useQuery({
     queryKey: ["cat-photo", category.slug],
-    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?category=${encodeURIComponent(category.slug)}&photo=1&pageSize=1`),
+    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?category=${encodeURIComponent(category.slug)}&photo=1&sort=name_asc&pageSize=8`),
     staleTime: 10 * 60_000,
   });
-  const p = data?.data?.[0];
+  const p = data?.data?.find(homeSafe);
   return (
     <li>
       <Link to={categoryPath(category.slug)} className={`group relative flex h-40 flex-col overflow-hidden rounded-3xl p-4 transition-shadow hover:shadow-cardHover sm:h-48 sm:p-5 ${tint}`}>
@@ -1073,10 +1074,10 @@ function MakerShowcase() {
 function MakerCard({ maker }: { maker: MakerSummary }) {
   const { data } = useQuery({
     queryKey: ["maker-photo", maker.slug],
-    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?manufacturer=${encodeURIComponent(maker.slug)}&photo=1&sort=name_asc&pageSize=1`),
+    queryFn: () => api.get<Envelope<Product[]>>(`/api/v1/products?manufacturer=${encodeURIComponent(maker.slug)}&photo=1&sort=name_asc&pageSize=8`),
     staleTime: 10 * 60_000,
   });
-  const p = data?.data?.[0];
+  const p = data?.data?.find(homeSafe);
   return (
     <li className="w-60 shrink-0 snap-start sm:w-auto">
       <Link to={makerPath(maker.slug)} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
