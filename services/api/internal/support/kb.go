@@ -305,6 +305,10 @@ const InternationalAnswer = "Outside India, OneTrueDose accepts enquiries only f
 // previousAnswers: answer texts of earlier versions of the default answers,
 // updated the same way as previousKeywords.
 var previousAnswers = map[string][]string{
+	"whatsapp": {
+		"Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your medicine list and enquiry reference already written, addressed to {{whatsapp}}. You press send.\n" +
+			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages and replies there with the supplier's quotation; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
+	},
 	"international": {
 		"In the United States, the United Kingdom and Australia, OneTrueDose works only with licensed businesses (pharmacies, wholesalers, importers and procurement companies), not with individual buyers. If you are a licensed business there, send an enquiry with your company details and the supplier will reply. From other countries you can send an enquiry in the usual way.\nMedicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country. Whether a medicine can be imported depends on your country's rules: check with your regulator or a licensed pharmacist.",
 		"Yes, you can send an enquiry from any country: choose your country on the quote form and the supplier will reply. Medicines listed here are not represented as approved or available in your country (including the United States, United Kingdom and Australia). Check your local rules and use a pharmacy licensed where you live."},
