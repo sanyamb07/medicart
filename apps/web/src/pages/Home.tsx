@@ -1141,8 +1141,9 @@ function MakerGrid() {
       </div>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading && Array.from({ length: 8 }).map((_, i) => <li key={i}><MakerTileSkeleton /></li>)}
-        {makers.map((m) => (
-          <li key={m.slug}>
+        {makers.map((m, i) => (
+          // Phones show four; the rest are one tap away under All manufacturers.
+          <li key={m.slug} className={i >= 4 ? "hidden sm:block" : undefined}>
             <MakerTile maker={m} />
           </li>
         ))}
