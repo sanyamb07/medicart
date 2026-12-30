@@ -57,7 +57,7 @@ func (h *Handlers) uploadAttachment(c *gin.Context) {
 		return
 	}
 	if h.store == nil {
-		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("Attaching files isn't available right now. You can send the prescription on WhatsApp instead."))
+		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("Attaching files isn't available right now. Send your enquiry without it and the team will tell you how to share it."))
 		return
 	}
 	fh, err := c.FormFile("file")
@@ -97,12 +97,12 @@ func (h *Handlers) uploadAttachment(c *gin.Context) {
 		return
 	}
 	if h.scanner == nil {
-		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("Uploads are temporarily unavailable. You can send the prescription on WhatsApp instead."))
+		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("Uploads are temporarily unavailable. Send your enquiry without the file and the team will tell you how to share it."))
 		return
 	}
 	verdict, err := h.scanner.Scan(c.Request.Context(), data)
 	if err != nil {
-		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("We couldn't check this file right now. Try again in a few minutes, or send it on WhatsApp."))
+		httpx.Fail(c, httpx.ErrUnavailable.WithMessage("We couldn't check this file right now. Try again in a few minutes, or send your enquiry without it."))
 		return
 	}
 	if !verdict.Clean {

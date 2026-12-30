@@ -47,6 +47,7 @@ import (
 	"github.com/sanyam/medicart/services/api/internal/storage"
 	"github.com/sanyam/medicart/services/api/internal/support"
 	"github.com/sanyam/medicart/services/api/internal/tenancy"
+	"github.com/sanyam/medicart/services/api/internal/wacontacts"
 
 	"github.com/sanyam/medicart/services/api/internal/audit"
 )
@@ -391,6 +392,7 @@ func run() error {
 			enquiryHandlers.Register(crmAdmin)
 			supportHandlers.RegisterAdmin(crmAdmin)
 			bizEnquiryHandlers.RegisterAdmin(crmAdmin)
+			wacontacts.NewHandlers(wacontacts.NewRepo(pool, rec)).RegisterAdmin(crmAdmin)
 		}
 
 		// The affiliate's own portal: a signed-in affiliate sees only their

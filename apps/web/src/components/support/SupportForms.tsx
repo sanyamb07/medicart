@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { track } from "../../lib/analytics";
+import { trackContactLink } from "../../lib/visit";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { api, ApiError, type Envelope } from "../../lib/api";
 import { CATEGORY_LABEL, REPORT_LABEL, channelHref, useSupportConfig, type EnquiryStatus } from "../../lib/support";
@@ -126,6 +127,7 @@ export function SupportRequestForm({
                   href={channelHref(c, `Hello, my support reference is ${done.reference}.`)}
                   target={c.key === "whatsapp" ? "_blank" : undefined}
                   rel="noreferrer"
+                  onClick={() => c.key !== "sms" && trackContactLink(c.key)}
                 >
                   {c.name}
                 </a>

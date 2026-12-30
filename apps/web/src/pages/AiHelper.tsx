@@ -600,7 +600,7 @@ export default function AiHelper() {
           <Stethoscope size={15} className="mt-px shrink-0 text-brand-700" aria-hidden /> Prices come from the supplier. We don't give medical advice.
         </li>
       </ul>
-      {!photos && !hasDrafts && <p className="mt-3 text-xs text-ink-500">Have a prescription? Send it to the supplier with your quote on WhatsApp.</p>}
+      {!photos && !hasDrafts && <p className="mt-3 text-xs text-ink-500">Have a prescription? Attach it on the quote page, not in WhatsApp.</p>}
 
       {asked && (
         <section className="mt-6 space-y-3" aria-live="polite" aria-label="Your medicine list">

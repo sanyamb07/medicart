@@ -66,6 +66,7 @@ const AdminEnquiries = page(() => import("./pages/admin/AdminEnquiries"));
 const AdminInsights = page(() => import("./pages/admin/AdminInsights"));
 const AdminSupport = page(() => import("./pages/admin/AdminSupport"));
 const AdminBusinessEnquiries = page(() => import("./pages/admin/AdminBusinessEnquiries"));
+const AdminWhatsApp = page(() => import("./pages/admin/AdminWhatsApp"));
 const PlatformLogin = page(() => import("./pages/platform/PlatformLogin"));
 const PlatformBusinesses = page(() => import("./pages/platform/PlatformBusinesses"));
 const PlatformProducts = page(() => import("./pages/platform/PlatformProducts"));
@@ -242,6 +243,7 @@ export default function App() {
           <Route path="/admin/insights" element={<AdminInsights />} />
           <Route path="/admin/support" element={<AdminSupport />} />
           <Route path="/admin/business-enquiries" element={<AdminBusinessEnquiries />} />
+          <Route path="/admin/whatsapp" element={<AdminWhatsApp />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

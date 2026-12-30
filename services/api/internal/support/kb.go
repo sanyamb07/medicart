@@ -162,7 +162,7 @@ var Defaults = []Article{
 	{Slug: "whatsapp", Category: "channels", Position: 31,
 		Question: "Can I use WhatsApp?",
 		Answer: "Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your name and enquiry reference already written, addressed to {{whatsapp}}. You press send. Your medicine list isn't in the message: it stays with your saved enquiry.\n" +
-			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages, looks up your enquiry by its reference and replies there with the next step; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
+			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages, looks up your enquiry by its reference and replies there with the next step; messages are not processed automatically. Please don't send prescriptions or health details in WhatsApp: attach a prescription on the quote page instead.",
 		Keywords: "whatsapp, whats app, watsapp, wa number, whatsapp number, whatsapp pe",
 		Related:  []string{"channels", "prescription", "after-enquiry"}},
 	{Slug: "email", Category: "channels", Position: 32,
@@ -207,13 +207,13 @@ var Defaults = []Article{
 			"• checked for viruses and for being a real photo or PDF (up to {{max_mb}} MB, 3 files);\n" +
 			"• stored privately, never on a public link; only signed-in staff can open them, through links that expire after a few minutes;\n" +
 			"• deleted automatically within a day if you never send the enquiry.\n" +
-			"If you send a prescription by WhatsApp or email instead, that app handles it under its own terms. We don't claim end-to-end encryption for files stored on our side.",
+			"Please don't send a prescription in WhatsApp. If you send one by email, your email service handles it under its own terms. We don't claim end-to-end encryption for files stored on our side.",
 		Keywords: "prescription safe, prescription images, images safe, prescription image, prescription photo safe, prescription privacy, upload safe, parchi safe, rx safe, prescription private, is my prescription private, prescriptions stored, prescription stored, how are my prescriptions stored, who can see my prescription, who can access my prescription",
 		Related:  []string{"prescription", "privacy"}},
 	{Slug: "prescription", Category: "enquiry", Position: 52, QuickAction: "How can I share my prescription?",
 		Question: "How can I share my prescription?",
 		Answer: "On the quote page, tick \"I agree to share my prescription with the OneTrueDose supplier for this quote\", then take a photo (on a phone), choose one from your gallery, or choose a file: JPG, PNG, HEIC, WebP or PDF, up to {{max_mb}} MB, up to 3 files. You can preview, replace or remove them before sending.\n" +
-			"You can also attach it in WhatsApp or email when you send your enquiry. The supplier may ask for a prescription or licence before quoting prescription medicines.\n" +
+			"Please don't send it in WhatsApp; you can attach it to an email instead. The supplier may ask for a prescription or licence before quoting prescription medicines.\n" +
 			"Reading medicine names from a photo automatically isn't switched on at the moment, so please also type the medicine names.",
 		Keywords: "prescription, upload prescription, share prescription, attach prescription, rx, parchi, parcha, doctor slip, photo of prescription",
 		Related:  []string{"prescription-safety", "request-quote"}},
@@ -305,7 +305,22 @@ const InternationalAnswer = "Outside India, OneTrueDose accepts enquiries only f
 // previousAnswers: answer texts of earlier versions of the default answers,
 // updated the same way as previousKeywords.
 var previousAnswers = map[string][]string{
+	"prescription": {
+		"On the quote page, tick \"I agree to share my prescription with the OneTrueDose supplier for this quote\", then take a photo (on a phone), choose one from your gallery, or choose a file: JPG, PNG, HEIC, WebP or PDF, up to {{max_mb}} MB, up to 3 files. You can preview, replace or remove them before sending.\n" +
+			"You can also attach it in WhatsApp or email when you send your enquiry. The supplier may ask for a prescription or licence before quoting prescription medicines.\n" +
+			"Reading medicine names from a photo automatically isn't switched on at the moment, so please also type the medicine names.",
+	},
+	"prescription-safety": {
+		"Prescription files you attach on the quote page are:\n" +
+			"• uploaded only after you tick the consent box, and deleted if you untick it;\n" +
+			"• checked for viruses and for being a real photo or PDF (up to {{max_mb}} MB, 3 files);\n" +
+			"• stored privately, never on a public link; only signed-in staff can open them, through links that expire after a few minutes;\n" +
+			"• deleted automatically within a day if you never send the enquiry.\n" +
+			"If you send a prescription by WhatsApp or email instead, that app handles it under its own terms. We don't claim end-to-end encryption for files stored on our side.",
+	},
 	"whatsapp": {
+		"Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your name and enquiry reference already written, addressed to {{whatsapp}}. You press send. Your medicine list isn't in the message: it stays with your saved enquiry.\n" +
+			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages, looks up your enquiry by its reference and replies there with the next step; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
 		"Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your medicine list and enquiry reference already written, addressed to {{whatsapp}}. You press send.\n" +
 			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages and replies there with the supplier's quotation; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
 	},

@@ -11,7 +11,8 @@ import { titleCase } from "../lib/categories";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
-import { CATALOGUE_NOTICE_LONG } from "../lib/features";
+import { CATALOGUE_NOTICE_LONG, QUOTES_ONLY } from "../lib/features";
+import ContactPaths from "../components/ContactPaths";
 import FormError from "../components/FormError";
 
 // Public enquiry form. In catalogue-only mode this is the one action a
@@ -104,7 +105,8 @@ export default function Enquiry() {
         )}
         .
       </p>
-      <p className="mt-3 text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
+      {QUOTES_ONLY && !productSlug && <ContactPaths />}
+      <p className="mt-6 text-sm leading-relaxed text-ink-600">{CATALOGUE_NOTICE_LONG}</p>
 
       <form
         className="card mt-8 space-y-5 p-5 sm:p-6"

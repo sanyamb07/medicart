@@ -65,6 +65,9 @@ const (
 	ActionAffiliateSettingUpdated = "affiliate.setting_updated"
 
 	ActionMarketListingSet = "market.listing_set"
+
+	ActionWhatsAppContactAdded   = "whatsapp_contact.added"
+	ActionWhatsAppContactChanged = "whatsapp_contact.changed"
 )
 
 // Entry is one audit record.

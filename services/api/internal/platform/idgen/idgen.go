@@ -47,6 +47,9 @@ func SupportReference() string { return "SR-" + randomString(8) }
 // BusinessEnquiryReference returns e.g. "BE-4KD92MXQ".
 func BusinessEnquiryReference() string { return "BE-" + randomString(8) }
 
+// WhatsAppContactReference returns e.g. "WA-4KD92MXQ".
+func WhatsAppContactReference() string { return "WA-" + randomString(8) }
+
 // QuoteReference returns e.g. "QR-4KD92MXQ".
 func QuoteReference() string { return "QR-" + randomString(8) }
 

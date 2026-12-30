@@ -41,6 +41,12 @@ func TestStoredWhatsAppAnswerIsReplaced(t *testing.T) {
 	if got := refresh(old); got != current || strings.Contains(got, "opens with your medicine list") {
 		t.Errorf("the old answer is still stored: %q", got)
 	}
+	// The text that replaced it for a while.
+	second := "Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your name and enquiry reference already written, addressed to {{whatsapp}}. You press send. Your medicine list isn't in the message: it stays with your saved enquiry.\n" +
+		"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages, looks up your enquiry by its reference and replies there with the next step; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat."
+	if got := refresh(second); got != current || strings.Contains(got, "attach your prescription in the WhatsApp") {
+		t.Errorf("the second answer is still stored: %q", got)
+	}
 	if got := refresh("Written by staff."); got != "Written by staff." {
 		t.Errorf("a staff answer was replaced: %q", got)
 	}

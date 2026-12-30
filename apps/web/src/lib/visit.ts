@@ -30,6 +30,7 @@ export function trackVisit() {
 /** The visit's codes, added to the events that matter (forms and lists). */
 export const visitProps = (): Visit => visit ?? { landing: "other", source: "direct", campaign: null };
 
-/** A tap on a plain WhatsApp or email link (the forms have their own events). */
-export const trackContactLink = (kind: "whatsapp" | "email") =>
-  track("contact_link_opened", { kind, page: pageKind(window.location.pathname), ...visitProps() });
+/** A tap on a plain WhatsApp or email link (the forms have their own events).
+ *  `audience` says which of the two contact choices it was. */
+export const trackContactLink = (kind: "whatsapp" | "email", audience?: "business" | "individual") =>
+  track("contact_link_opened", { kind, page: pageKind(window.location.pathname), ...(audience ? { audience } : {}), ...visitProps() });

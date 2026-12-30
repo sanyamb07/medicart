@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Loader2, Mic, RotateCcw, Send, Sparkles, Square, UserRound, X } from "lucide-react";
 import { LogoMark } from "../Logo";
 import { api, ApiError, type Envelope } from "../../lib/api";
+import { trackContactLink } from "../../lib/visit";
 import { OPEN_SUPPORT, channelHref, chatSession, useSupportConfig, type SupportReply } from "../../lib/support";
 import { EnquiryStatusForm, SupportRequestForm } from "./SupportForms";
 import { MatchPreview } from "./MatchPreview";
@@ -408,7 +409,10 @@ export default function SupportChat() {
                             href={channelHref(c, summary && c.key !== "whatsapp" ? `Hello, I need help with OneTrueDose.\n${summary}` : "Hello, I need help with OneTrueDose.")}
                             target={c.key === "whatsapp" ? "_blank" : undefined}
                             rel="noreferrer"
-                            onClick={() => api.post("/api/v1/support/events", { kind: "escalated", session: chatSession() }).catch(() => {})}
+                            onClick={() => {
+                              if (c.key !== "sms") trackContactLink(c.key);
+                              api.post("/api/v1/support/events", { kind: "escalated", session: chatSession() }).catch(() => {});
+                            }}
                             className="btn btn-secondary btn-sm"
                           >
                             {c.name}
