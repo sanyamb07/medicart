@@ -77,29 +77,34 @@
     --c-accent-700: 19 88 69;
     --c-accent-800: 18 71 57;
   }
+  /* OneTrueDose palette (docs/design/onetruedose-design-system.md):
+     deep emerald #08786B for actions, dark emerald #075C53 for hover,
+     rich navy #172B3A for strong text, premium ivory #FAF9F5 canvas,
+     soft sage #E8F1EB and muted teal #D9EFEC (brand-100) for calm sections. */
   html[data-brand="otd"] {
-    --c-brand-50: 238 245 241;
-    --c-brand-100: 215 233 224;
-    --c-brand-200: 176 211 195;
-    --c-brand-300: 128 182 160;
-    --c-brand-400: 79 146 122;
-    --c-brand-500: 43 116 93;
-    --c-brand-600: 20 92 72;
-    --c-brand-700: 15 76 59;
-    --c-brand-800: 12 61 48;
-    --c-brand-900: 10 50 39;
-    --c-brand-950: 5 32 26;
-    --c-ink-50: 250 249 246;
-    --c-ink-100: 243 241 236;
-    --c-ink-200: 231 227 219;
-    --c-ink-300: 207 201 190;
-    --c-ink-400: 107 106 99;
-    --c-ink-500: 94 93 87;
-    --c-ink-600: 75 74 69;
-    --c-ink-700: 56 56 51;
-    --c-ink-800: 38 39 34;
-    --c-ink-900: 27 28 24;
-    --c-canvas: 250 248 243;
+    --c-brand-50: 238 247 245;
+    --c-brand-100: 217 239 236;
+    --c-brand-200: 179 222 215;
+    --c-brand-300: 128 198 187;
+    --c-brand-400: 69 166 152;
+    --c-brand-500: 22 139 124;
+    --c-brand-600: 8 120 107;
+    --c-brand-700: 7 92 83;
+    --c-brand-800: 6 74 67;
+    --c-brand-900: 5 59 54;
+    --c-brand-950: 3 38 35;
+    --c-ink-50: 247 248 246;
+    --c-ink-100: 242 244 243;
+    --c-ink-200: 227 232 230;
+    --c-ink-300: 201 209 206;
+    --c-ink-400: 104 116 111;
+    --c-ink-500: 94 107 108;
+    --c-ink-600: 70 85 91;
+    --c-ink-700: 47 64 75;
+    --c-ink-800: 33 52 66;
+    --c-ink-900: 23 43 58;
+    --c-canvas: 250 249 245;
+    --c-sage: 232 241 235;
     --c-accent-50: 250 245 234;
     --c-accent-100: 243 232 210;
     --c-accent-200: 232 214 176;
