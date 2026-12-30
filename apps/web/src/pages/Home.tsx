@@ -16,7 +16,9 @@ import {
   FileUp,
   FlaskConical,
   Lock,
+  Mail,
   MessageCircle,
+  Sparkles,
   PackageCheck,
   ShieldCheck,
   ClipboardList,
@@ -37,8 +39,9 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
-import { BRAND_NAME } from "../lib/brand";
+import { CATALOGUE_ONLY, ENQUIRY_MARKETS, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
+import { OPEN_SUPPORT } from "../lib/support";
 
 function useProducts(key: string, qs: string, enabled = true) {
   return useQuery({
@@ -178,7 +181,7 @@ export default function Home() {
               )}
             </div>
           )}
-          <HowItWorks />
+          <MarketStrip />
           <CategoryGrid categories={categories?.data} loading={loadingCats} />
           <MakerGrid />
           <ProductRail
@@ -189,6 +192,7 @@ export default function Home() {
             products={packs.data?.data}
             loading={packs.isLoading}
           />
+          <TalkToUs />
           <WhyUs />
           <CatalogueFAQ />
         </div>
@@ -406,7 +410,7 @@ function Hero() {
           <p className="mt-5 hidden max-w-xl text-lg leading-relaxed text-ink-600 sm:block">
             {CATALOGUE_ONLY
               ? QUOTES_ONLY
-                ? "Search more than 3,000 medicines marketed in India by brand or composition, build one list and receive a quotation from a licensed supplier. Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too."
+                ? "Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier."
                 : LIMITED_ORDERING
                 ? "Browse more than 3,000 medicines and health products. Add what you need to a quote list and get price and stock on WhatsApp."
                 : "Search by brand or salt, see pack and composition details, and compare brands that share an active ingredient. Information only: we do not sell or ship medicines."
@@ -469,6 +473,13 @@ function Hero() {
           </Link>
           )}
 
+          {QUOTES_ONLY && (
+            <p className="mt-5 max-w-xl text-[13px] leading-relaxed text-ink-500 sm:text-sm">
+              Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
+            </p>
+          )}
+
+          {!QUOTES_ONLY && (
           <ul className="mt-7 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-3 border-t border-ink-200 pt-5 text-[13px] text-ink-700 sm:mt-9 sm:grid-cols-4 sm:text-sm">
             {QUOTES_ONLY ? (
               <>
@@ -500,10 +511,11 @@ function Hero() {
               </>
             )}
           </ul>
+          )}
         </div>
 
-        <div className="hidden lg:block">
-          <PackShowcase />
+        <div className={QUOTES_ONLY ? "min-w-0" : "hidden lg:block"}>
+          {QUOTES_ONLY ? <ListPreview /> : <PackShowcase />}
         </div>
       </div>
     </section>
@@ -628,6 +640,150 @@ function PackShowcase() {
       </Link>
       )}
     </div>
+  );
+}
+
+// What OneTrueDose does, shown rather than told: a quote list built from
+// three real catalogue products, then what happens to it. Quantities are
+// marked as an example; nothing here is a price, stock or promise.
+const PREVIEW = ["cetriheal-tab-523", "celeheal-200mg-486", "citicoheal-500mg-554", "uriheal-100mg-3034", "torseheal-10mg-2939"];
+const PREVIEW_QTY = ["20 boxes", "50 boxes", "10 boxes"];
+
+function ListPreview() {
+  const picks = useProductsBySlug(PREVIEW);
+  const items = picks.products.slice(0, 3);
+  const steps = [
+    { icon: ClipboardList, title: "Add medicines", body: "Search by brand or salt" },
+    { icon: MessageCircle, title: "Send your list", body: "By email or WhatsApp" },
+    { icon: PackageCheck, title: "Get a quotation", body: "From a licensed supplier" },
+  ];
+  return (
+    <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
+      <div className="rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-30px_rgba(23,37,33,0.28)]">
+        <div className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-3.5">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
+            <ClipboardList size={17} className="text-brand-700" aria-hidden /> Quote list
+          </p>
+          <span className="rounded-full bg-accent-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
+        </div>
+        <ul className="divide-y divide-ink-100 px-2">
+          {picks.loading && items.length === 0 &&
+            Array.from({ length: 3 }).map((_, i) => (
+              <li key={i} className="flex items-center gap-3 px-3 py-3">
+                <span className="skeleton h-12 w-12 rounded-xl" />
+                <span className="flex-1 space-y-1.5"><span className="skeleton block h-3 w-2/3 rounded" /><span className="skeleton block h-3 w-1/2 rounded" /></span>
+              </li>
+            ))}
+          {items.map((p, i) => (
+            <li key={p.id}>
+              <Link to={`/products/${p.slug}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-ink-50">
+                <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-ink-50">
+                  <ProductImage src={productImage(p)} alt="" pad="p-1" eager />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink-900">{titleCase(p.name)}</span>
+                  <span className="block truncate text-xs text-ink-500">{p.genericName ? titleCase(p.genericName) : p.manufacturer ?? ""}</span>
+                </span>
+                <span className="shrink-0 rounded-lg bg-ink-50 px-2 py-1 text-xs font-medium text-ink-700 tabular">{PREVIEW_QTY[i]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="border-t border-ink-100 px-5 py-4">
+          <ol className="grid grid-cols-3 gap-2">
+            {steps.map(({ icon: Icon, title, body }, i) => (
+              <li key={title} className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-700 tabular">
+                  <Icon size={14} aria-hidden /> {i + 1}
+                </span>
+                <span className="mt-1 block text-[13px] font-semibold leading-tight text-ink-900">{title}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-ink-500">{body}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <figcaption className="mt-3 text-center text-xs text-ink-500">
+        Nothing is charged here. The supplier confirms price, stock and delivery in its quotation.
+      </figcaption>
+    </figure>
+  );
+}
+
+// Where the buyer is: each market's own page explains who can enquire from
+// there. One line says what a listing does not mean.
+function MarketStrip() {
+  const markets = [
+    ...ENQUIRY_MARKETS.map((m) => ({ code: m.code === "GB" ? "UK" : m.code, name: m.name, to: m.path, note: "Licensed businesses" })),
+    { code: "IN", name: "India", to: "/pharmaceutical-suppliers-india", note: "Pharmacies and buyers" },
+    { code: "··", name: "Other countries", to: "/business-enquiry", note: "Business enquiry" },
+  ];
+  return (
+    <section aria-labelledby="markets-title">
+      <div className="mb-5">
+        <h2 id="markets-title" className="font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">
+          Where are you buying from?
+        </h2>
+        <p className="mt-1 text-sm text-ink-600">Who can enquire, and how, for each market.</p>
+      </div>
+      <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
+        {markets.map((m) => (
+          <li key={m.name} className="w-48 shrink-0 sm:w-auto">
+            <Link to={m.to} className="group flex h-full items-center gap-3 rounded-2xl border border-ink-200 bg-white p-3.5 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold tracking-wide text-brand-800" aria-hidden>
+                {m.code}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-tight text-ink-900 group-hover:text-brand-800">{m.name}</span>
+                <span className="mt-0.5 block text-xs text-ink-500">{m.note}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-ink-500">Being listed here does not mean a medicine is approved in your country.</p>
+    </section>
+  );
+}
+
+// A real business with real people: the ways to reach the team, plainly
+// separated from the automatic assistant. No reply times are promised.
+function TalkToUs() {
+  const open = (view?: string) => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: view }));
+  return (
+    <section aria-labelledby="talk-title" className="grid gap-8 overflow-hidden rounded-4xl bg-brand-900 p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+      <div>
+        <h2 id="talk-title" className="font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">Questions before you send a list?</h2>
+        <p className="mt-3 max-w-lg leading-relaxed text-brand-100">
+          Write to the OneTrueDose team about a product, a market or an enquiry you have sent. Messages go to the team, not to the assistant.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button type="button" onClick={() => open("human")} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left text-ink-900 transition-colors hover:bg-brand-50">
+          <MessageCircle size={20} className="shrink-0 text-brand-700" aria-hidden />
+          <span>
+            <span className="block text-sm font-semibold">Message the team</span>
+            <span className="block text-xs text-ink-500">WhatsApp or email</span>
+          </span>
+        </button>
+        {CONTACT_EMAIL && (
+          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/15 transition-colors hover:bg-white/15">
+            <Mail size={20} className="shrink-0 text-accent-300" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">Email us</span>
+              <span className="block truncate text-xs text-brand-100">{CONTACT_EMAIL}</span>
+            </span>
+          </a>
+        )}
+        <button type="button" onClick={() => open()} className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/15 transition-colors hover:bg-white/15 sm:col-span-2">
+          <Sparkles size={20} className="shrink-0 text-accent-300" aria-hidden />
+          <span>
+            <span className="block text-sm font-semibold">Ask OneTrueDose AI</span>
+            <span className="block text-xs text-brand-100">Answers at once about the catalogue and enquiries. It is automatic, not a person, and not medical advice.</span>
+          </span>
+        </button>
+      </div>
+    </section>
   );
 }
 
