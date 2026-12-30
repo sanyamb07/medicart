@@ -420,7 +420,7 @@ func (h *Handlers) createQuote(c *gin.Context) {
 		h.brand, ref, list.String(), who.String())
 	link := ""
 	if h.waNumber != "" {
-		link = whatsapp.Link(h.waNumber, text)
+		link = whatsapp.Link(h.waNumber, whatsappMessage(h.brand, req.Name, ref)) // reference only; email and text carry the list
 	}
 	sms := h.smsNumber
 	if sms == "" {

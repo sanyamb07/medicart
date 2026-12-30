@@ -55,8 +55,8 @@ func (f Facts) Channels() []Channel {
 	out := []Channel{}
 	if f.WhatsApp != "" {
 		out = append(out, Channel{Key: "whatsapp", Name: "WhatsApp", Address: plus(f.WhatsApp),
-			Explanation: "Opens WhatsApp with your medicine list and enquiry reference already written. You press send.",
-			Next:        "A member of the team reads it and replies in the same chat with the supplier's quotation. Messages are read by people, not processed automatically."})
+			Explanation: "Opens WhatsApp with your name and enquiry reference already written. Your medicine list stays with your saved enquiry. You press send.",
+			Next:        "A member of the team looks up your enquiry by its reference and replies in the same chat with the next step. Messages are read by people, not processed automatically."})
 	}
 	if f.Email != "" {
 		out = append(out, Channel{Key: "email", Name: "Email", Address: f.Email,
@@ -161,8 +161,8 @@ var Defaults = []Article{
 		Related:  []string{"whatsapp", "email", "sms-imessage"}},
 	{Slug: "whatsapp", Category: "channels", Position: 31,
 		Question: "Can I use WhatsApp?",
-		Answer: "Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your medicine list and enquiry reference already written, addressed to {{whatsapp}}. You press send.\n" +
-			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages and replies there with the supplier's quotation; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
+		Answer: "Yes. Choose WhatsApp when you send your enquiry and WhatsApp opens with your name and enquiry reference already written, addressed to {{whatsapp}}. You press send. Your medicine list isn't in the message: it stays with your saved enquiry.\n" +
+			"Your enquiry is saved on our side first. A member of the team reads WhatsApp messages, looks up your enquiry by its reference and replies there with the next step; messages are not processed automatically. You can also attach your prescription in the WhatsApp chat.",
 		Keywords: "whatsapp, whats app, watsapp, wa number, whatsapp number, whatsapp pe",
 		Related:  []string{"channels", "prescription", "after-enquiry"}},
 	{Slug: "email", Category: "channels", Position: 32,

@@ -15,6 +15,7 @@ import (
 // Direct WhatsApp enquiry: the buyer gives a name and phone number, then
 // WhatsApp opens with a ready message. It is stored as an enquiry with a
 // reference, so staff see who wants what even if the message is never sent,
+// and the product is looked up there, never written in the WhatsApp message,
 // and a later review can be tied to it. The server builds the link, so the
 // number it goes to can later be the supplier's own.
 //
@@ -31,10 +32,12 @@ type whatsappReq struct {
 	Website     string `json:"website"` // honeypot, as in publicReq
 }
 
-// whatsappMessage is the text the buyer sends; the reference lets the
-// supplier and staff match the chat to the stored enquiry.
-func whatsappMessage(name, product, ref string) string {
-	return fmt.Sprintf("Hello, my name is %s. I am interested in %s. Please share availability, minimum order quantity and quotation. (Ref %s)", name, product, ref)
+// whatsappMessage is the text the buyer sends, for one product or a whole
+// list: a name and the reference staff look up, nothing else. WhatsApp's
+// business policy does not allow dealing in medicines there, so no medicine
+// name, quantity, note or prescription detail may be added to it.
+func whatsappMessage(brand, name, ref string) string {
+	return fmt.Sprintf("Hello %s, my name is %s. I have sent an enquiry on your website. My reference is %s. Please tell me the next step.", brand, name, ref)
 }
 
 func (h *Handlers) createWhatsApp(c *gin.Context) {
@@ -88,5 +91,5 @@ func (h *Handlers) createWhatsApp(c *gin.Context) {
 		h.mailer.SendAsync(notifications.Message{To: h.notifyTo, Subject: "New WhatsApp enquiry " + ref,
 			Body: note + "\n\n- " + p.Name + "\n\n" + h.siteURL + "/admin/enquiries\n"})
 	}
-	httpx.Created(c, gin.H{"reference": ref, "whatsappLink": whatsapp.Link(h.waNumber, whatsappMessage(req.Name, p.Name, ref))})
+	httpx.Created(c, gin.H{"reference": ref, "whatsappLink": whatsapp.Link(h.waNumber, whatsappMessage(h.brand, req.Name, ref))})
 }

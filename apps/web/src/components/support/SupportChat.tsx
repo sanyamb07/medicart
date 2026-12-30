@@ -405,7 +405,7 @@ export default function SupportChat() {
                         {channels.map((c) => (
                           <a
                             key={c.key}
-                            href={channelHref(c, summary ? `Hello, I need help with OneTrueDose.\n${summary}` : "Hello, I need help with OneTrueDose.")}
+                            href={channelHref(c, summary && c.key !== "whatsapp" ? `Hello, I need help with OneTrueDose.\n${summary}` : "Hello, I need help with OneTrueDose.")}
                             target={c.key === "whatsapp" ? "_blank" : undefined}
                             rel="noreferrer"
                             onClick={() => api.post("/api/v1/support/events", { kind: "escalated", session: chatSession() }).catch(() => {})}

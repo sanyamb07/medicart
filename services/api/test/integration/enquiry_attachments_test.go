@@ -104,11 +104,25 @@ func TestEnquiryAttachmentsAndDuplicateSends(t *testing.T) {
 	}
 	d := b["data"].(map[string]any)
 	ref, link := d["reference"].(string), d["whatsappLink"].(string)
-	if !strings.Contains(link, "Prescription%3A+1+file") && !strings.Contains(link, "Prescription%3A%201%20file") {
-		t.Errorf("WhatsApp text lacks the prescription line: %s", link)
+	// WhatsApp gets the reference only; email and text carry the whole request.
+	if !strings.Contains(link, ref) {
+		t.Errorf("WhatsApp text lacks the reference: %s", link)
 	}
-	if !strings.Contains(link, "before+Friday") && !strings.Contains(link, "before%20Friday") {
-		t.Errorf("WhatsApp text lacks the notes: %s", link)
+	for _, private := range []string{"ATT", "Crocin", "Prescription", "Friday", "att" + sfx, "7700"} {
+		if strings.Contains(link, private) {
+			t.Errorf("WhatsApp text carries %q: %s", private, link)
+		}
+	}
+	for _, k := range []string{"emailLink", "smsLink"} {
+		l, _ := d[k].(string)
+		if l == "" {
+			continue // channel not configured in this test
+		}
+		for _, want := range []string{"ATT%20Tab", "Crocin", "Prescription%3A%201%20file", "before%20Friday"} {
+			if !strings.Contains(l, want) {
+				t.Errorf("%s lacks %q: %s", k, want, l)
+			}
+		}
 	}
 	// Same request again (double tap / retry): same reference, one enquiry.
 	code, b = call(t, r, http.MethodPost, "/api/v1/enquiries/quote", body)

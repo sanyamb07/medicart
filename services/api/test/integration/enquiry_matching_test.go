@@ -176,8 +176,11 @@ func TestQuoteItemsKeepTheBuyersIntent(t *testing.T) {
 	if code != http.StatusCreated {
 		t.Fatalf("selected: %d %v", code, b)
 	}
-	if link := b["data"].(map[string]any)["whatsappLink"].(string); !strings.Contains(link, "qxspelt") {
+	if link := b["data"].(map[string]any)["smsLink"].(string); !strings.Contains(link, "qxspelt") {
 		t.Errorf("supplier message lacks the buyer's words: %s", link)
+	}
+	if link := b["data"].(map[string]any)["whatsappLink"].(string); strings.Contains(link, "qxspelt") {
+		t.Errorf("WhatsApp message carries the buyer's words: %s", link)
 	}
 
 	// From a product page (no method): recorded as such.

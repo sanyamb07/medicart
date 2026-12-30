@@ -51,7 +51,8 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	}
 	u, _ := url.Parse(link)
 	text := u.Query().Get("text")
-	if !strings.Contains(text, "I am interested in WA Syrup "+sfx) || !strings.Contains(text, "minimum order quantity") || !strings.Contains(text, ref) {
+	// The message is the name and the reference, never the product.
+	if text != "Hello OneTrueDose, my name is Asha Buyer. I have sent an enquiry on your website. My reference is "+ref+". Please tell me the next step." {
 		t.Fatalf("message: %q", text)
 	}
 	var stored int
@@ -83,7 +84,7 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 	}
 	rxData := body["data"].(map[string]any)
 	ru, _ := url.Parse(rxData["whatsappLink"].(string))
-	if rt := ru.Query().Get("text"); !strings.Contains(rt, "I am interested in WA Rx "+sfx) || !strings.Contains(rt, rxData["reference"].(string)) {
+	if rt := ru.Query().Get("text"); strings.Contains(rt, "WA Rx") || !strings.Contains(rt, rxData["reference"].(string)) {
 		t.Fatalf("prescription message: %q", rt)
 	}
 	// Controlled medicine: same flow; the stored enquiry flags it.
@@ -118,7 +119,7 @@ func TestDirectWhatsAppEnquiry(t *testing.T) {
 		t.Fatalf("controlled quote from India: %d %v", code, body)
 	}
 	cu, _ := url.Parse(body["data"].(map[string]any)["whatsappLink"].(string))
-	if ct := cu.Query().Get("text"); !strings.Contains(ct, "WA Ctrl "+sfx) {
+	if ct := cu.Query().Get("text"); strings.Contains(ct, "WA Ctrl") || !strings.Contains(ct, body["data"].(map[string]any)["reference"].(string)) {
 		t.Errorf("controlled quote message: %q", ct)
 	}
 	// The same list can go by email or text message (iMessage); the text

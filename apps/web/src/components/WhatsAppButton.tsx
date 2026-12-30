@@ -13,7 +13,8 @@ import { canWhatsApp } from "../lib/whatsapp";
 import PhoneFields from "./PhoneFields";
 
 // Enquire on WhatsApp: name and phone number first, so every enquiry says who
-// wants what, then WhatsApp opens with the message written out. The API
+// wants what, then WhatsApp opens with a message that carries the name and the
+// enquiry reference, never the product. The API
 // stores the enquiry with a reference and builds the link, so it can point at
 // the right supplier. Every quotable product gets the button, prescription
 // and controlled medicines included.
@@ -165,7 +166,8 @@ function EnquiryDialog({ product, onClose }: { product: Product; onClose: () => 
               <MessageCircle size={18} aria-hidden /> {send.isPending ? "Opening WhatsApp…" : "Continue to WhatsApp"}
             </button>
             <p className="text-xs leading-relaxed text-ink-500">
-              We use these details only to answer this enquiry. See our{" "}
+              WhatsApp opens with your name and enquiry reference only. The product stays with your saved enquiry. We use these details only to answer
+              it. See our{" "}
               <Link to="/privacy" className="underline underline-offset-2">
                 privacy notice
               </Link>

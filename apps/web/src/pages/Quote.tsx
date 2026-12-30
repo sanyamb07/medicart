@@ -587,7 +587,7 @@ function Sent({ data, channel, sent }: { data: Links; channel: Channel; sent: Se
             <li className="flex gap-2">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">1</span>
               <span>
-                Send the message we prepared in {chosen.label}. If it didn't open, use the button below. Your enquiry is already saved either way.
+                Send the message we prepared in {chosen.label}.{channel === "whatsapp" && " It has your name and reference only; your list is saved with us."} If it didn't open, use the button below. Your enquiry is already saved either way.
               </span>
             </li>
           )}
