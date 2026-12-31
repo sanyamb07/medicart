@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, Building2, ClipboardList, FileText, Mail, MessageCircle, Pause, Pill, Play, Search as SearchIcon, Send } from "lucide-react";
 import { RX_TAG } from "../../lib/features";
 import { quoteList } from "../../lib/quote";
-import { counterStageCss, type StageStep } from "../../lib/counterStage";
+import { counterStageCss, type StageImage, type StageStep } from "../../lib/counterStage";
 import { X } from "lucide-react";
 import QuoteButton from "../../components/QuoteButton";
 import { useQuoteList } from "../../lib/quote";
@@ -45,12 +45,12 @@ function Eyebrow({ tone, children = EYEBROW }: { tone: Tone; children?: ReactNod
   );
 }
 
-function Search({ tone, wide = true }: { tone: Tone; wide?: boolean }) {
+function Search({ tone, wide = true, popular = "lg:flex" }: { tone: Tone; wide?: boolean; popular?: string }) {
   const quick = useQuickSearches();
   return (
     <>
       <div id="hero-search" className={`mt-8 hidden lg:block ${wide ? "max-w-2xl" : "max-w-xl"}`}><SearchBox variant="hero" /></div>
-      <p className={`mt-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-sm lg:flex ${tone === "dark" ? "text-white/70" : "text-ink-500"}`}>
+      <p className={`mt-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-sm ${popular} ${tone === "dark" ? "text-white/70" : "text-ink-500"}`}>
         <span>{quick.label}</span>
         {quick.items.map((q) => (
           <button key={q} type="button" onClick={() => quick.go(q)} className={`underline-offset-4 hover:underline ${tone === "dark" ? "text-white" : "text-ink-800"}`}>{q}</button>
@@ -589,22 +589,37 @@ function HeroMedicine() {
 // composed with a level counter edge; real catalogue cards stand on that edge
 // and the live quote list sits on the counter front. The photo is a flat
 // stand-in until Round 1 images are approved. Geometry: lib/counterStage.ts.
-const STANDIN_DESKTOP = { src: "/img/counter-standin/desktop.svg", ratio: 16 / 9, lineAt: 0.7, seat: 0.025 };
-const STANDIN_PHONE = { src: "/img/counter-standin/phone.svg", ratio: 0.8, lineAt: 0.78, seat: 0.022 };
-const COUNTER_STEPS: StageStep[] = [
-  { minWidth: 0, image: STANDIN_PHONE, stageRatio: 1, anchorY: 1 },
-  { minWidth: 640, image: STANDIN_DESKTOP, stageRatio: 1.6, anchorY: 1 },
-  { minWidth: 1024, image: STANDIN_DESKTOP, stageRatio: 1.75, anchorY: 1 },
-  { minWidth: 1366, image: STANDIN_DESKTOP, stageRatio: 2, anchorY: 0.2 },
-  { minWidth: 1700, image: STANDIN_DESKTOP, stageRatio: 2.4, anchorY: 0.35 },
-];
+type CounterImage = StageImage & { srcSet?: string };
+const STANDIN_DESKTOP: CounterImage = { src: "/img/counter-standin/desktop.svg", ratio: 16 / 9, lineAt: 0.7, seat: 0.025 };
+const STANDIN_PHONE: CounterImage = { src: "/img/counter-standin/phone.svg", ratio: 0.8, lineAt: 0.78, seat: 0.022 };
+// Round 1 images (OpenAI gpt-image-2.6-sunburst, 1536x864 / 1024x1280 medium,
+// 31 Dec 2026). Counter edges measured from the pixels: 0.700, 0.718, 0.788.
+const R1_DRAWER: CounterImage = { src: "/img/generated-preview/s2a-drawer-1536.webp", srcSet: "/img/generated-preview/s2a-drawer-960.webp 960w, /img/generated-preview/s2a-drawer-1536.webp 1536w", ratio: 16 / 9, lineAt: 0.7, seat: 0.008 };
+const R1_LIST: CounterImage = { src: "/img/generated-preview/s2b-list-1536.webp", srcSet: "/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w", ratio: 16 / 9, lineAt: 0.718, seat: 0.009 };
+const R1_PHONE: CounterImage = { src: "/img/generated-preview/s2-phone-800.webp", ratio: 0.8, lineAt: 0.788, seat: 0.005 };
+
+function counterSteps(desktop: CounterImage, phone: CounterImage): StageStep[] {
+  return [
+    { minWidth: 0, image: phone, stageRatio: 0.92, anchorY: 0.3 },
+    { minWidth: 640, image: desktop, stageRatio: 1.6, anchorY: 1 },
+    { minWidth: 1280, image: desktop, stageRatio: 1.75, anchorY: 1 },
+    { minWidth: 1366, image: desktop, stageRatio: 2, anchorY: 0.2 },
+    { minWidth: 1700, image: desktop, stageRatio: 2.4, anchorY: 0.35 },
+  ];
+}
 const WALL = "#F1EBE2";
 const OAK = "#B8986B";
+const STAND = "bottom-[calc(100%-var(--line)+var(--seat))]";
 
-/** A real catalogue pack standing on the counter: bottom edge on --line. */
+/** Contact shadow under an object standing on the counter (light from the right). */
+function Contact() {
+  return <span aria-hidden className="pointer-events-none absolute -bottom-1 left-[6%] h-2.5 w-[92%] rounded-[50%] bg-[rgba(70,45,20,0.32)] blur-[5px]" />;
+}
+
+/** Portrait pack card (phone and tablet): a real catalogue pack standing on the counter. */
 function CounterCard({ p, className = "" }: { p: Product | null; className?: string }) {
   return (
-    <div className={`absolute bottom-[calc(100%-var(--line)+var(--seat))] ${className}`}>
+    <div className={`absolute ${STAND} ${className}`}>
       <div className="relative rounded-xl bg-white p-2.5 ring-1 ring-black/[0.06] shadow-[0_1px_0_rgba(0,0,0,0.04),-6px_10px_18px_-12px_rgba(60,40,20,0.45)]">
         {p ? (
           <>
@@ -617,8 +632,28 @@ function CounterCard({ p, className = "" }: { p: Product | null; className?: str
           </>
         ) : <span className="skeleton block aspect-[3/4] w-full rounded-lg" />}
       </div>
-      {/* contact shadow on the oak, light from the right */}
-      <span aria-hidden className="pointer-events-none absolute -bottom-1 left-[6%] h-2.5 w-[92%] rounded-[50%] bg-[rgba(70,45,20,0.35)] blur-[5px]" />
+      <Contact />
+    </div>
+  );
+}
+
+/** Landscape pack card (desktop): low enough to stand under the search without hiding the photo's action. */
+function CounterTile({ p }: { p: Product | null }) {
+  return (
+    <div className="relative w-[15.5rem]">
+      <div className="flex items-center gap-3 rounded-xl bg-white p-2.5 ring-1 ring-black/[0.06] shadow-[0_1px_0_rgba(0,0,0,0.04),-6px_10px_18px_-12px_rgba(60,40,20,0.45)]">
+        {p ? (
+          <>
+            <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block h-[4.5rem] w-24 shrink-0 rounded-lg bg-[#F7F5F1]"><ProductImage src={productImage(p)} alt="" pad="p-1" sizes="96px" eager /></Link>
+            <span className="min-w-0 flex-1">
+              <Link to={`/products/${p.slug}`} className="block truncate text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+              <span className="block truncate text-[11.5px] text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</span>
+              <QuoteButton product={p} className="btn-sm mt-1.5 w-full" />
+            </span>
+          </>
+        ) : <span className="skeleton block h-[4.5rem] w-full rounded-lg" />}
+      </div>
+      <Contact />
     </div>
   );
 }
@@ -628,9 +663,9 @@ function ListCard({ compact = false }: { compact?: boolean }) {
   const n = lines.length;
   if (compact) {
     return (
-      <Link to="/quote" className="inline-flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-2 pr-3 text-[13px] font-semibold text-ink-900 shadow-sm ring-1 ring-black/5">
+      <Link to="/quote" aria-label={`Your list, ${n} ${n === 1 ? "medicine" : "medicines"}`} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white/95 px-3 text-[13px] font-semibold text-ink-900 shadow-sm ring-1 ring-black/5">
+        <ClipboardList size={16} aria-hidden className="text-brand-600" />
         <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[12px] text-white">{n}</span>
-        Your list <ArrowRight size={14} aria-hidden />
       </Link>
     );
   }
@@ -661,64 +696,74 @@ function ListCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function HeroCounter() {
-  const packs = usePhotoPacks().slice(0, 6);
-  const c = useContact();
-  const pk = (i: number) => packs[i] ?? null;
-  const journey = [
-    { icon: SearchIcon, t: "Find a medicine", b: "By brand, salt or manufacturer" },
-    { icon: FileText, t: "Check the details", b: "Composition, strength, maker, pack photo" },
-    { icon: ClipboardList, t: "Add it to your list", b: "With the quantity you need" },
-    { icon: Send, t: "Send one enquiry", b: c.whatsapp ? "Form, WhatsApp or email" : "Form or email" },
-  ];
-  return (
-    <section id="counter-hero" aria-labelledby="h-title" className="text-ink-900">
-      <style>{counterStageCss("counter-hero", COUNTER_STEPS)}</style>
-
-      <div className="relative" style={{ background: `linear-gradient(to bottom, ${WALL} 0, ${WALL} var(--line), #A8885A var(--line), ${OAK} calc(var(--line) + 3px), ${OAK} 100%)` }}>
-        {/* one heading block: above the counter on phones, on the wall (above the counter line) on desktop */}
-        <div className="relative z-10 px-4 pb-6 pt-7 sm:px-6 lg:absolute lg:inset-x-0 lg:top-0 lg:bottom-[calc(100%-var(--line))] lg:pointer-events-none lg:bg-transparent lg:p-0 bg-[#F1EBE2]">
-          <div className="lg:page lg:flex lg:h-full lg:flex-col lg:justify-center lg:pb-8">
-            <div className="max-w-xl lg:pointer-events-auto lg:max-w-[31rem] xl:max-w-[33rem] motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
-              <Eyebrow tone="light" />
-              <h1 id="h-title" className="mt-3 text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[400px]:text-[2.65rem] sm:text-[3.25rem] lg:text-[3rem] xl:text-[3.5rem] min-[1700px]:text-[4rem]">
-                <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
-              </h1>
-              <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-700 xl:text-lg">{INTRO}</p>
-              <Search tone="light" />
-              <div className="lg:hidden"><Actions tone="light" /></div>
-            </div>
-          </div>
-        </div>
-        <div data-stage className="relative mx-auto max-w-[1920px] overflow-hidden">
-          <picture>
-            <source media="(min-width: 640px)" srcSet={STANDIN_DESKTOP.src} />
-            <img src={STANDIN_PHONE.src} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
-          </picture>
-          <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white">Stand-in image · preview</span>
-
-          {/* real catalogue packs standing on the counter */}
-          <CounterCard p={pk(0)} className="left-[5%] w-[42%] max-w-[13rem] sm:left-[34%] sm:w-[22%] lg:left-auto lg:right-[30%] lg:w-[10.5%] lg:min-w-[9.5rem] lg:max-w-[12rem] xl:right-[42%]" />
-          <CounterCard p={pk(1)} className="hidden min-[1366px]:block right-[30.5%] w-[10.5%] max-w-[12rem]" />
-
-          {/* the counter front */}
-          <div className="absolute inset-x-0 bottom-0 top-[var(--line)]">
-            <div className="page flex h-full items-center justify-end gap-6 lg:justify-between">
-              <div className="hidden gap-3 lg:flex">
-                <Link to="/business-enquiry" className="btn btn-lg bg-brand-600 text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.6)] hover:bg-brand-700">Start a business enquiry <ArrowRight size={18} aria-hidden /></Link>
-                <Link to="/products" className="btn btn-lg bg-white/95 text-ink-900 ring-1 ring-black/5 hover:bg-white">Browse the catalogue</Link>
+function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false) {
+  const steps = counterSteps(desktop, phone);
+  return function HeroCounter() {
+    const packs = usePhotoPacks().slice(0, 6);
+    const c = useContact();
+    const pk = (i: number) => packs[i] ?? null;
+    const journey = [
+      { icon: SearchIcon, t: "Find a medicine", b: "By brand, salt or manufacturer" },
+      { icon: FileText, t: "Check the details", b: "Composition, strength, maker, pack photo" },
+      { icon: ClipboardList, t: "Add it to your list", b: "With the quantity you need" },
+      { icon: Send, t: "Send one enquiry", b: c.whatsapp ? "Form, WhatsApp or email" : "Form or email" },
+    ];
+    return (
+      <section id="counter-hero" aria-labelledby="h-title" className="text-ink-900">
+        <style>{counterStageCss("counter-hero", steps)}</style>
+        <div className="relative" style={{ background: `linear-gradient(to bottom, ${WALL} 0, ${WALL} var(--line), #A8885A var(--line), ${OAK} calc(var(--line) + 3px), ${OAK} 100%)` }}>
+          {/* one heading block: above the scene below 1280 px, on the wall from 1280 px */}
+          <div className="relative z-10 bg-[#F1EBE2] px-4 pb-4 pt-6 sm:px-6 sm:pb-6 xl:pointer-events-none xl:absolute xl:inset-x-0 xl:top-0 xl:bottom-[calc(100%-var(--line))] xl:bg-transparent xl:p-0">
+            <div className="xl:page xl:h-full xl:pt-[clamp(2rem,4.5vw,4.5rem)]">
+              <div className="max-w-xl xl:pointer-events-auto xl:max-w-[33rem] motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+                <div className="hidden min-[375px]:block"><Eyebrow tone="light" /></div>
+                <h1 id="h-title" className="mt-2 text-[2.3rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[375px]:mt-3 min-[400px]:text-[2.6rem] sm:text-[3.25rem] xl:text-[3.4rem] min-[1700px]:text-[4rem]">
+                  <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
+                </h1>
+                <p className="mt-4 hidden text-[1.0625rem] leading-relaxed text-ink-700 xl:block xl:text-lg">{INTRO}</p>
+                <div className="hidden xl:block"><Search tone="light" popular="min-[1366px]:flex" /></div>
               </div>
-              <div className="hidden lg:block"><ListCard /></div>
-              <div className="lg:hidden"><ListCard compact /></div>
+            </div>
+          </div>
+
+          <div data-stage className="relative mx-auto max-w-[1920px] overflow-hidden">
+            <picture>
+              <source media="(min-width: 640px)" srcSet={desktop.srcSet ?? desktop.src} sizes="(min-width: 1920px) 1920px, 100vw" />
+              <img src={phone.src} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+            </picture>
+            {/* desktop: the wall extended softly behind the words (the photos' plain wall is narrower than the column) */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] xl:block" style={{ background: `linear-gradient(90deg, ${WALL}f2 0%, ${WALL}e6 55%, ${WALL}00 100%)`, maskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))", WebkitMaskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))" }} />
+            {standIn && <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white">Stand-in image · preview</span>}
+
+            {/* phone and tablet: one real pack standing on the counter, clear of the pharmacist's hands */}
+            <CounterCard p={pk(0)} className="left-[3%] w-[38%] max-w-[12rem] sm:left-[6%] sm:w-[22%] xl:hidden" />
+
+            {/* desktop: two real packs standing on the counter under the search */}
+            <div className={`absolute inset-x-0 hidden xl:block ${STAND}`}>
+              <div className="page flex gap-3"><CounterTile p={pk(0)} /><CounterTile p={pk(1)} /></div>
+            </div>
+
+            {/* the counter front */}
+            <div className="absolute inset-x-0 bottom-0 top-[var(--line)]">
+              <div className="page flex h-full items-center gap-3 max-sm:pr-16 xl:justify-between xl:gap-6">
+                <div className="hidden min-[375px]:block xl:hidden"><ListCard compact /></div>
+                <div className="flex min-w-0 flex-1 gap-3 xl:flex-none">
+                  <Link to="/business-enquiry" className="btn btn-lg min-w-0 flex-1 whitespace-nowrap bg-brand-600 text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.6)] hover:bg-brand-700 max-sm:px-3 max-sm:text-[15px] xl:flex-none">Start a business enquiry <ArrowRight size={18} aria-hidden className="max-sm:hidden" /></Link>
+                  <Link to="/products" className="btn btn-lg hidden bg-white/95 text-ink-900 ring-1 ring-black/5 hover:bg-white sm:inline-flex">Browse the catalogue</Link>
+                </div>
+                <div className="hidden xl:block"><ListCard /></div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* phone: more real packs in a swipe row */}
-      <div className="bg-white pt-5 lg:hidden">
-        <p className="px-4 text-[13px] font-semibold text-ink-700 sm:px-6">More from the catalogue</p>
-        <ul className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:px-6" aria-label="More medicines">
+        {/* phone and tablet: the words that sit on the wall on desktop, then more real packs */}
+        <div className="bg-white px-4 pt-5 sm:px-6 xl:hidden">
+          <p className="max-w-xl text-[1.0625rem] leading-relaxed text-ink-700">{INTRO}</p>
+          <Link to="/products" className="btn btn-lg mt-4 w-full bg-white text-ink-900 ring-1 ring-ink-300 sm:hidden">Browse the catalogue</Link>
+          <p className="mt-6 text-[13px] font-semibold text-ink-700">More from the catalogue</p>
+        </div>
+        <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto bg-white px-4 pb-2 pt-3 sm:px-6 xl:hidden" aria-label="More medicines">
           {(packs.length ? packs.slice(1) : [null, null, null]).map((p, i) => (
             <li key={p?.slug ?? i} className="w-40 shrink-0 snap-start rounded-xl border border-ink-100 bg-white p-2.5">
               {p ? (
@@ -732,23 +777,23 @@ function HeroCounter() {
             </li>
           ))}
         </ul>
-      </div>
 
-      <div className="bg-gradient-to-b from-[#B8986B]/25 to-white to-40% pt-6 lg:pt-8">
-        <div className="page pb-8">
-          <ol aria-label="How OneTrueDose works" className="grid grid-cols-2 gap-4 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-4">
-            {journey.map(({ icon: Icon, t, b }, i) => (
-              <li key={t} className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19} aria-hidden /></span>
-                <span className="min-w-0"><span className="block text-[12px] font-semibold text-brand-700">Step {i + 1}</span><span className="block font-semibold leading-snug">{t}</span><span className="hidden text-[13px] text-ink-600 sm:block">{b}</span></span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-[12px] text-ink-500">{SMALL}</p>
+        <div className="bg-gradient-to-b from-white to-white pt-6 xl:from-[#B8986B]/25 xl:to-40% xl:pt-8">
+          <div className="page pb-8">
+            <ol aria-label="How OneTrueDose works" className="grid grid-cols-2 gap-4 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-4">
+              {journey.map(({ icon: Icon, t, b }, i) => (
+                <li key={t} className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19} aria-hidden /></span>
+                  <span className="min-w-0"><span className="block text-[12px] font-semibold text-brand-700">Step {i + 1}</span><span className="block font-semibold leading-snug">{t}</span><span className="hidden text-[13px] text-ink-600 sm:block">{b}</span></span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-[12px] text-ink-500">{SMALL}</p>
+          </div>
         </div>
-      </div>
-    </section>
-  );
+      </section>
+    );
+  };
 }
 
 export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
@@ -761,7 +806,9 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   desk: HeroDesk,
   gen6: HeroGenerated,
   rx: HeroMedicine,
-  counter: HeroCounter,
+  counter: makeCounterHero(STANDIN_DESKTOP, STANDIN_PHONE, true),
+  "counter-a": makeCounterHero(R1_DRAWER, R1_PHONE),
+  "counter-b": makeCounterHero(R1_LIST, R1_PHONE),
   s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
   s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
   s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),
