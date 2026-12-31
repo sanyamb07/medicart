@@ -443,6 +443,37 @@ function HeroGenerated() {
   );
 }
 
+// Stage 1 generated candidates (OpenAI gpt-image-2.6-sunburst, 31 Dec 2026).
+// Blue-direction preview only: ?home=d&hero=s1a|s1b|s1c|s1d. Not approved.
+function makeStage1Hero(key: string, bg: string, tone: Tone, pos: string) {
+  return function HeroStage1() {
+    const dark = tone === "dark";
+    return (
+      <section aria-labelledby="h-title" className={`relative isolate overflow-hidden ${dark ? "text-white" : "text-ink-900"}`} style={{ backgroundColor: bg }}>
+        <picture>
+          <source media="(min-width: 1024px)" srcSet={`/img/generated-preview/${key}-960.webp 960w, /img/generated-preview/${key}-1536.webp 1536w`} sizes="100vw" />
+          <img src={`/img/generated-preview/${key}-m-800.webp`} width={800} height={800} alt="" fetchPriority="high"
+            className={`block aspect-[2/1] w-full object-cover object-[50%_35%] sm:aspect-[16/7] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full ${pos}`} />
+        </picture>
+        <div aria-hidden className="absolute inset-0 hidden lg:block" style={{ background: `linear-gradient(90deg, ${bg} 0%, ${bg}d9 30%, ${bg}00 58%)` }} />
+        <div className="page relative pb-12 pt-6 lg:flex lg:min-h-[40rem] lg:items-center lg:py-16">
+          <div className="max-w-2xl motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+            <Eyebrow tone={tone} />
+            <h1 id="h-title" className={`mt-4 text-[2.5rem] font-extrabold leading-[1.02] tracking-[-0.035em] min-[400px]:text-[2.75rem] sm:text-[3.75rem] xl:text-[4.25rem] ${dark ? "text-white" : "text-brand-900"}`}>
+              <span className="block">{HEADLINE_1}</span>
+              <span className={`block ${dark ? "text-[#9CC3F0]" : "text-brand-600"}`}>{HEADLINE_2}</span>
+            </h1>
+            <p className={`mt-5 max-w-xl text-[1.0625rem] leading-relaxed sm:text-lg ${dark ? "text-white/85" : "text-ink-800"}`}>{INTRO}</p>
+            <Search tone={tone} />
+            <Actions tone={tone} primary={dark ? "white" : "blue"} />
+            <Small tone={tone} />
+          </div>
+        </div>
+      </section>
+    );
+  };
+}
+
 export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a1: HeroHuman,
   a2: HeroHumanCatalogue,
@@ -452,4 +483,8 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a6: HeroRing,
   desk: HeroDesk,
   gen6: HeroGenerated,
+  s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
+  s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
+  s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),
+  s1d: makeStage1Hero("s1d", "#06162E", "dark", "lg:object-[100%_40%]"),
 };
