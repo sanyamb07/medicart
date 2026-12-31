@@ -13,20 +13,20 @@ import type { Product } from "../../types";
 // ?hero=n1..n6 on the dev server. They share only the owner's words (headline,
 // intro, actions, small print), the search box and real catalogue packs.
 
-const EYEBROW = "Medicine sourcing for licensed businesses";
-const INTRO = "Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.";
-const SMALL = "Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.";
+export const EYEBROW = "Medicine sourcing for licensed businesses";
+export const INTRO = "Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.";
+export const SMALL = "Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.";
 const PACKS = ["cetriheal-tab-523", "citicoheal-500mg-554", "celeheal-200mg-486", "azelax-cream-20gm-243", "uriheal-100mg-3034", "torseheal-10mg-2939", "amloheal-5mg-89", "atenheal-50mg-191", "bacloheal-10mg-263"];
 
-function usePacks(n: number): Product[] {
-  const picks = useProductsBySlug(PACKS);
+export function usePacks(n: number, slugs: string[] = PACKS): Product[] {
+  const picks = useProductsBySlug(slugs);
   return picks.products
     .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
-    .sort((a, b) => PACKS.indexOf(a.slug) - PACKS.indexOf(b.slug))
+    .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
     .slice(0, n);
 }
 
-function Quick({ dark = false, center = false }: { dark?: boolean; center?: boolean }) {
+export function Quick({ dark = false, center = false }: { dark?: boolean; center?: boolean }) {
   const navigate = useNavigate();
   const history = useSearchHistory();
   const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
@@ -46,15 +46,15 @@ function Quick({ dark = false, center = false }: { dark?: boolean; center?: bool
   );
 }
 
-function HeroSearch() {
+export function HeroSearch({ always = false }: { always?: boolean }) {
   return (
-    <div id="hero-search" className="hidden lg:block">
+    <div id="hero-search" className={always ? "" : "hidden lg:block"}>
       <SearchBox variant="hero" />
     </div>
   );
 }
 
-function Img({ name, w, sizes, alt, className = "", mob, mobW = [480, 800, 1200] }: { name: string; w: number[]; sizes: string; alt: string; className?: string; mob?: string; mobW?: number[] }) {
+export function Img({ name, w, sizes, alt, className = "", mob, mobW = [480, 800, 1200] }: { name: string; w: number[]; sizes: string; alt: string; className?: string; mob?: string; mobW?: number[] }) {
   const set = (n: string, ws: number[]) => ws.map((x) => `/img/photos/${n}-${x}.webp ${x}w`).join(", ");
   return (
     <picture>

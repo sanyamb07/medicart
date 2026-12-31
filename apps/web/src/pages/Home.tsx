@@ -47,6 +47,7 @@ import { usdUnit } from "../lib/usdPrice";
 import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
+import { Concept1Editorial, Concept2Cinematic, Concept3CatalogueWall, Concept4Minimal, Concept5BoldType, Concept6People, Concept7Discovery, Concept8PackField } from "../components/heroes/HeroConcepts";
 import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -735,6 +736,14 @@ function OtdHero() {
   if (v === "n4") return <HeroBento />;
   if (v === "n5") return <HeroPanorama />;
   if (v === "n6") return <HeroDemo />;
+  if (v === "concept-1") return <Concept1Editorial />;
+  if (v === "concept-2") return <Concept2Cinematic />;
+  if (v === "concept-3") return <Concept3CatalogueWall />;
+  if (v === "concept-4") return <Concept4Minimal />;
+  if (v === "concept-5") return <Concept5BoldType />;
+  if (v === "concept-6") return <Concept6People />;
+  if (v === "concept-7") return <Concept7Discovery />;
+  if (v === "concept-8") return <Concept8PackField />;
   return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
 }
 

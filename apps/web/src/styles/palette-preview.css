@@ -217,3 +217,7 @@ html[data-brand="otd"][data-palette="d"] {
   font-weight: 400; font-style: italic; font-display: swap;
 }
 @keyframes otd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes otd-marquee-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes otd-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-6rem, -4rem, 0); } }
+@keyframes otd-col-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes otd-col-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
