@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BadgeCheck, Pause, Play } from "lucide-react";
+import { ArrowRight, BadgeCheck, ClipboardList, Mail, MessageCircle, Pause, Play, Search as SearchIcon, Send } from "lucide-react";
+import QuoteButton from "../../components/QuoteButton";
+import { useQuoteList } from "../../lib/quote";
 import SearchBox from "../../components/SearchBox";
 import { ProductImage } from "../../components/product/bits";
 import { productImage } from "../../lib/illustration";
 import { titleCase } from "../../lib/categories";
 import type { Product } from "../../types";
-import { EYEBROW, HEADLINE_1, HEADLINE_2, INTRO, SMALL, Pic, fmt, useCatalogueFacts, usePhotoPacks, useQuickSearches } from "./shared";
+import { EYEBROW, HEADLINE_1, HEADLINE_2, INTRO, SMALL, Pic, fmt, useCatalogueFacts, useContact, usePhotoPacks, useQuickSearches } from "./shared";
 
 // Six hero concepts for Concept A (Pharmacy, blue). Design review only:
 // /?home=d&hero=a1 … a6 on the dev server or a VITE_DESIGN_PREVIEW build.
@@ -323,6 +325,96 @@ function HeroRing() {
   );
 }
 
+
+// DESK: the hero shows the real tool. The right-hand card is the visitor's
+// actual quote list (this device). Empty, it offers three genuine packs to
+// start with; each Add button really adds. Idea from Flexport and Linear,
+// who show their working product instead of decoration.
+function HeroDesk() {
+  const lines = useQuoteList();
+  const packs = usePhotoPacks().slice(0, 3);
+  const c = useContact();
+  const f = useCatalogueFacts();
+  const steps = [
+    { icon: SearchIcon, t: "Search", b: "Brand, salt or manufacturer" },
+    { icon: ClipboardList, t: "Add to your list", b: "With the quantity you need" },
+    { icon: Send, t: "Send one enquiry", b: "Form, WhatsApp or email" },
+  ];
+  return (
+    <section aria-labelledby="h-title" className={`${IVORY} text-ink-900`}>
+      <div className="page grid items-start gap-8 pb-12 pt-8 sm:pt-12 lg:grid-cols-[1.08fr_1fr] lg:gap-12 lg:pb-16 lg:pt-14">
+        <div className="motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+          <Eyebrow tone="light" />
+          <h1 id="h-title" className="mt-4 text-[2.5rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-900 min-[400px]:text-[2.75rem] sm:text-[3.75rem] xl:text-[4.25rem]">
+            <span className="block">{HEADLINE_1}</span>
+            <span className="block text-brand-600">{HEADLINE_2}</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-700 sm:text-lg">{INTRO}</p>
+          <Search tone="light" />
+          <Actions tone="light" />
+          <ol className="mt-8 hidden gap-3 sm:grid sm:grid-cols-3">
+            {steps.map(({ icon: Icon, t, b }, i) => (
+              <li key={t} className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
+                <span><span className="flex items-center gap-1.5 font-semibold"><Icon size={15} aria-hidden className="text-brand-600" />{t}</span><span className="block text-[13px] text-ink-600">{b}</span></span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <aside aria-label="Your quote list" className="rounded-[1.75rem] bg-white p-5 shadow-[0_30px_70px_-40px_rgba(1,58,55,0.45)] ring-1 ring-black/5 sm:p-6">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 font-semibold"><ClipboardList size={18} className="text-brand-600" aria-hidden /> Your quote list</p>
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-semibold text-brand-700">{lines.length} {lines.length === 1 ? "medicine" : "medicines"}</span>
+          </div>
+          {lines.length > 0 ? (
+            <>
+              <ul className="mt-4 divide-y divide-ink-100">
+                {lines.slice(0, 4).map((l) => (
+                  <li key={l.slug} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <Link to={`/products/${l.slug}`} className="min-w-0 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
+                    <span className="shrink-0 text-ink-500">Qty {fmt(l.qty)}</span>
+                  </li>
+                ))}
+              </ul>
+              {lines.length > 4 && <p className="text-[13px] text-ink-500">and {lines.length - 4} more</p>}
+              <Link to="/quote" className="btn btn-lg mt-4 w-full bg-brand-600 text-white hover:bg-brand-700">Review and send <ArrowRight size={18} aria-hidden /></Link>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-[13px] text-ink-500">Empty for now. Start with a medicine from the catalogue, or search on the left.</p>
+              <ul className="mt-4 space-y-3">
+                {(packs.length ? packs : [null, null, null]).map((p, i) => (
+                  <li key={p?.slug ?? i} className="flex items-center gap-3 rounded-2xl border border-ink-200 p-2.5">
+                    {p ? (
+                      <>
+                        <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block h-16 w-20 shrink-0"><ProductImage src={productImage(p)} alt="" pad="p-1" sizes="80px" eager /></Link>
+                        <span className="min-w-0 flex-1">
+                          <Link to={`/products/${p.slug}`} className="block truncate text-sm font-semibold hover:text-brand-700">{titleCase(p.name)}</Link>
+                          <span className="block truncate text-[12px] text-ink-500">{p.genericName ? titleCase(p.genericName) : ""}{p.manufacturer ? ` · ${p.manufacturer}` : ""}</span>
+                        </span>
+                        <QuoteButton product={p} className="btn-sm shrink-0" />
+                      </>
+                    ) : <span className="skeleton block h-16 w-full rounded-xl" />}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-5 border-t border-ink-100 pt-4">
+            <p className="text-[13px] text-ink-600">Prefer to talk? Send your list or a question:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-white text-ink-900 ring-1 ring-ink-200 hover:ring-ink-300"><MessageCircle size={15} aria-hidden /> WhatsApp</a>}
+              {c.email && <a href={c.email} className="btn btn-sm bg-white text-ink-900 ring-1 ring-ink-200 hover:ring-ink-300"><Mail size={15} aria-hidden /> Email</a>}
+            </div>
+          </div>
+          <p className="mt-4 flex items-center gap-1.5 text-[12px] text-ink-500"><BadgeCheck size={14} className="text-brand-600" aria-hidden /> {f.total ? `${fmt(f.total)} listings · ` : ""}manufacturer pack photos · no payment on this site</p>
+        </aside>
+      </div>
+      <div className="page"><Small tone="light" /></div>
+    </section>
+  );
+}
+
 export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a1: HeroHuman,
   a2: HeroHumanCatalogue,
@@ -330,4 +422,5 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a4: HeroEditorial,
   a5: HeroLightTable,
   a6: HeroRing,
+  desk: HeroDesk,
 };
