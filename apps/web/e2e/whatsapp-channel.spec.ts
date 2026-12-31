@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { API, ordersAllowed, quoteOnly } from "./helpers";
+import { API, expectSiteCallsApi, ordersAllowed, quoteOnly } from "./helpers";
 
 // The contact page keeps businesses and individuals apart, and staff follow up
 // WhatsApp contacts in the admin area.
@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("each contact choice opens WhatsApp with its own message and is counted apart", async ({ page }) => {
+  await expectSiteCallsApi(page);
   const events: { event: string; properties: Record<string, unknown> }[] = [];
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "webdriver", { get: () => false }); // this test plays a real visitor
@@ -36,6 +37,7 @@ test("each contact choice opens WhatsApp with its own message and is counted apa
 });
 
 test("without WhatsApp the contact page still offers the forms, fits a phone and is accessible", async ({ page }) => {
+  await expectSiteCallsApi(page);
   await page.setViewportSize({ width: 360, height: 740 });
   const check = async () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

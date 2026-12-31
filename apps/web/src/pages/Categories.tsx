@@ -29,7 +29,7 @@ export default function Categories() {
 
   return (
     <div className="page max-w-4xl py-8">
-      <PageHeader title="Shop by category" intro={<p>Everything in the catalogue, organised by health need.</p>} />
+      <PageHeader title={CATALOGUE_ONLY ? "Browse by category" : "Shop by category"} intro={<p>Everything in the catalogue, organised by health need.</p>} />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <QuickLink to="/products?rx=otc" icon={Leaf} title="Everyday essentials" body="No prescription needed" />

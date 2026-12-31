@@ -58,6 +58,13 @@ cd "$WEB"
 [ "${SKIP_INSTALL:-0}" = 1 ] || npm ci --no-audit --no-fund
 export VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONLY=true VITE_LIMITED_ORDERING="$LIMITED_ORDERING" VITE_MARKETPLACE="$MARKETPLACE" VITE_RX_ORDERING="$RX_ORDERING" \
   VITE_BRAND_NAME=OneTrueDose VITE_REQUIRE_PUBLIC_API=true VITE_BUILD_REV="$REV"
+# Home page design (apps/web/src/lib/homeVariant.ts): "counter" is Direction D,
+# empty is the classic home. Set here, not only in a shell, because the nightly
+# rebuild (.github/workflows/site-rebuild.yml) runs this script too: a value
+# that lived only in someone's shell would be lost at the next 03:00 rebuild.
+# To build the classic home: VITE_HOME_VARIANT= infra/scripts/deploy-frontend.sh
+export VITE_HOME_VARIANT="${VITE_HOME_VARIANT-counter}"
+echo "→ home page: ${VITE_HOME_VARIANT:-classic}"
 # The main photo of each page comes from the site's own address
 # (apps/web/functions/files/products): one connection fewer before it starts.
 export VITE_PHOTO_PROXY="${VITE_PHOTO_PROXY:-true}"

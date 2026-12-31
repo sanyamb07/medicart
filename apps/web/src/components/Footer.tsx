@@ -44,7 +44,8 @@ export default function Footer() {
             {CATALOGUE_ONLY ? CATALOGUE_NOTICE_LONG : t("footer.demo")}
           </p>
         </div>
-        <FooterCol title={t("footer.shop")}>
+        {/* A catalogue to search and enquire from, not a shop: "Browse" (MediKart keeps "Shop"). */}
+        <FooterCol title={CATALOGUE_ONLY ? "Browse" : t("footer.shop")}>
           {(categories?.data ?? []).slice(0, 6).map((c) => (
             <FooterLink key={c.id} to={categoryPath(c.slug)}>
               {c.name}
@@ -74,7 +75,7 @@ export default function Footer() {
             <FooterLink to="/enquiry">Make an enquiry</FooterLink>
             {QUOTES_ONLY && CONTACT_EMAIL && (
               <li>
-                <a href={`mailto:${CONTACT_EMAIL}`} onClick={() => trackContactLink("email")} className="break-all text-ink-300 transition-colors hover:text-white">
+                <a href={`mailto:${CONTACT_EMAIL}`} onClick={() => trackContactLink("email")} className="tap-inline break-all text-ink-300 transition-colors hover:text-white">
                   {CONTACT_EMAIL}
                 </a>
               </li>
@@ -155,7 +156,7 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
 function FooterLink({ to, children }: { to: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link to={to} className="text-ink-300 transition-colors hover:text-white">
+      <Link to={to} className="tap-inline text-ink-300 transition-colors hover:text-white">
         {children}
       </Link>
     </li>

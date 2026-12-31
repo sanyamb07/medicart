@@ -11,6 +11,7 @@ import { MatchPreview } from "./MatchPreview";
 import { SpokenMatches, type SpokenItem } from "./SpokenMatches";
 import { MicPanel } from "../MicPanel";
 import { useAiEnabled } from "../../lib/ai";
+import { isCounterHome } from "../../lib/homeVariant";
 import { addVoice, speechLang, useSpeech, type Heard } from "../../lib/speech";
 import type { Unit } from "../../lib/listCommands";
 import type { Product } from "../../types";
@@ -60,6 +61,51 @@ function load(): Msg[] {
 const FORM_PAGE = (path: string) => path === "/quote" || path === "/business-enquiry" || path === "/enquiry";
 const BUSY_BOTTOM = (path: string) => path === "/ai" || path === "/quote" || path.startsWith("/products/");
 
+/**
+ * The counter home (Direction D) is dense with controls right up to the edge.
+ * There the launcher gives way: while a link, button, field or the footer is
+ * underneath it, it fades and lets taps through, and comes back once the spot
+ * is clear. Keyboard focus always shows it. The header's "OneTrueDose AI"
+ * button stays as the other way in.
+ */
+function useGiveWay(ref: React.RefObject<HTMLElement | null>, active: boolean) {
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    if (!active) { setCovering(false); return; }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      // A 4 x 4 grid over the button (and 4 px beyond it), so edge-to-edge
+      // controls are caught too.
+      const points: [number, number][] = [];
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++)
+        points.push([r.left - 4 + ((r.width + 8) * (i + 0.5)) / 4, r.top - 4 + ((r.height + 8) * (j + 0.5)) / 4]);
+      const under = points.some(([x, y]) =>
+        document.elementsFromPoint(x, y).some((n) =>
+          n !== el && !el.contains(n) && !n.closest("header, nav.fixed") &&
+          (n.closest("footer") !== null || n.closest("a, button, input, select, textarea, label, [role=button]") !== null)));
+      setCovering(under);
+    };
+    const queue = () => { if (!frame) frame = requestAnimationFrame(check); };
+    queue();
+    // Content arrives and moves (lists fill in, images load): check now and then too.
+    const timer = window.setInterval(queue, 700);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [active, ref]);
+  return covering;
+}
+
 export default function SupportChat() {
   const config = useSupportConfig();
   const location = useLocation();
@@ -73,6 +119,8 @@ export default function SupportChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const counterHome = location.pathname === "/" && isCounterHome();
+  const givingWay = useGiveWay(buttonRef, counterHome && !open);
   const pending = useRef("");
   const [askSoon, setAskSoon] = useState(0);
   const nextId = useRef(messages.reduce((m, x) => Math.max(m, x.id), 0) + 1);
@@ -193,7 +241,7 @@ export default function SupportChat() {
   if (!config.data?.enabled) return null;
   const channels = config.data.channels;
   const hideButtonOnPhone = BUSY_BOTTOM(location.pathname);
-  const round = FORM_PAGE(location.pathname);
+  const round = FORM_PAGE(location.pathname) || counterHome;
 
   return (
     <>
@@ -205,7 +253,7 @@ export default function SupportChat() {
             setOpen(true);
             track("assistant_opened", { view: "launcher" });
           }}
-          className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm ${round ? "" : "md:w-auto md:px-4"} font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"}`}
+          className={`fixed bottom-20 right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-full bg-brand-700 px-0 text-sm ${round ? "" : "md:w-auto md:px-4"} font-semibold text-white shadow-pop hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:bottom-6 md:right-6 ${hideButtonOnPhone ? "hidden md:inline-flex" : "inline-flex"} ${counterHome ? `transition-opacity duration-150 ${givingWay ? "pointer-events-none opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100" : "opacity-100"}` : ""}`}
           style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
           aria-haspopup="dialog"
           title={round ? "Ask OneTrueDose AI" : undefined}

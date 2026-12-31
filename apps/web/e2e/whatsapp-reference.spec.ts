@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API, findProduct, ordersAllowed, quoteOnly } from "./helpers";
+import { API, expectSiteCallsApi, findProduct, ordersAllowed, quoteOnly } from "./helpers";
 
 // WhatsApp's business policy does not allow dealing in medicines there, so
 // what opens in WhatsApp is a name and an enquiry reference. The API's own
@@ -32,6 +32,7 @@ test("the product button sends a reference, not the medicine", async ({ page }) 
 });
 
 test("a quote list sends a reference by WhatsApp and the whole list by text", async ({ page }) => {
+  await expectSiteCallsApi(page);
   const p = await findProduct(page, { rx: false });
   await page.goto(`/products/${p.slug}`);
   await page.getByRole("button", { name: /add .*quote/i }).locator("visible=true").first().click();

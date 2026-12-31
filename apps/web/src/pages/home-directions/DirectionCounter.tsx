@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ChevronRight, ClipboardList, Factory, FileText, Globe2, Mail, MessageCircle, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, ClipboardList, Factory, FileText, Globe2, Mail, MessageCircle, Sparkles, X } from "lucide-react";
 import QuoteButton from "../../components/QuoteButton";
 import { ProductImage } from "../../components/product/bits";
 import { productImage } from "../../lib/illustration";
@@ -9,9 +9,10 @@ import { categoryPath, makerPath } from "../../lib/paths";
 import { ENQUIRY_MARKETS, RX_TAG } from "../../lib/features";
 import { quoteList, useQuoteList } from "../../lib/quote";
 import type { Product } from "../../types";
-import { GUIDES, SMALL, fmt, useCatalogueFacts, useCategoryPacks, useContact, usePhotoPacks } from "./shared";
+import { GUIDES, fmt, useCatalogueFacts, useCategoryPacks, useContact, usePhotoPacks } from "./shared";
 import { PHARMACY_HEROES } from "./PharmacyHeroes";
 import { counterTreatment, previewCounterHero } from "../../lib/homeVariant";
+import { catalogueFaqs } from "../../lib/catalogueFaqs";
 import { AnnotatedListing, ClosingPanel, HeroDetail, ListOnLacquer, STONE, WALNUT, WALNUT_DARK, STONE_EDGE } from "./CounterTreatments";
 
 // Direction D, "Counter to Catalogue" (owner-approved 31 Dec 2026; design
@@ -86,8 +87,8 @@ function FindIt({ tv }: { tv?: string }) {
             </p>
           </div>
           <div className="flex gap-4 text-sm font-semibold">
-            <Link to="/products" className="inline-flex items-center gap-0.5 text-brand-700 hover:underline">All medicines <ChevronRight size={16} aria-hidden /></Link>
-            <Link to="/ingredients" className="inline-flex items-center gap-0.5 text-brand-700 hover:underline">Ingredients A–Z <ChevronRight size={16} aria-hidden /></Link>
+            <Link to="/products" className="tap-y inline-flex items-center gap-0.5 text-brand-700 hover:underline">All medicines <ChevronRight size={16} aria-hidden /></Link>
+            <Link to="/ingredients" className="tap-y inline-flex items-center gap-0.5 text-brand-700 hover:underline">Ingredients A–Z <ChevronRight size={16} aria-hidden /></Link>
           </div>
         </div>
         <div role="group" aria-label="Medicine groups" className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -174,7 +175,7 @@ function CheckIt({ tv }: { tv?: string }) {
             </li>
           ))}
         </ul>
-        <Link to="/guides" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All buyer guides <ArrowRight size={14} aria-hidden /></Link>
+        <Link to="/guides" className="tap-y mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All buyer guides <ArrowRight size={14} aria-hidden /></Link>
       </div>
       {tv ? <AnnotatedListing p={p} /> : <Photo src="/img/photos/guides-800.webp" srcSet="/img/photos/guides-800.webp 800w, /img/photos/guides-1200.webp 1200w, /img/photos/guides-1600.webp 1600w" alt="" aspect="aspect-[4/3] lg:aspect-[4/5]" position="50% 40%" standIn="X3, documents" className="max-sm:hidden" />}
     </section>
@@ -186,11 +187,6 @@ function ListIt({ tv }: { tv?: string }) {
   const lines = useQuoteList();
   const c = useContact();
   const n = lines.length;
-  const after = [
-    { icon: ShieldCheck, t: "Your business is checked", b: "For business enquiries we may ask for company and licence details before anything else." },
-    { icon: ClipboardList, t: "A licensed supplier quotes", b: "Price, availability and delivery come from the supplier's quotation. Nothing is charged on OneTrueDose." },
-    { icon: Globe2, t: "Your regulator decides", b: "Whether a product may be imported or sold in your market is for your own regulator." },
-  ];
   const listCard = (
   <section aria-label="Your quote list" className={`${tv === "a" ? "shadow-[0_18px_40px_-20px_rgba(0,0,0,0.55)]" : "mt-6"} rounded-2xl bg-white p-4 ring-1 ring-ink-200 sm:p-5`}>
     <div className="flex items-center justify-between">
@@ -203,7 +199,7 @@ function ListIt({ tv }: { tv?: string }) {
       <ul className="mt-3 divide-y divide-ink-100">
         {lines.slice(-4).reverse().map((l) => (
           <li key={l.slug} className="flex items-center gap-3 py-2 text-[14px] motion-safe:animate-[otd-hero-in_0.35s_ease-out_both]">
-            <Link to={`/products/${l.slug}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
+            <Link to={`/products/${l.slug}`} className="relative -my-2 min-w-0 flex-1 truncate py-2 font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
             <span className="shrink-0 tabular-nums text-ink-500">Qty {fmt(l.qty)}</span>
             <button type="button" onClick={() => quoteList.remove(l.slug)} aria-label={`Remove ${titleCase(l.name)}`} className="icon-btn h-9 w-9 text-ink-400 hover:text-ink-700"><X size={16} aria-hidden /></button>
           </li>
@@ -212,13 +208,12 @@ function ListIt({ tv }: { tv?: string }) {
       </ul>
     )}
     {tv ? (
-      // Owner-approved wording (31 Dec 2026): one primary action, then one plain line per route.
+      // Owner wording (31 Dec 2026): one primary action, then one plain line per route. For businesses and individuals alike: no "licensed only" line.
       <div className="mt-4">
         <Link to="/quote" className={`btn w-full sm:w-auto ${n ? "btn-primary" : "bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400"}`}>{n ? "Review and send your list" : "Open your list"} <ArrowRight size={16} aria-hidden /></Link>
-        <ul className="mt-3 space-y-1.5 text-[14px] text-ink-600">
-          <li>Licensed business outside India? <Link to="/business-enquiry" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Use the business enquiry form.</Link></li>
-          <li>Buying in India? <Link to="/quote?country=IN" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Send your list here.</Link></li>
-          <li>Individual enquiries are currently accepted only in India.</li>
+        <ul className="mt-3 space-y-2 text-[14px] text-ink-600">
+          <li>Buying for a business? <Link to="/business-enquiry" className="tap-inline font-semibold text-brand-700 underline-offset-2 hover:underline">Use the business enquiry form.</Link></li>
+          <li>Buying in India? <Link to="/quote?country=IN" className="tap-inline font-semibold text-brand-700 underline-offset-2 hover:underline">Send your list here.</Link></li>
         </ul>
       </div>
     ) : (
@@ -239,23 +234,14 @@ function ListIt({ tv }: { tv?: string }) {
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">Add every medicine with its quantity. The list stays on your device until you send it. An enquiry is not an order.</p>
 
           {tv !== "a" && listCard}
-          {/* Option A on phones (below md): the list on its panel, above the steps. Tablet and desktop keep the panel as its own column, below. */}
+          {/* Option A on phones (below md): the list on its panel, under the intro. Tablet and desktop keep the panel as its own column, below. */}
           {tv === "a" && <div className="mt-6 md:hidden"><ListOnLacquer>{listCard}</ListOnLacquer></div>}
 
-          <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-500">After you send it</p>
-          <ol className="mt-3 space-y-3">
-            {after.map(({ icon: Icon, t, b }) => (
-              <li key={t} className="flex gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-ink-200"><Icon size={17} aria-hidden /></span>
-                <span><span className="block font-semibold text-ink-900">{t}</span><span className="block text-[14px] leading-relaxed text-ink-600">{b}</span></span>
-              </li>
-            ))}
-          </ol>
           {(c.whatsapp || c.email) && (
             <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-600">
               <span>Prefer to talk first?</span>
-              {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><MessageCircle size={16} aria-hidden /> WhatsApp</a>}
-              {c.email && <a href={c.email} className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><Mail size={16} aria-hidden /> Email</a>}
+              {c.whatsapp && <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className="tap-y inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><MessageCircle size={16} aria-hidden /> WhatsApp</a>}
+              {c.email && <a href={c.email} className="tap-y inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><Mail size={16} aria-hidden /> Email</a>}
             </p>
           )}
         </div>
@@ -284,21 +270,48 @@ function MakersAndCountries() {
             </li>
           ) : <li key={i} className="border-b border-ink-200 py-3"><span className="skeleton block h-5 w-3/4" /></li>)}
         </ul>
-        <Link to="/manufacturers" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All manufacturers <ArrowRight size={14} aria-hidden /></Link>
+        <Link to="/manufacturers" className="tap-y mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All manufacturers <ArrowRight size={14} aria-hidden /></Link>
       </div>
       <div className="rounded-[1.5rem] bg-brand-950 p-6 text-white sm:p-8">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-accent-300"><Globe2 size={16} aria-hidden /> Buying from outside India</p>
         <h2 className="mt-3 text-[1.5rem] font-bold leading-tight tracking-[-0.02em] sm:text-[1.75rem]">What you need to know for your country</h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-white/80">{SMALL} Being listed does not mean a medicine is approved or can be supplied in your country.</p>
         <ul className="mt-5 space-y-1">
           {ENQUIRY_MARKETS.map((m) => (
             <li key={m.code}><Link to={m.path} className="flex items-center justify-between rounded-xl px-3 py-2.5 font-semibold ring-1 ring-white/15 hover:bg-white/10">Businesses in {m.code === "GB" ? "the UK" : m.code === "US" ? "the US" : "Australia"} <ChevronRight size={18} aria-hidden /></Link></li>
           ))}
         </ul>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link to="/wholesale-medicine-procurement" className="text-white/85 underline-offset-4 hover:underline">How procurement works</Link>
-          <Link to="/pharmaceutical-suppliers-india" className="text-white/85 underline-offset-4 hover:underline">Suppliers in India</Link>
+          <Link to="/wholesale-medicine-procurement" className="tap-inline text-white/85 underline-offset-4 hover:underline">How procurement works</Link>
+          <Link to="/pharmaceutical-suppliers-india" className="tap-inline text-white/85 underline-offset-4 hover:underline">Suppliers in India</Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+// The same published answers as the classic home page's FAQ (lib/catalogueFaqs),
+// folded so the page stays short. No structured data: the answers are for
+// visitors, not a search feature.
+function Questions() {
+  // The owner removed the "licensed businesses only" and "being listed does not
+  // mean approved" wording from this page (31 Dec 2026), so those two answers stay out here.
+  const faqs = catalogueFaqs().filter(([q]) => q !== "Who can send an enquiry?" && q !== "Are these products approved in my country?");
+  return (
+    <section aria-labelledby="g-faq" className="page grid gap-6 pb-14 sm:pb-20 lg:grid-cols-[1fr_2fr] lg:gap-14">
+      <div>
+        <h2 id="g-faq" className={`text-[1.5rem] font-bold tracking-[-0.02em] sm:text-[1.875rem] ${INK}`}>Questions, answered</h2>
+        <p className="mt-1 text-[15px] text-ink-600">Before you send a list.</p>
+      </div>
+      <div className="divide-y divide-ink-200 rounded-2xl bg-white ring-1 ring-ink-200">
+        {faqs.map(([q, a]) => (
+          <details key={q} className="group px-4 sm:px-6">
+            <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
+              {q}
+              <ChevronRight size={18} className="shrink-0 text-ink-400 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <p className="pb-4 text-[15px] leading-relaxed text-ink-600">{a}</p>
+          </details>
+        ))}
       </div>
     </section>
   );
@@ -318,7 +331,7 @@ function Closing({ tv }: { tv?: string }) {
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <li className="flex items-center gap-1.5 text-ink-600"><Check size={15} className="text-brand-600" aria-hidden /> Free to search and enquire</li>
-            {c.aiEnabled && <li><button type="button" onClick={c.openAssistant} className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><Sparkles size={15} aria-hidden /> Ask OneTrueDose AI</button></li>}
+            {c.aiEnabled && <li><button type="button" onClick={c.openAssistant} className="tap-y inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><Sparkles size={15} aria-hidden /> Ask OneTrueDose AI</button></li>}
           </ul>
         </div>
         {tv ? <ClosingPanel /> : <Photo src="/img/generated-preview/s2a-drawer-1536.webp" srcSet="/img/generated-preview/s2a-drawer-960.webp 960w, /img/generated-preview/s2a-drawer-1536.webp 1536w" alt="" aspect="aspect-[4/3] lg:aspect-auto lg:min-h-full" position="88% 60%" standIn="X5, a list being written" className="rounded-none max-sm:hidden" />}
@@ -339,6 +352,7 @@ export default function DirectionCounter() {
       <CheckIt tv={tv} />
       <ListIt tv={tv} />
       <MakersAndCountries />
+      <Questions />
       <Closing tv={tv} />
     </div>
   );

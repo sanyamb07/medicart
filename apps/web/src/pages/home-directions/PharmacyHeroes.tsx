@@ -643,7 +643,7 @@ function CounterCard({ p, className = "" }: { p: Product | null; className?: str
             <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block aspect-[4/3] rounded-lg bg-[#F7F5F1]">
               <ProductImage src={productImage(p)} alt="" pad="p-1.5" sizes="200px" eager />
             </Link>
-            <Link to={`/products/${p.slug}`} className="mt-2 block truncate text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+            <Link to={`/products/${p.slug}`} className="relative -mb-2.5 mt-0.5 block truncate pb-2.5 pt-1.5 text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
             <p className="truncate text-[11.5px] text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
             <QuoteButton product={p} className="btn-sm mt-2 w-full" />
           </>
@@ -663,7 +663,7 @@ function CounterTile({ p }: { p: Product | null }) {
           <>
             <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block h-[4.5rem] w-24 shrink-0 rounded-lg bg-[#F7F5F1]"><ProductImage src={productImage(p)} alt="" pad="p-1" sizes="96px" eager /></Link>
             <span className="min-w-0 flex-1">
-              <Link to={`/products/${p.slug}`} className="block truncate text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+              <Link to={`/products/${p.slug}`} className="relative -my-1.5 block truncate py-1.5 text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
               <span className="block truncate text-[11.5px] text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</span>
               <QuoteButton product={p} className="btn-sm mt-1.5 w-full" />
             </span>
@@ -698,7 +698,7 @@ function ListCard({ compact = false }: { compact?: boolean }) {
         <ul className="mt-2 space-y-1">
           {lines.slice(-2).reverse().map((l) => (
             <li key={l.slug} className="flex items-center gap-2 text-[12.5px] motion-safe:animate-[otd-hero-in_0.35s_ease-out_both]">
-              <Link to={`/products/${l.slug}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
+              <Link to={`/products/${l.slug}`} className="-my-2 min-w-0 flex-1 truncate py-2 font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
               <span className="shrink-0 text-ink-500">Qty {fmt(l.qty)}</span>
               <button type="button" onClick={() => quoteList.remove(l.slug)} aria-label={`Remove ${titleCase(l.name)}`} className="rounded p-0.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X size={14} aria-hidden /></button>
             </li>
@@ -719,6 +719,10 @@ function ListCard({ compact = false }: { compact?: boolean }) {
  *  compactBelow: drop the swipe row and step strip (the page has its own sections);
  *  steps: stage geometry per breakpoint (room for the Popular row on desktop). */
 type CounterOpts = { fullBleed?: boolean; mobileSearch?: boolean; compactBelow?: boolean; steps?: StageStep[] };
+
+// Owner, 31 Dec 2026: the counter home serves businesses and individuals, so
+// its eyebrow drops "for licensed businesses".
+const COUNTER_EYEBROW = "Medicine sourcing from India";
 
 function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false, phoneAnchor = 0.3, fade = true, opts: CounterOpts = {}) {
   const steps = opts.steps ?? counterSteps(desktop, phone, phoneAnchor);
@@ -742,7 +746,7 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
           <div className={`relative z-10 bg-[#F1EBE2] px-4 pb-4 sm:px-6 sm:pb-6 xl:pointer-events-none ${opts.mobileSearch ? "pt-4 sm:pt-6" : "pt-6"} xl:absolute xl:inset-x-0 xl:top-0 xl:bottom-[calc(100%-var(--line))] xl:bg-transparent xl:p-0`}>
             <div className="xl:page xl:h-full xl:pt-[clamp(2rem,4.5vw,4.5rem)]">
               <div className="max-w-xl xl:pointer-events-auto xl:max-w-[33rem] motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
-                <div className={opts.mobileSearch ? "hidden sm:block" : "hidden min-[375px]:block"}><Eyebrow tone="light" /></div>
+                <div className={opts.mobileSearch ? "hidden sm:block" : "hidden min-[375px]:block"}><Eyebrow tone="light">{COUNTER_EYEBROW}</Eyebrow></div>
                 <h1 id="h-title" className={`mt-2 ${opts.mobileSearch ? "text-[2.1rem] min-[375px]:text-[2.3rem]" : "text-[2.3rem]"} font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[375px]:mt-3 min-[400px]:text-[2.6rem] sm:text-[3.25rem] xl:text-[3.4rem] min-[1700px]:text-[4rem]`}>
                   <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
                 </h1>

@@ -394,3 +394,13 @@ html[data-brand="otd"] [data-home-palette="home-f"] {
   --c-canvas: 255 255 255;
   --c-sage: 236 246 244;
 }
+
+/* Comfortable touch targets for short text links, without moving anything.
+   .tap-y: a standalone link gets an invisible 44px-tall hit area (WCAG 2.5.5
+   size) centred on it. .tap-inline: a link in running text or a tight list
+   gets 5px of padding above and below; inline padding does not change the
+   layout, and 5px fits the 10px gaps between stacked footer links without
+   the hit areas meeting. */
+.tap-y { position: relative; }
+.tap-y::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+.tap-inline { padding-block: 5px; }

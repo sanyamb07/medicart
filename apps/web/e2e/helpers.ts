@@ -3,6 +3,18 @@ import { expect, type Page } from "@playwright/test";
 export const API = process.env.E2E_API_URL ?? "http://localhost:8080";
 export const ordersAllowed = process.env.E2E_ALLOW_ORDERS === "1";
 
+/**
+ * Tests that intercept API calls (page.route(`${API}/…`)) only work when the
+ * site calls E2E_API_URL. When the site was built for another address the
+ * intercepts silently miss, and the test then fails at a later assertion that
+ * looks like an app bug. Fail first, with the reason.
+ */
+export async function expectSiteCallsApi(page: Page) {
+  const seen = page.waitForRequest((r) => r.url().startsWith(`${API}/api/`), { timeout: 15_000 }).then(() => true, () => false);
+  await page.goto("/enquiry");
+  expect(await seen, `the site does not call E2E_API_URL (${API}); set E2E_API_URL to the API address the site was built with (VITE_API_BASE_URL)`).toBe(true);
+}
+
 interface ApiProduct {
   slug: string;
   name: string;

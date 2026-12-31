@@ -317,7 +317,7 @@ export default function Header() {
             )}
 
             <div className="hidden md:flex -mb-px items-center gap-2">
-            <nav aria-label="Shop by category" className="relative min-w-0 flex-1">
+            <nav aria-label={CATALOGUE_ONLY ? "Browse by category" : "Shop by category"} className="relative min-w-0 flex-1">
               <ul
                 ref={catRef}
                 className={`no-scrollbar flex items-center gap-1 overflow-x-auto scroll-smooth ${catEdge.right ? "pr-10" : ""}`}

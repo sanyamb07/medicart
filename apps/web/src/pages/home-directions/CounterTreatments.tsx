@@ -72,7 +72,7 @@ export function AnnotatedListing({ p }: { p: Product | null }) {
         <ul className="mt-2 space-y-1.5 text-[14px] leading-snug">
           <li>Whether the medicine is approved where you are.</li>
           <li>Price, stock or delivery: those come in the supplier's quotation.</li>
-          <li>Whether a supplier holds the licences you need. <Link to="/guides/documents-to-request-indian-pharmaceutical-supplier" className="font-semibold underline underline-offset-2">Documents to ask for</Link></li>
+          <li>Whether a supplier holds the licences you need. <Link to="/guides/documents-to-request-indian-pharmaceutical-supplier" className="tap-inline font-semibold underline underline-offset-2">Documents to ask for</Link></li>
         </ul>
       </figcaption>
     </figure>
