@@ -33,9 +33,9 @@ const INTRO = "Search more than 3,000 medicines marketed in India by brand or co
 
 const SMALL = "Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.";
 
-const WALL_A = ["cetriheal-tab-523", "zoviclovir-400mg-3280", "citicoheal-500mg-554", "naproheal-500mg-1918", "uriheal-100mg-3034", "telmaheal-80mg-2773", "esoheal-20mg-898", "carvenol-25mg-452", "finobrate-145-1044", "torseheal-10mg-2939", "refaxinol-550mg-2353", "angiotensin-10mg-120"];
+export const WALL_A = ["cetriheal-tab-523", "zoviclovir-400mg-3280", "citicoheal-500mg-554", "naproheal-500mg-1918", "uriheal-100mg-3034", "telmaheal-80mg-2773", "esoheal-20mg-898", "carvenol-25mg-452", "finobrate-145-1044", "torseheal-10mg-2939", "refaxinol-550mg-2353", "angiotensin-10mg-120"];
 
-const WALL_B = ["amloheal-5mg-89", "fluconaz-150mg-1075", "metform-sr-1000mg-1713", "nebivol-5mg-1930", "itrotab-100mg-1341", "clariface-500mg-558", "pantodice-40mg-2119", "valclovir-1000mg-3050", "ursodec-300mg-3038", "atenheal-100mg-190", "celeheal-200mg-486"];
+export const WALL_B = ["amloheal-5mg-89", "fluconaz-150mg-1075", "metform-sr-1000mg-1713", "nebivol-5mg-1930", "itrotab-100mg-1341", "clariface-500mg-558", "pantodice-40mg-2119", "valclovir-1000mg-3050", "ursodec-300mg-3038", "atenheal-100mg-190", "celeheal-200mg-486"];
 
 function usePacks(n: number, slugs: string[]): Product[] {
   const picks = useProductsBySlug(slugs);

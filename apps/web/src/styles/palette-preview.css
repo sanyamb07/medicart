@@ -221,3 +221,51 @@ html[data-brand="otd"][data-palette="d"] {
 @keyframes otd-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-6rem, -4rem, 0); } }
 @keyframes otd-col-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 @keyframes otd-col-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+
+/* ---- Full-homepage directions (?home=a|b|c), design review only ---- */
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/plex-mono-400-v1.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/plex-mono-500-v1.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+html[data-own-footer] [data-site-footer] { display: none; }
+
+/* A "Index": cobalt signal on graphite and white paper. */
+html[data-brand="otd"][data-palette="home-a"] {
+  --c-brand-50: 240 243 254; --c-brand-100: 224 230 252; --c-brand-200: 196 206 248; --c-brand-300: 152 169 240;
+  --c-brand-400: 104 128 230; --c-brand-500: 64 92 220; --c-brand-600: 36 64 200; --c-brand-700: 27 49 163;
+  --c-brand-800: 22 39 128; --c-brand-900: 17 30 97; --c-brand-950: 10 18 60;
+  --c-ink-50: 247 247 246; --c-ink-100: 240 240 238; --c-ink-200: 226 226 223; --c-ink-300: 206 206 202;
+  --c-ink-400: 112 114 116; --c-ink-500: 92 94 97; --c-ink-600: 72 74 77; --c-ink-700: 55 57 60;
+  --c-ink-800: 36 38 41; --c-ink-900: 17 19 21;
+  --c-accent-50: 254 242 238; --c-accent-100: 252 226 218; --c-accent-200: 249 196 180; --c-accent-300: 243 152 126;
+  --c-accent-400: 232 92 60; --c-accent-500: 214 66 34; --c-accent-600: 186 52 24; --c-accent-700: 152 42 20; --c-accent-800: 120 34 16;
+  --c-canvas: 255 255 255; --c-sage: 243 243 240;
+}
+html[data-palette="home-a"] :is(h1, h2, h3, .font-display) { font-family: Inter, "Inter Fallback", system-ui, sans-serif; }
+html[data-palette="home-a"] h3 { letter-spacing: -0.01em; }
+html[data-palette="home-c"] h3:not([class*="Instrument"]) { font-family: Inter, "Inter Fallback", system-ui, sans-serif; letter-spacing: -0.005em; }
+
+/* C "Atelier": ink navy, warm stone, saffron. */
+html[data-brand="otd"][data-palette="home-c"] {
+  --c-brand-50: 241 244 249; --c-brand-100: 226 232 242; --c-brand-200: 196 207 225; --c-brand-300: 150 168 197;
+  --c-brand-400: 98 122 160; --c-brand-500: 60 86 128; --c-brand-600: 30 56 99; --c-brand-700: 22 43 79;
+  --c-brand-800: 17 33 62; --c-brand-900: 13 26 48; --c-brand-950: 8 16 31;
+  --c-ink-50: 250 248 245; --c-ink-100: 243 240 235; --c-ink-200: 230 225 217; --c-ink-300: 208 202 192;
+  --c-ink-400: 118 112 104; --c-ink-500: 98 92 85; --c-ink-600: 79 74 68; --c-ink-700: 61 57 52;
+  --c-ink-800: 42 39 36; --c-ink-900: 24 22 20;
+  --c-accent-50: 253 246 232; --c-accent-100: 250 236 205; --c-accent-200: 244 216 156; --c-accent-300: 236 190 100;
+  --c-accent-400: 222 160 52; --c-accent-500: 196 132 26; --c-accent-600: 166 108 16; --c-accent-700: 134 86 14; --c-accent-800: 104 66 12;
+  --c-canvas: 255 255 255; --c-sage: 245 241 234;
+}
+
+/* D "Pharmacy": clinical blue, green accent, cool neutrals, Inter throughout. */
+html[data-brand="otd"][data-palette="home-d"] {
+  --c-brand-50: 237 245 252; --c-brand-100: 219 234 248; --c-brand-200: 186 214 241; --c-brand-300: 140 186 230;
+  --c-brand-400: 82 148 214; --c-brand-500: 36 114 194; --c-brand-600: 12 94 172; --c-brand-700: 9 78 148;
+  --c-brand-800: 8 62 120; --c-brand-900: 7 47 92; --c-brand-950: 5 30 60;
+  --c-ink-50: 246 248 250; --c-ink-100: 238 241 245; --c-ink-200: 224 229 235; --c-ink-300: 202 209 218;
+  --c-ink-400: 106 117 130; --c-ink-500: 88 99 112; --c-ink-600: 70 80 93; --c-ink-700: 52 62 75;
+  --c-ink-800: 35 44 56; --c-ink-900: 17 25 36;
+  --c-accent-50: 234 248 241; --c-accent-100: 209 240 224; --c-accent-200: 166 224 195; --c-accent-300: 120 214 170;
+  --c-accent-400: 52 178 120; --c-accent-500: 22 150 96; --c-accent-600: 14 126 80; --c-accent-700: 10 104 66; --c-accent-800: 8 84 54;
+  --c-canvas: 255 255 255; --c-sage: 243 247 251;
+}
+html[data-palette="home-d"] :is(h1, h2, h3, .font-display) { font-family: Inter, "Inter Fallback", system-ui, sans-serif; }

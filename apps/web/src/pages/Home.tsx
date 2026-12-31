@@ -49,6 +49,10 @@ import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
 import { Concept1Editorial, Concept2Cinematic, Concept3CatalogueWall, Concept4Minimal, Concept5BoldType, Concept6People, Concept7Discovery, Concept8PackField } from "../components/heroes/HeroConcepts";
 import CatalogueWallHero from "../components/heroes/CatalogueWallHero";
+import DirectionIndex from "./home-directions/DirectionIndex";
+import DirectionWall from "./home-directions/DirectionWall";
+import DirectionAtelier from "./home-directions/DirectionAtelier";
+import DirectionPharmacy from "./home-directions/DirectionPharmacy";
 import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -176,6 +180,12 @@ export default function Home() {
   // The business site: who it is for and how to enquire come first; the
   // catalogue is shown as a sourcing range, not as consumer shelves.
   if (QUOTES_ONLY) {
+    // Design review only (dev server): ?home=a|b|c shows a full-homepage direction.
+    const direction = import.meta.env.DEV && typeof document !== "undefined" ? document.documentElement.dataset.home : undefined;
+    if (direction === "a") return <DirectionIndex />;
+    if (direction === "b") return <DirectionWall />;
+    if (direction === "c") return <DirectionAtelier />;
+    if (direction === "d") return <DirectionPharmacy />;
     return (
       <div>
         <OtdHero />

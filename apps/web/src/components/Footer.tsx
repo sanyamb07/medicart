@@ -20,6 +20,7 @@ export default function Footer() {
 
   return (
     <footer
+      data-site-footer
       className={`mt-16 pb-20 text-ink-300 md:pb-0 ${QUOTES_ONLY ? "border-t-2 border-accent-400 bg-brand-950" : "bg-ink-900"}`}
     >
       <div className={`page grid grid-cols-2 gap-8 py-12 text-sm sm:grid-cols-4 ${QUOTES_ONLY ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
