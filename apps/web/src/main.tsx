@@ -24,6 +24,22 @@ if (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") {
       document.documentElement.dataset[key] = v;
     }
   }
+  // Direction D preview: start the hero photo download before React and the
+  // home chunk load (the default home page is not affected).
+  const d = document.documentElement.dataset;
+  if (d.home === "g" && location.pathname === "/" && (!d.hero || d.hero === "g-final")) {
+    const base = "/img/generated-preview/f2/emerald-";
+    for (const [media, srcset, sizes] of [
+      ["(max-width: 639px)", `${base}phone-640.webp 640w, ${base}phone-800.webp 800w, ${base}phone-1024.webp 1024w`, "100vw"],
+      ["(min-width: 640px)", `${base}desktop-960.webp 960w, ${base}desktop-1536.webp 1536w, ${base}desktop-2560.webp 2560w`, "(min-width: 2560px) 2560px, 100vw"],
+    ]) {
+      const l = document.createElement("link");
+      Object.assign(l, { rel: "preload", as: "image", media, fetchPriority: "high" });
+      l.setAttribute("imagesrcset", srcset);
+      l.setAttribute("imagesizes", sizes);
+      document.head.appendChild(l);
+    }
+  }
 }
 
 startVisit();

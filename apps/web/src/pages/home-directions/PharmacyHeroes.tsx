@@ -600,6 +600,19 @@ const R1_LIST: CounterImage = { src: "/img/generated-preview/s2b-list-1536.webp"
 // Measured edges: desktop 0.694 (counter top 0.649–0.677), phone 0.824.
 const FINAL_DESKTOP: CounterImage = { src: "/img/generated-preview/final-desktop-1536.webp", srcSet: "/img/generated-preview/final-desktop-960.webp 960w, /img/generated-preview/final-desktop-1536.webp 1536w, /img/generated-preview/final-desktop-2560.webp 2560w", ratio: 16 / 9, lineAt: 0.694, seat: 0.03 };
 const FINAL_PHONE: CounterImage = { src: "/img/generated-preview/final-phone-800.webp", srcSet: "/img/generated-preview/final-phone-800.webp 800w, /img/generated-preview/final-phone-1024.webp 1024w", ratio: 0.8, lineAt: 0.824, seat: 0.024 };
+export const EMERALD_DESKTOP: CounterImage = { src: "/img/generated-preview/f2/emerald-desktop-1536.webp", srcSet: "/img/generated-preview/f2/emerald-desktop-960.webp 960w, /img/generated-preview/f2/emerald-desktop-1536.webp 1536w, /img/generated-preview/f2/emerald-desktop-2560.webp 2560w", ratio: 16 / 9, lineAt: 0.755, seat: 0.02 };
+export const EMERALD_PHONE: CounterImage = { src: "/img/generated-preview/f2/emerald-phone-800.webp", srcSet: "/img/generated-preview/f2/emerald-phone-640.webp 640w, /img/generated-preview/f2/emerald-phone-800.webp 800w, /img/generated-preview/f2/emerald-phone-1024.webp 1024w", ratio: 0.8, lineAt: 0.73, seat: 0.02 };
+const EMERALD_OPTS = {
+  fullBleed: true, mobileSearch: true, compactBelow: true,
+  steps: [
+    { minWidth: 0, image: EMERALD_PHONE, stageRatio: 0.98, anchorY: 0.7 },
+    { minWidth: 640, image: EMERALD_DESKTOP, stageRatio: 1.6, anchorY: 1 },
+    { minWidth: 1280, image: EMERALD_DESKTOP, stageRatio: 1.5, anchorY: 1 },
+    { minWidth: 1366, image: EMERALD_DESKTOP, stageRatio: 1.68, anchorY: 0.5 },
+    { minWidth: 1700, image: EMERALD_DESKTOP, stageRatio: 2.2, anchorY: 0.5 },
+    { minWidth: 2200, image: EMERALD_DESKTOP, stageRatio: 2.5, anchorY: 0.5 },
+  ],
+};
 const R1_PHONE: CounterImage = { src: "/img/generated-preview/s2-phone-800.webp", ratio: 0.8, lineAt: 0.788, seat: 0.005 };
 
 function counterSteps(desktop: CounterImage, phone: CounterImage, phoneAnchor = 0.3): StageStep[] {
@@ -837,7 +850,11 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   "counter-a": makeCounterHero(R1_DRAWER, R1_PHONE),
   "counter-b": makeCounterHero(R1_LIST, R1_PHONE),
   "counter-final": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false),
-  "counter-g": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false, {
+  // Direction D final hero, "emerald counter" (batch F2, high quality, 31 Dec 2026).
+  "counter-g": makeCounterHero(EMERALD_DESKTOP, EMERALD_PHONE, false, 0.8, false, EMERALD_OPTS),
+  "g-final": makeCounterHero(EMERALD_DESKTOP, EMERALD_PHONE, false, 0.8, false, EMERALD_OPTS),
+  // Fallback: Direction D with the counter-final images.
+  "g-counter-final": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false, {
     fullBleed: true, mobileSearch: true, compactBelow: true,
     steps: [
       { minWidth: 0, image: FINAL_PHONE, stageRatio: 0.98, anchorY: 0.8 },
