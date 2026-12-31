@@ -47,6 +47,7 @@ import { usdUnit } from "../lib/usdPrice";
 import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
+import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
   return useQuery({
@@ -728,6 +729,12 @@ function OtdHero() {
   if (v === "9") return <HeroFieldPeople photo={FIELD_PHOTOS.hp9} />;
   if (v === "10") return <HeroFieldPeople photo={FIELD_PHOTOS.hp10} />;
   if (v === "a") return <HeroCounterA />;
+  if (v === "n1") return <HeroCinematic />;
+  if (v === "n2") return <HeroCatalogueWall />;
+  if (v === "n3") return <HeroEditorial />;
+  if (v === "n4") return <HeroBento />;
+  if (v === "n5") return <HeroPanorama />;
+  if (v === "n6") return <HeroDemo />;
   return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
 }
 
