@@ -48,6 +48,7 @@ import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARK
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
 import { Concept1Editorial, Concept2Cinematic, Concept3CatalogueWall, Concept4Minimal, Concept5BoldType, Concept6People, Concept7Discovery, Concept8PackField } from "../components/heroes/HeroConcepts";
+import CatalogueWallHero from "../components/heroes/CatalogueWallHero";
 import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -744,7 +745,7 @@ function OtdHero() {
   if (v === "concept-6") return <Concept6People />;
   if (v === "concept-7") return <Concept7Discovery />;
   if (v === "concept-8") return <Concept8PackField />;
-  return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
+  return <CatalogueWallHero />;
 }
 
 function HeroCounterA() {
