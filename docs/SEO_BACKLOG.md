@@ -1,11 +1,11 @@
 # OneTrueDose SEO backlog
 
-Regenerated every night from the audit, the live checks and Core Web Vitals (30 Dec 2026, 7:37 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
+Regenerated every night from the audit, the live checks and Core Web Vitals (31 Dec 2026, 7:28 am IST). Ranked by priority, then impact × confidence ÷ risk. "Human" items need catalogue data or medical/regulatory review and are never filled in automatically. "Code" items reach the site only through a normal, approved deploy.
 
 | # | P | Issue | Count | Impact | Confidence | Risk | Who / how |
 |---|---|---|---|---|---|---|---|
-| 1 | P3 | Indexable product without manufacturer (catalogue data) | 2,192 | high | high | low | Human: add the manufacturer to each product in Admin → Products (from the pack or the maker's site, never guessed) |
-| 2 | P3 | Indexable product without a real photo (catalogue data) | 1,962 | high | high | low | Human: approve real pack photos (photo pipeline; maker sites first) |
+| 1 | P3 | Indexable product without manufacturer (catalogue data) | 2,191 | high | high | low | Human: add the manufacturer to each product in Admin → Products (from the pack or the maker's site, never guessed) |
+| 2 | P3 | Indexable product without a real photo (catalogue data) | 1,961 | high | high | low | Human: approve real pack photos (photo pipeline; maker sites first) |
 | 3 | P3 | Indexable product without strength (catalogue data) | 934 | medium | high | medium | Human: add the strength from the pack; pharmacist check where unsure |
 | 4 | P3 | Indexable product without composition (catalogue data) | 26 | medium | high | medium | Human: add the composition (pharmacist check) |
 
