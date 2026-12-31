@@ -700,9 +700,20 @@ function ListCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false, phoneAnchor = 0.3, fade = true) {
-  const steps = counterSteps(desktop, phone, phoneAnchor);
+/** Options for the "Counter to Catalogue" homepage (?home=g):
+ *  fullBleed: photo fills up to 2560 px (no hard edges on wide screens);
+ *  mobileSearch: phones get the hero's own search under the headline;
+ *  compactBelow: drop the swipe row and step strip (the page has its own sections);
+ *  steps: stage geometry per breakpoint (room for the Popular row on desktop). */
+type CounterOpts = { fullBleed?: boolean; mobileSearch?: boolean; compactBelow?: boolean; steps?: StageStep[] };
+
+function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false, phoneAnchor = 0.3, fade = true, opts: CounterOpts = {}) {
+  const steps = opts.steps ?? counterSteps(desktop, phone, phoneAnchor);
+  const popularFrom = opts.steps ? "xl:flex" : fade ? "min-[1366px]:flex" : "min-[1700px]:flex";
   return function HeroCounter() {
+    const quick = useQuickSearches();
+    // decided once, before the first paint: no swap, no layout shift
+    const [wideSearch] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches);
     const packs = usePhotoPacks().slice(0, 6);
     const c = useContact();
     const pk = (i: number) => packs[i] ?? null;
@@ -714,25 +725,35 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
     ];
     return (
       <section id="counter-hero" aria-labelledby="h-title" className="text-ink-900">
-        <style>{counterStageCss("counter-hero", steps)}</style>
+        <style>{counterStageCss("counter-hero", steps) + (opts.fullBleed ? "@media (min-width:2561px){#counter-hero [data-stage] img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}}" : "")}</style>
         <div className="relative" style={{ background: `linear-gradient(to bottom, ${WALL} 0, ${WALL} var(--line), #A8885A var(--line), ${OAK} calc(var(--line) + 3px), ${OAK} 100%)` }}>
           {/* one heading block: above the scene below 1280 px, on the wall from 1280 px */}
-          <div className="relative z-10 bg-[#F1EBE2] px-4 pb-4 pt-6 sm:px-6 sm:pb-6 xl:pointer-events-none xl:absolute xl:inset-x-0 xl:top-0 xl:bottom-[calc(100%-var(--line))] xl:bg-transparent xl:p-0">
+          <div className={`relative z-10 bg-[#F1EBE2] px-4 pb-4 sm:px-6 sm:pb-6 xl:pointer-events-none ${opts.mobileSearch ? "pt-4 sm:pt-6" : "pt-6"} xl:absolute xl:inset-x-0 xl:top-0 xl:bottom-[calc(100%-var(--line))] xl:bg-transparent xl:p-0`}>
             <div className="xl:page xl:h-full xl:pt-[clamp(2rem,4.5vw,4.5rem)]">
               <div className="max-w-xl xl:pointer-events-auto xl:max-w-[33rem] motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
-                <div className="hidden min-[375px]:block"><Eyebrow tone="light" /></div>
-                <h1 id="h-title" className="mt-2 text-[2.3rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[375px]:mt-3 min-[400px]:text-[2.6rem] sm:text-[3.25rem] xl:text-[3.4rem] min-[1700px]:text-[4rem]">
+                <div className={opts.mobileSearch ? "hidden sm:block" : "hidden min-[375px]:block"}><Eyebrow tone="light" /></div>
+                <h1 id="h-title" className={`mt-2 ${opts.mobileSearch ? "text-[2.1rem] min-[375px]:text-[2.3rem]" : "text-[2.3rem]"} font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[375px]:mt-3 min-[400px]:text-[2.6rem] sm:text-[3.25rem] xl:text-[3.4rem] min-[1700px]:text-[4rem]`}>
                   <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
                 </h1>
                 <p className="mt-4 hidden text-[1.0625rem] leading-relaxed text-ink-700 xl:block xl:text-lg">{INTRO}</p>
-                <div className="hidden xl:block"><Search tone="light" popular={fade ? "min-[1366px]:flex" : "min-[1700px]:flex"} /></div>
+                <div className="hidden xl:block"><Search tone="light" popular={popularFrom} /></div>
+                {opts.mobileSearch && (
+                  <div className="xl:hidden">
+                    {/* phones: the compact box (its placeholder fits); tablets: the large one */}
+                    <div id="hero-search-m" className="mt-3 max-w-xl rounded-xl bg-white shadow-[0_8px_24px_-16px_rgba(40,25,10,0.5)] sm:mt-4 sm:rounded-none sm:bg-transparent sm:shadow-none">{wideSearch ? <SearchBox variant="hero" /> : <SearchBox />}</div>
+                    <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-2.5 sm:px-0" role="group" aria-label={quick.label.replace(":", "") + " searches"}>
+                      <span className="shrink-0 text-[13px] text-ink-500">{quick.label}</span>
+                      {quick.items.map((q) => <button key={q} type="button" onClick={() => quick.go(q)} className="shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-medium leading-6 text-ink-800 ring-1 ring-ink-200 hover:ring-brand-300">{q}</button>)}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          <div data-stage className="relative mx-auto max-w-[1920px] overflow-hidden">
+          <div data-stage className={`relative mx-auto overflow-hidden ${opts.fullBleed ? "max-w-[2560px]" : "max-w-[1920px]"}`}>
             <picture>
-              <source media="(min-width: 640px)" srcSet={desktop.srcSet ?? desktop.src} sizes="(min-width: 1920px) 1920px, 100vw" />
+              <source media="(min-width: 640px)" srcSet={desktop.srcSet ?? desktop.src} sizes={opts.fullBleed ? "(min-width: 2560px) 2560px, 100vw" : "(min-width: 1920px) 1920px, 100vw"} />
               <img src={phone.src} srcSet={phone.srcSet} sizes="100vw" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
             </picture>
             {/* desktop: the wall extended softly behind the words (the photos' plain wall is narrower than the column) */}
@@ -749,7 +770,7 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
 
             {/* the counter front */}
             <div className="absolute inset-x-0 bottom-0 top-[var(--line)]">
-              <div className="page flex h-full items-center gap-3 max-sm:pr-16 xl:justify-between xl:gap-6">
+              <div className={`page flex h-full items-center gap-3 max-sm:pr-16 xl:gap-6 ${opts.fullBleed ? "" : "xl:justify-between"}`}>
                 <div className="hidden min-[375px]:block xl:hidden"><ListCard compact /></div>
                 <div className="flex min-w-0 flex-1 gap-3 xl:flex-none">
                   <Link to="/business-enquiry" className="btn btn-lg min-w-0 flex-1 whitespace-nowrap bg-brand-600 text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.6)] hover:bg-brand-700 max-sm:px-3 max-sm:text-[15px] xl:flex-none">Start a business enquiry <ArrowRight size={18} aria-hidden className="max-sm:hidden" /></Link>
@@ -765,8 +786,9 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
         <div className="bg-white px-4 pt-5 sm:px-6 xl:hidden">
           <p className="max-w-xl text-[1.0625rem] leading-relaxed text-ink-700">{INTRO}</p>
           <Link to="/products" className="btn btn-lg mt-4 w-full bg-white text-ink-900 ring-1 ring-ink-300 sm:hidden">Browse the catalogue</Link>
-          <p className="mt-6 text-[13px] font-semibold text-ink-700">More from the catalogue</p>
+          {!opts.compactBelow && <p className="mt-6 text-[13px] font-semibold text-ink-700">More from the catalogue</p>}
         </div>
+        {!opts.compactBelow && (<>
         <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto bg-white px-4 pb-2 pt-3 sm:px-6 xl:hidden" aria-label="More medicines">
           {(packs.length ? packs.slice(1) : [null, null, null]).map((p, i) => (
             <li key={p?.slug ?? i} className="w-40 shrink-0 snap-start rounded-xl border border-ink-100 bg-white p-2.5">
@@ -795,6 +817,7 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
             <p className="mt-3 text-[12px] text-ink-500">{SMALL}</p>
           </div>
         </div>
+        </>)}
       </section>
     );
   };
@@ -814,6 +837,18 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   "counter-a": makeCounterHero(R1_DRAWER, R1_PHONE),
   "counter-b": makeCounterHero(R1_LIST, R1_PHONE),
   "counter-final": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false),
+  "counter-g": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false, {
+    fullBleed: true, mobileSearch: true, compactBelow: true,
+    steps: [
+      { minWidth: 0, image: FINAL_PHONE, stageRatio: 0.98, anchorY: 0.8 },
+      { minWidth: 400, image: FINAL_PHONE, stageRatio: 0.92, anchorY: 0.8 },
+      { minWidth: 640, image: FINAL_DESKTOP, stageRatio: 1.6, anchorY: 1 },
+      { minWidth: 1280, image: FINAL_DESKTOP, stageRatio: 1.5, anchorY: 1 },
+      { minWidth: 1366, image: FINAL_DESKTOP, stageRatio: 1.68, anchorY: 0.4 },
+      { minWidth: 1700, image: FINAL_DESKTOP, stageRatio: 2.2, anchorY: 0.4 },
+      { minWidth: 2200, image: FINAL_DESKTOP, stageRatio: 2.5, anchorY: 0.4 },
+    ],
+  }),
   s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
   s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
   s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),

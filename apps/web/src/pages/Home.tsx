@@ -53,6 +53,7 @@ import DirectionIndex from "./home-directions/DirectionIndex";
 import DirectionWall from "./home-directions/DirectionWall";
 import DirectionAtelier from "./home-directions/DirectionAtelier";
 import DirectionPharmacy from "./home-directions/DirectionPharmacy";
+import DirectionCounter from "./home-directions/DirectionCounter";
 import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -188,6 +189,7 @@ export default function Home() {
     if (direction === "d") return <DirectionPharmacy />;
     if (direction === "e") return <DirectionPharmacy palette="a" />;
     if (direction === "f") return <DirectionPharmacy palette="home-f" />;
+    if (direction === "g") return <DirectionCounter />;
     return (
       <div>
         <OtdHero />

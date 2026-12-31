@@ -272,7 +272,8 @@ export default function App() {
 // download them; this is what briefly shows while one loads.
 function RouteFallback() {
   return (
-    <div className="page py-16" aria-busy="true">
+    // A full screen tall, so the footer never shows (and then jumps) while a page loads.
+    <div className="page min-h-[calc(100svh-4rem)] py-16" aria-busy="true">
       <div className="skeleton h-8 w-48" />
       <div className="skeleton mt-6 h-64 rounded-2xl" />
     </div>
