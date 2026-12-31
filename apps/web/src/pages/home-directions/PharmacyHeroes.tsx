@@ -415,6 +415,34 @@ function HeroDesk() {
   );
 }
 
+// GEN6: generated test image (Concept 6, "One List, Still Life", OpenAI
+// gpt-image-2.6-sunburst, 31 Dec 2026). Preview only, not approved.
+function HeroGenerated() {
+  return (
+    <section aria-labelledby="h-title" className="relative isolate overflow-hidden bg-[#EFE7DC] text-ink-900">
+      <picture>
+        <source media="(min-width: 1024px)" srcSet="/img/generated-preview/gen6-960.webp 960w, /img/generated-preview/gen6-1536.webp 1536w" sizes="100vw" />
+        <img src="/img/generated-preview/gen6-m-800.webp" width={800} height={891} alt="" fetchPriority="high"
+          className="block aspect-[2/1] w-full object-cover object-[50%_50%] sm:aspect-[16/7] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:object-[100%_50%]" />
+      </picture>
+      <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-[#EFE7DC] via-[#EFE7DC]/70 to-transparent lg:block" />
+      <div className="page relative pb-12 pt-6 lg:flex lg:min-h-[40rem] lg:items-center lg:py-16">
+        <div className="max-w-2xl motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+          <Eyebrow tone="light" />
+          <h1 id="h-title" className="mt-4 text-[2.5rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-900 min-[400px]:text-[2.75rem] sm:text-[3.75rem] xl:text-[4.25rem]">
+            <span className="block">{HEADLINE_1}</span>
+            <span className="block text-brand-600">{HEADLINE_2}</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-800 sm:text-lg">{INTRO}</p>
+          <Search tone="light" />
+          <Actions tone="light" />
+          <Small tone="light" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a1: HeroHuman,
   a2: HeroHumanCatalogue,
@@ -423,4 +451,5 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a5: HeroLightTable,
   a6: HeroRing,
   desk: HeroDesk,
+  gen6: HeroGenerated,
 };
