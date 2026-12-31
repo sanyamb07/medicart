@@ -262,3 +262,7 @@ Choose a List it option (A or B) and say yes or no to the other three treatments
 4. retest at all widths.
 
 Making Direction D the default stays a separate decision.
+
+## Update: release hardening (31 Dec 2026)
+
+Release hardening is in 76df0de and 6537b5f: the e2e API guard, the AI launcher, tap targets, "Browse", the FAQ, the owner's 31 Dec wording and the deploy-script home page default. The two type-error fixes are also there. See [direction-d-release-readiness.md](direction-d-release-readiness.md) and [docs/deployment/RELEASE_READINESS.md](../../deployment/RELEASE_READINESS.md). The option A layout is unchanged. On phones the list now follows the section intro directly, because the "After you send it" steps were removed at the owner's request.
