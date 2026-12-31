@@ -4,6 +4,93 @@
 
 The default homepage is unchanged. Direction D is still reached through its preview route (`?home=g&hero=g-final`) and is not the default. No images were generated, nothing was bought, no production setting was touched, no message or enquiry was sent.
 
+## Update: owner approval implemented (31 December 2026)
+
+All three decisions were approved and are now implemented locally. This section replaces the "waiting" statuses further down, which are kept as the record of the proposal round.
+
+| # | Status |
+|---|---|
+| P0-1 | **Done.** Option A with the phone reordering is the Direction D treatment |
+| P0-2 | Done (unchanged since 486c780) |
+| P0-3 | Done; re-verified on the final code |
+| P0-4 | **Done.** Approved wording applied |
+| P0-5 | **Done locally.** Shared `.env` updated; local test server reloaded |
+
+### Selected visual treatment: option A, list moved up on phones
+- Direction D now always uses option A: the live quote list as paper on the emerald panel with the walnut and stone base, the annotated Metform SR listing in Check it, the stone and walnut Find it counter with even cards, and the emerald closing panel. **No stand-in labels or stand-in photos appear** in any build without a preview key.
+- **Phones (below 768 px):** the list on its panel sits **above "After you send it"**. **Tablet (768–1023 px) and desktop** keep the option A layout you saw: on tablet the panel follows the steps, and on desktop it is the left column. The list is written into the HTML twice, and CSS shows one copy at each width (no width logic in JavaScript, so pre-building stays safe). The hidden copy is `display:none`, so screen readers and the keyboard see only one.
+- The approved hero image and its original files are untouched. No images were generated and no money was spent.
+- Prototypes kept, in preview builds only: `?gv=b` (hero close-up) and `?gv=standin` (the old stand-in photos).
+
+### Final enquiry wording (List it card)
+> **[Review and send your list →]** (reads "Open your list" when the list is empty)
+> Licensed business outside India? **Use the business enquiry form.** → `/business-enquiry` (staff-checked, email reply)
+> Buying in India? **Send your list here.** → `/quote?country=IN`
+> Individual enquiries are currently accepted only in India.
+
+Both routes are kept. The section's existing line "An enquiry is not an order." stays, and the card makes no approval or authorisation claim. No country-specific regulatory wording was changed anywhere else.
+
+### WhatsApp configuration change
+- Backup: `/home/sanyam/medicart/.env.backup-20261231-whatsapp` (identical copy with the same permissions; ignored by Git).
+- Before: line 53 `WHATSAPP_BUSINESS_NUMBER=918149400150`, the only line that sets it.
+- After: line 53 `WHATSAPP_BUSINESS_NUMBER=919322570178`. A diff against the backup shows exactly that one line changed. No other values were printed.
+- Restarted only my local test server on 8091 (old process 60269, new 314917). The new process has `WHATSAPP_BUSINESS_NUMBER=919322570178`, and `/api/v1/support/config` answers WhatsApp **+919322570178** and text **+919322570178** (also through the photo proxy on 8092).
+- WhatsApp links read (not clicked) in a headless browser:
+
+  | Page | Link |
+  |---|---|
+  | Direction D home, phone | `https://wa.me/919322570178` |
+  | Direction D home, desktop | `https://wa.me/919322570178` |
+  | Contact page `/enquiry` | `https://wa.me/919322570178` |
+  | Medicine page | no WhatsApp link (as designed); old number absent |
+
+  Requests to wa.me and every sending request were blocked during the test, and none were attempted.
+- **Not modified:** `~/onetruedose-prod/.env` (still the old number), production server settings, any other worktree's settings.
+- **Note:** this file is shared. Any local API started from it, from any of the 11 worktrees or from the scripts in `~/.cache/otd-hero6/`, will use **+91 93225 70178 on its next restart**. Programs already running keep the old value until restarted; at the time of the change, only my test server had it loaded.
+
+### Audience journeys (headless, phone 390, nothing sent)
+| Audience | Result |
+|---|---|
+| 1. Licensed business outside India | "Use the business enquiry form." opens `/business-enquiry`: licensed businesses only, no individuals, offers the 2 listed medicines. The quote route (`/quote?country=GB`) asks for company, business type and licence, and shows the "licensed businesses only" notice. |
+| 2. Buyer in India | "Send your list here." opens `/quote?country=IN`: no business or licence fields, list carried over, send options present (not pressed) |
+| 3. Individual in India | same page as 2: no licence asked, optional prescription attachment offered |
+| 4. Individual outside India | the card states the limit up front. `/quote?country=US` asks for business and licence details with the "licensed businesses only" notice. `/business-enquiry` refuses individuals. |
+
+30 of 30 checks passed. No sending request was made (every one was blocked as a safeguard).
+
+### Final regression results
+| Check | Result |
+|---|---|
+| Type check, unit tests | pass |
+| Full browser suite (178) | **131 passed, 43 skipped, 4 failed**: the same 4 known contact-page WhatsApp tests. They fail at the analytics-count step (`contact_link_opened` events never arrive); their WhatsApp address checks pass. |
+| Classic build (`VITE_HOME_VARIANT` unset), pre-built | no Direction D markup; headline, title and description identical to the earlier classic build |
+| Counter build (`VITE_HOME_VARIANT=counter`), pre-built 3,516 pages | new wording present, 0 stand-in labels, title, description, canonical and JSON-LD present |
+| First HTML and hydration, 7 widths, empty list **and** list already saved in the browser | headline, hero, search and 10 cards without JavaScript; **0 React errors**; layout shift at most 0.004; no sideways scroll |
+| Final page, production build, 1920 / 1440 / 1024 / 768 / 430 / 390 / 360 | 1 headline, 0 labels, 0 broken images, 0 console errors, no sideways scroll; list above steps on phones, tablet and desktop composition kept |
+| Accessibility (axe), production build | no violations at 2560, 1440, 1024, 768, 390, 360 |
+| Direction D phone checks | 37 / 37 (test locators changed to target the visible list copy) |
+| Journeys | search "Metform" to its medicine page in 159 ms; 3 adds, then the quote page in 4 taps; 55 internal links OK; logical keyboard order; 0 sending or tracking requests |
+
+### Screenshots (final)
+`docs/design/assets/direction-d/p0/final/`
+- `home-counter-{1440,768,390}.jpg`: full page, production build
+- `final-nojs-{390,1440}.jpg`, `final-hydrated-{390,1440}.jpg`: pre-built HTML before and after the browser takes over
+- `list-card-390.jpg`: the approved card on a phone
+- `j1-business-enquiry-390.jpg`, `J1-quote-GB-390.jpg`, `J2-J3-quote-IN-390.jpg`, `J4-quote-US-390.jpg`: the journeys
+
+The decision package with all A/B comparisons is in `~/onetruedose-media/design-review/direction-d-p0/` (private, outside the repo).
+
+### Commit
+Implemented in commit **`COMMIT_HASH`** on `otd/batch1-enquiry`, on top of 486c780. Local only: not pushed, not deployed.
+
+### Remaining blockers
+- **Nothing blocks a release technically.** Making Direction D the live homepage needs your separate approval. It would then go through the release routine: clean pushed master, build with `VITE_HOME_VARIANT=counter`, deploy, SEO audit.
+- The 4 contact-page WhatsApp tests still fail, as before this work. They should be fixed separately so the suite is green before a release.
+- Outside the P0 scope, from the audit's P1 and P2 list: the floating "Ask OneTrueDose AI" button covers content at the bottom-right; text links are 20 px tall; footer "Shop" wording; FAQ missing on Direction D.
+- `~/onetruedose-prod/.env` still has the old number. That was by instruction; change it only if you ask.
+
+---
+
 ## 1. The exact five P0 items (from `direction-d-complete-readiness-audit.md`)
 
 | # | Audit wording | Status now |

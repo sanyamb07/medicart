@@ -11,7 +11,7 @@ import { quoteList, useQuoteList } from "../../lib/quote";
 import type { Product } from "../../types";
 import { GUIDES, SMALL, fmt, useCatalogueFacts, useCategoryPacks, useContact, usePhotoPacks } from "./shared";
 import { PHARMACY_HEROES } from "./PharmacyHeroes";
-import { previewCounterHero, previewTreatment } from "../../lib/homeVariant";
+import { counterTreatment, previewCounterHero } from "../../lib/homeVariant";
 import { AnnotatedListing, ClosingPanel, HeroDetail, ListOnLacquer, STONE, WALNUT, WALNUT_DARK, STONE_EDGE } from "./CounterTreatments";
 
 // Direction D, "Counter to Catalogue" (owner-approved 31 Dec 2026; design
@@ -212,12 +212,13 @@ function ListIt({ tv }: { tv?: string }) {
       </ul>
     )}
     {tv ? (
-      // P0-4 proposal (audit section 7 wording): one primary action, then one plain line per route.
+      // Owner-approved wording (31 Dec 2026): one primary action, then one plain line per route.
       <div className="mt-4">
         <Link to="/quote" className={`btn w-full sm:w-auto ${n ? "btn-primary" : "bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400"}`}>{n ? "Review and send your list" : "Open your list"} <ArrowRight size={16} aria-hidden /></Link>
         <ul className="mt-3 space-y-1.5 text-[14px] text-ink-600">
           <li>Licensed business outside India? <Link to="/business-enquiry" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Use the business enquiry form.</Link></li>
           <li>Buying in India? <Link to="/quote?country=IN" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Send your list here.</Link></li>
+          <li>Individual enquiries are currently accepted only in India.</li>
         </ul>
       </div>
     ) : (
@@ -238,6 +239,8 @@ function ListIt({ tv }: { tv?: string }) {
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">Add every medicine with its quantity. The list stays on your device until you send it. An enquiry is not an order.</p>
 
           {tv !== "a" && listCard}
+          {/* Option A on phones (below md): the list on its panel, above the steps. Tablet and desktop keep the panel as its own column, below. */}
+          {tv === "a" && <div className="mt-6 md:hidden"><ListOnLacquer>{listCard}</ListOnLacquer></div>}
 
           <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-500">After you send it</p>
           <ol className="mt-3 space-y-3">
@@ -256,7 +259,7 @@ function ListIt({ tv }: { tv?: string }) {
             </p>
           )}
         </div>
-        {tv === "a" ? <ListOnLacquer>{listCard}</ListOnLacquer> : tv === "b" ? <HeroDetail /> : <Photo src="/img/generated-preview/s2b-list-1536.webp" srcSet="/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w" alt="" aspect="aspect-[16/10] sm:aspect-[4/3] lg:aspect-[4/5]" position="72% 45%" standIn="X1, people checking a list" className="lg:order-1" />}
+        {tv === "a" ? <div className="hidden md:block lg:order-1"><ListOnLacquer>{listCard}</ListOnLacquer></div> : tv === "b" ? <HeroDetail /> : <Photo src="/img/generated-preview/s2b-list-1536.webp" srcSet="/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w" alt="" aspect="aspect-[16/10] sm:aspect-[4/3] lg:aspect-[4/5]" position="72% 45%" standIn="X1, people checking a list" className="lg:order-1" />}
       </div>
     </section>
   );
@@ -325,7 +328,7 @@ function Closing({ tv }: { tv?: string }) {
 }
 
 export default function DirectionCounter() {
-  const tv = previewTreatment();
+  const tv = counterTreatment();
   const Hero = PHARMACY_HEROES[previewCounterHero() ?? "counter-g"] ?? PHARMACY_HEROES["counter-g"];
   return (
     // The counter home's colours (teal actions, navy depth) apply inside this

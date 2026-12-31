@@ -14,12 +14,16 @@ export function previewCounterHero(): string | undefined {
 }
 
 /**
- * P0-1 proposals for the counter home's photo-free sections (?gv=a or ?gv=b),
- * preview builds only, for the owner to compare. Without it the page is unchanged.
+ * The counter home's section treatment. "a" is the owner-approved one (31 Dec
+ * 2026): the live list on the emerald panel, no stand-in photos. Preview builds
+ * keep the earlier prototypes for comparison: ?gv=b (hero close-up) and
+ * ?gv=standin (the stand-in photos). Production always gets "a".
  */
-export function previewTreatment(): "a" | "b" | undefined {
+export function counterTreatment(): "a" | "b" | undefined {
   const v = PREVIEW && typeof document !== "undefined" ? document.documentElement.dataset.gv : undefined;
-  return v === "a" || v === "b" ? v : undefined;
+  if (v === "b") return "b";
+  if (v === "standin" || v === "none") return undefined;
+  return "a";
 }
 
 /**

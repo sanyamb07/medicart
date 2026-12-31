@@ -1,5 +1,6 @@
-// P0-1 proposals (preview only, ?gv=a|b): the counter home without stand-in
-// photos. Interface first: the real listing, the real list and the hero's own
+// The counter home without stand-in photos. Option A (ListOnLacquer) is the
+// owner-approved treatment; HeroDetail (option B) stays as a preview prototype.
+// Interface first: the real listing, the real list and the hero's own
 // materials (emerald lacquer, walnut, stone) drawn in CSS. Nothing here is a
 // photo of a medicine, and no new image was generated.
 import { Link } from "react-router-dom";
@@ -81,7 +82,7 @@ export function AnnotatedListing({ p }: { p: Product | null }) {
 /** List it, option A: the live list itself, as paper on the emerald panel. */
 export function ListOnLacquer({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-[1.5rem] lg:order-1" style={{ background: `linear-gradient(160deg, ${LACQUER_LIT}, ${LACQUER})` }}>
+    <div className="overflow-hidden rounded-[1.5rem]" style={{ background: `linear-gradient(160deg, ${LACQUER_LIT}, ${LACQUER})` }}>
       <div className="p-4 pb-6 sm:p-8 sm:pb-10">{children}</div>
       <CounterEdge />
     </div>
