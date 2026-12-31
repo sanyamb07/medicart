@@ -269,3 +269,9 @@ html[data-brand="otd"][data-palette="home-d"] {
   --c-canvas: 255 255 255; --c-sage: 243 247 251;
 }
 html[data-palette="home-d"] :is(h1, h2, h3, .font-display) { font-family: Inter, "Inter Fallback", system-ui, sans-serif; }
+
+/* Concept A hero concepts (?home=d&hero=a1…a6), design review only. */
+@keyframes otd-hero-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes otd-hero-zoom { from { transform: scale(1.06); } to { transform: none; } }
+@keyframes otd-table-drift { from { translate: 0 0; } to { translate: -3% -4%; } }
+@keyframes otd-ring-spin { to { rotate: 360deg; } }

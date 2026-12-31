@@ -12,6 +12,7 @@ import { categoryPath, makerPath } from "../../lib/paths";
 import type { Product } from "../../types";
 import { BUSINESS_STEPS, EYEBROW, GUIDES, HEADLINE_1, HEADLINE_2, INDIVIDUAL_POINTS, INTRO, SMALL, fmt, useCatalogueFacts, useContact, usePhotoPacks, useQuickSearches } from "./shared";
 import { DirectionFooter, useDirectionChrome } from "./chrome";
+import { PHARMACY_HEROES } from "./PharmacyHeroes";
 
 // Direction D, "Pharmacy": the conventions of international pharmacy sites
 // (a coloured hero band with a large search, quick-action tiles, medicine
@@ -114,7 +115,7 @@ function Hero() {
   );
 }
 
-function QuickTiles() {
+function QuickTiles({ overlap = true }: { overlap?: boolean }) {
   const c = useContact();
   const tiles: { icon: LucideIcon; t: string; b: string; to?: string; onClick?: () => void }[] = [
     { icon: Search, t: "Find a medicine", b: "By brand, salt or manufacturer", to: "/products" },
@@ -123,7 +124,7 @@ function QuickTiles() {
     ...(c.aiEnabled ? [{ icon: Sparkles, t: "Ask OneTrueDose AI", b: "Type or speak your question", onClick: c.openAssistant }] : []),
   ];
   return (
-    <div className="page relative z-10 -mt-16 sm:-mt-20">
+    <div className={`page relative z-10 ${overlap ? "-mt-16 sm:-mt-20" : "pt-8 sm:pt-10"}`}>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {tiles.map(({ icon: Icon, t, b, to, onClick }) => {
           const inner = (
@@ -334,10 +335,11 @@ function Closing() {
 export default function DirectionPharmacy({ palette = "home-d" }: { palette?: string }) {
   useDirectionChrome(palette);
   const packs = usePhotoPacks();
+  const Alt = PHARMACY_HEROES[document.documentElement.dataset.hero ?? ""];
   return (
     <div className="bg-white">
-      <Hero />
-      <QuickTiles />
+      {Alt ? <Alt /> : <Hero />}
+      <QuickTiles overlap={!Alt} />
       <Groups />
       <Shelf list={packs.slice(4, 10)} title="Medicines with the maker's pack photo" sub="Genuine manufacturer photographs, checked against each listing" />
       <Journeys />
