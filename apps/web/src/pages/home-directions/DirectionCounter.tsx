@@ -316,7 +316,7 @@ function Closing() {
 
 export default function DirectionCounter() {
   usePalette("home-f");
-  const Hero = PHARMACY_HEROES["counter-g"];
+  const Hero = PHARMACY_HEROES[(typeof document !== "undefined" && document.documentElement.dataset.hero?.startsWith("g-") && document.documentElement.dataset.hero) || "counter-g"] ?? PHARMACY_HEROES["counter-g"];
   return (
     <div className="bg-[#FBF8F3]">
       <Hero />

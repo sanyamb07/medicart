@@ -849,6 +849,36 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
       { minWidth: 2200, image: FINAL_DESKTOP, stageRatio: 2.5, anchorY: 0.4 },
     ],
   }),
+  // Exploration batch E2 (31 Dec 2026), preview only: ?home=g&hero=g-e2a..g-e2d.
+  // Phones crop the desktop image until a dedicated phone shot exists.
+  ...Object.fromEntries(([["a", 0.68], ["b", 0.72], ["c", 0.84], ["d", 0.74]] as const).map(([k, line]) => {
+    const img: CounterImage = { src: `/img/generated-preview/e2/e2${k}-1536.webp`, srcSet: `/img/generated-preview/e2/e2${k}-960.webp 960w, /img/generated-preview/e2/e2${k}-1536.webp 1536w`, ratio: 16 / 9, lineAt: line, seat: 0.02 };
+    return [`g-e2${k}`, makeCounterHero(img, img, false, 0.8, false, {
+      fullBleed: true, mobileSearch: true, compactBelow: true,
+      steps: [
+        { minWidth: 0, image: img, stageRatio: 0.98, anchorY: 0.8 },
+        { minWidth: 640, image: img, stageRatio: 1.6, anchorY: 1 },
+        { minWidth: 1280, image: img, stageRatio: 1.5, anchorY: 1 },
+        { minWidth: 1366, image: img, stageRatio: 1.68, anchorY: 0.4 },
+        { minWidth: 1700, image: img, stageRatio: 2.2, anchorY: 0.4 },
+      ],
+    })];
+  })),
+  // E2-E "emerald counter": A's room and people with a full-width counter, plus its own phone shot.
+  "g-e2e": (() => {
+    const desk: CounterImage = { src: "/img/generated-preview/e2/e2e-1536.webp", srcSet: "/img/generated-preview/e2/e2e-960.webp 960w, /img/generated-preview/e2/e2e-1536.webp 1536w", ratio: 16 / 9, lineAt: 0.755, seat: 0.02 };
+    const phone: CounterImage = { src: "/img/generated-preview/e2/e2e-m-800.webp", srcSet: "/img/generated-preview/e2/e2e-m-800.webp 800w, /img/generated-preview/e2/e2e-m-1024.webp 1024w", ratio: 0.8, lineAt: 0.74, seat: 0.02 };
+    return makeCounterHero(desk, phone, false, 0.8, false, {
+      fullBleed: true, mobileSearch: true, compactBelow: true,
+      steps: [
+        { minWidth: 0, image: phone, stageRatio: 0.98, anchorY: 0.75 },
+        { minWidth: 640, image: desk, stageRatio: 1.6, anchorY: 1 },
+        { minWidth: 1280, image: desk, stageRatio: 1.5, anchorY: 1 },
+        { minWidth: 1366, image: desk, stageRatio: 1.68, anchorY: 0.5 },
+        { minWidth: 1700, image: desk, stageRatio: 2.2, anchorY: 0.5 },
+      ],
+    });
+  })(),
   s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
   s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
   s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),
