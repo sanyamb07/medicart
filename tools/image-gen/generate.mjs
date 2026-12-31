@@ -71,10 +71,17 @@ if (!base) { console.error("No prompt. Use --prompt-file <file> or --prompt \"..
 if (n > 1 && !allowBatch) { console.error(`Refusing ${n} images without --allow-batch (one image per run by default).`); process.exit(2); }
 if (!/^\d+x\d+$/.test(size)) { console.error("Size must be WIDTHxHEIGHT, e.g. 1536x864."); process.exit(2); }
 
+// --ref <png> (repeatable, max 4): reference images of our own generated
+// work, sent to POST /v1/images/edits as base64 data URLs (JSON "images").
+const refs = process.argv.flatMap((v, i) => (v === "--ref" ? [process.argv[i + 1]] : [])).filter(Boolean);
+if (refs.length > 4) { console.error("At most 4 --ref images."); process.exit(2); }
+for (const r of refs) if (!fs.existsSync(r)) { console.error(`Reference not found: ${r}`); process.exit(2); }
+const endpoint = refs.length ? "images/edits" : "images/generations";
 const body = { model, prompt, size, quality, n, output_format: format, moderation: "auto" };
+if (refs.length) body.images = refs.map((r) => ({ image_url: `data:image/${path.extname(r).slice(1).replace("jpg", "jpeg")};base64,${fs.readFileSync(r).toString("base64")}` }));
 
 if (dry) {
-  console.log(JSON.stringify({ endpoint: "POST https://api.openai.com/v1/images/generations", body }, null, 2));
+  console.log(JSON.stringify({ endpoint: `POST https://api.openai.com/v1/${endpoint}`, refs, body: { ...body, images: refs.length ? `[${refs.length} reference image(s)]` : undefined } }, null, 2));
   process.exit(0);
 }
 
@@ -87,7 +94,7 @@ function readKey() {
 
 const key = readKey();
 const started = Date.now();
-const res = await fetch("https://api.openai.com/v1/images/generations", {
+const res = await fetch(`https://api.openai.com/v1/${endpoint}`, {
   method: "POST",
   headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
   body: JSON.stringify(body),
@@ -122,7 +129,7 @@ const saved = [];
 });
 
 const entry = {
-  at: new Date().toISOString(), provider: "OpenAI", model: json.model ?? model, endpoint: "images/generations",
+  at: new Date().toISOString(), provider: "OpenAI", model: json.model ?? model, endpoint, refs,
   aspect: (() => { const [w, h] = size.split("x").map(Number); const g = (a, b) => (b ? g(b, a % b) : a); const d = g(w, h); return `${w / d}:${h / d}`; })(), negative, size: json.size ?? size,
   quality: json.quality ?? quality, n, concept, name, prompt, usage: u,
   costUsd: cost === null ? null : Number(cost.toFixed(4)), seconds: Math.round((Date.now() - started) / 100) / 10, files: saved,

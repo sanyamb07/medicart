@@ -596,11 +596,15 @@ const STANDIN_PHONE: CounterImage = { src: "/img/counter-standin/phone.svg", rat
 // 31 Dec 2026). Counter edges measured from the pixels: 0.700, 0.718, 0.788.
 const R1_DRAWER: CounterImage = { src: "/img/generated-preview/s2a-drawer-1536.webp", srcSet: "/img/generated-preview/s2a-drawer-960.webp 960w, /img/generated-preview/s2a-drawer-1536.webp 1536w", ratio: 16 / 9, lineAt: 0.7, seat: 0.008 };
 const R1_LIST: CounterImage = { src: "/img/generated-preview/s2b-list-1536.webp", srcSet: "/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w", ratio: 16 / 9, lineAt: 0.718, seat: 0.009 };
+// Final (high, 2560x1440 / 1024x1280, generated with Round 1 references).
+// Measured edges: desktop 0.694 (counter top 0.649–0.677), phone 0.824.
+const FINAL_DESKTOP: CounterImage = { src: "/img/generated-preview/final-desktop-1536.webp", srcSet: "/img/generated-preview/final-desktop-960.webp 960w, /img/generated-preview/final-desktop-1536.webp 1536w, /img/generated-preview/final-desktop-2560.webp 2560w", ratio: 16 / 9, lineAt: 0.694, seat: 0.03 };
+const FINAL_PHONE: CounterImage = { src: "/img/generated-preview/final-phone-800.webp", srcSet: "/img/generated-preview/final-phone-800.webp 800w, /img/generated-preview/final-phone-1024.webp 1024w", ratio: 0.8, lineAt: 0.824, seat: 0.024 };
 const R1_PHONE: CounterImage = { src: "/img/generated-preview/s2-phone-800.webp", ratio: 0.8, lineAt: 0.788, seat: 0.005 };
 
-function counterSteps(desktop: CounterImage, phone: CounterImage): StageStep[] {
+function counterSteps(desktop: CounterImage, phone: CounterImage, phoneAnchor = 0.3): StageStep[] {
   return [
-    { minWidth: 0, image: phone, stageRatio: 0.92, anchorY: 0.3 },
+    { minWidth: 0, image: phone, stageRatio: 0.92, anchorY: phoneAnchor },
     { minWidth: 640, image: desktop, stageRatio: 1.6, anchorY: 1 },
     { minWidth: 1280, image: desktop, stageRatio: 1.75, anchorY: 1 },
     { minWidth: 1366, image: desktop, stageRatio: 2, anchorY: 0.2 },
@@ -696,8 +700,8 @@ function ListCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false) {
-  const steps = counterSteps(desktop, phone);
+function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = false, phoneAnchor = 0.3, fade = true) {
+  const steps = counterSteps(desktop, phone, phoneAnchor);
   return function HeroCounter() {
     const packs = usePhotoPacks().slice(0, 6);
     const c = useContact();
@@ -721,7 +725,7 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
                   <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
                 </h1>
                 <p className="mt-4 hidden text-[1.0625rem] leading-relaxed text-ink-700 xl:block xl:text-lg">{INTRO}</p>
-                <div className="hidden xl:block"><Search tone="light" popular="min-[1366px]:flex" /></div>
+                <div className="hidden xl:block"><Search tone="light" popular={fade ? "min-[1366px]:flex" : "min-[1700px]:flex"} /></div>
               </div>
             </div>
           </div>
@@ -729,10 +733,10 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
           <div data-stage className="relative mx-auto max-w-[1920px] overflow-hidden">
             <picture>
               <source media="(min-width: 640px)" srcSet={desktop.srcSet ?? desktop.src} sizes="(min-width: 1920px) 1920px, 100vw" />
-              <img src={phone.src} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={phone.src} srcSet={phone.srcSet} sizes="100vw" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
             </picture>
             {/* desktop: the wall extended softly behind the words (the photos' plain wall is narrower than the column) */}
-            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] xl:block" style={{ background: `linear-gradient(90deg, ${WALL}f2 0%, ${WALL}e6 55%, ${WALL}00 100%)`, maskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))", WebkitMaskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))" }} />
+            {fade && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] xl:block" style={{ background: `linear-gradient(90deg, ${WALL}f2 0%, ${WALL}e6 55%, ${WALL}00 100%)`, maskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))", WebkitMaskImage: "linear-gradient(to bottom, #000 0, #000 calc(var(--line) - 9rem), transparent var(--line))" }} />}
             {standIn && <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white">Stand-in image · preview</span>}
 
             {/* phone and tablet: one real pack standing on the counter, clear of the pharmacist's hands */}
@@ -809,6 +813,7 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   counter: makeCounterHero(STANDIN_DESKTOP, STANDIN_PHONE, true),
   "counter-a": makeCounterHero(R1_DRAWER, R1_PHONE),
   "counter-b": makeCounterHero(R1_LIST, R1_PHONE),
+  "counter-final": makeCounterHero(FINAL_DESKTOP, FINAL_PHONE, false, 0.8, false),
   s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
   s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
   s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),
