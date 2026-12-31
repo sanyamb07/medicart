@@ -15,8 +15,9 @@
 // model, size, quality, the full prompt, token usage, the cost worked out
 // from OpenAI's published token prices, and the saved file.
 //
-// Images are saved under apps/web/public/img/generated/<concept>/, as new
-// files only: an existing file is never overwritten.
+// Images are saved under docs/design/assets/generated/hero/<concept>/, as
+// new files only: an existing file is never overwritten. Nothing reaches the
+// website until an image is approved and optimised into apps/web/public.
 //
 // Safety: one image per run unless --n is given together with --allow-batch.
 //
@@ -32,7 +33,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const OUT_ROOT = path.join(ROOT, "apps/web/public/img/generated");
+const OUT_ROOT = path.join(ROOT, "docs/design/assets/generated/hero");
 const LOG = path.join(HERE, "log.jsonl");
 
 // OpenAI's published prices for gpt-image-2.6-sunburst, USD per 1M tokens
@@ -59,9 +60,14 @@ const n = Number(arg("n", 1));
 const dry = arg("dry-run", false) === true;
 const allowBatch = arg("allow-batch", false) === true;
 const promptFile = arg("prompt-file");
-const prompt = (promptFile ? fs.readFileSync(path.resolve(promptFile), "utf8") : String(arg("prompt", ""))).trim();
+const base = (promptFile ? fs.readFileSync(path.resolve(promptFile), "utf8") : String(arg("prompt", ""))).trim();
+// "Avoid" list: the Images API has no negative-prompt field, so it is
+// appended to the prompt as plain instructions and logged separately.
+const negFile = arg("negative-file", path.join(HERE, "prompts/_avoid.txt"));
+const negative = negFile && fs.existsSync(negFile) ? fs.readFileSync(negFile, "utf8").trim() : "";
+const prompt = negative ? `${base}\n\nAvoid: ${negative}` : base;
 
-if (!prompt) { console.error("No prompt. Use --prompt-file <file> or --prompt \"...\"."); process.exit(2); }
+if (!base) { console.error("No prompt. Use --prompt-file <file> or --prompt \"...\"."); process.exit(2); }
 if (n > 1 && !allowBatch) { console.error(`Refusing ${n} images without --allow-batch (one image per run by default).`); process.exit(2); }
 if (!/^\d+x\d+$/.test(size)) { console.error("Size must be WIDTHxHEIGHT, e.g. 1536x864."); process.exit(2); }
 
@@ -116,7 +122,8 @@ const saved = [];
 });
 
 const entry = {
-  at: new Date().toISOString(), model: json.model ?? model, endpoint: "images/generations", size: json.size ?? size,
+  at: new Date().toISOString(), provider: "OpenAI", model: json.model ?? model, endpoint: "images/generations",
+  aspect: (() => { const [w, h] = size.split("x").map(Number); const g = (a, b) => (b ? g(b, a % b) : a); const d = g(w, h); return `${w / d}:${h / d}`; })(), negative, size: json.size ?? size,
   quality: json.quality ?? quality, n, concept, name, prompt, usage: u,
   costUsd: cost === null ? null : Number(cost.toFixed(4)), seconds: Math.round((Date.now() - started) / 100) / 10, files: saved,
 };

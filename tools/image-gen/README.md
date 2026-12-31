@@ -24,7 +24,7 @@ node tools/image-gen/generate.mjs --concept test --name list-at-the-table \
 ```
 
 - Add `--dry-run` to see the request without calling the API.
-- Images are saved as new files in `apps/web/public/img/generated/<concept>/`.
+- Images are saved as new files in `docs/design/assets/generated/hero/<concept>/`.
   An existing file is never overwritten.
 - Each image is logged in `tools/image-gen/log.jsonl`: model, size, quality,
   prompt, token usage, cost and file.
