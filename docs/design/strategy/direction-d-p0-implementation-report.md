@@ -81,7 +81,7 @@ Both routes are kept. The section's existing line "An enquiry is not an order." 
 The decision package with all A/B comparisons is in `~/onetruedose-media/design-review/direction-d-p0/` (private, outside the repo).
 
 ### Commit
-Implemented in commit **`COMMIT_HASH`** on `otd/batch1-enquiry`, on top of 486c780. Local only: not pushed, not deployed.
+Implemented in commit **`0e10483`** on `otd/batch1-enquiry`, on top of 486c780. Local only: not pushed, not deployed.
 
 ### Remaining blockers
 - **Nothing blocks a release technically.** Making Direction D the live homepage needs your separate approval. It would then go through the release routine: clean pushed master, build with `VITE_HOME_VARIANT=counter`, deploy, SEO audit.
