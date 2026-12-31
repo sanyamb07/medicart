@@ -53,3 +53,7 @@ To make it permanent, commit `export VITE_HOME_VARIANT="${VITE_HOME_VARIANT-}"` 
 ## After any rollback
 
 Run the smoke tests in DEPLOYMENT_RUNBOOK.md §6 against the restored site. Record the cause and the time in `docs/deployment/PRODUCTION_DEPLOYMENT_REPORT.md`.
+
+## 31 Dec 2026: rolled back
+
+The owner asked for the site to go back to the original wording. Production was redeployed from `907636e` (option B), and `deploy-frontend.sh` defaults to the classic home again. **Do not deploy master as it is.** Besides Direction D, master (b9932db) adds wording that the original site did not have: page-header eyebrows, "Browse" in place of "Shop", and the business-enquiry "What happens next" panel. The owner's rule is that the original text is not changed. The nightly rebuild follows `/build-commit.txt` (907636e), so it keeps the original site.

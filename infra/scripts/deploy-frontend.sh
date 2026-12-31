@@ -63,7 +63,9 @@ export VITE_API_BASE_URL="$API_URL" VITE_SITE_URL="$SITE_URL" VITE_CATALOGUE_ONL
 # rebuild (.github/workflows/site-rebuild.yml) runs this script too: a value
 # that lived only in someone's shell would be lost at the next 03:00 rebuild.
 # To build the classic home: VITE_HOME_VARIANT= infra/scripts/deploy-frontend.sh
-export VITE_HOME_VARIANT="${VITE_HOME_VARIANT-counter}"
+# 31 Dec 2026: the owner rolled the site back to 907636e (original wording);
+# the classic home is the default again until a new design is approved.
+export VITE_HOME_VARIANT="${VITE_HOME_VARIANT-}"
 echo "→ home page: ${VITE_HOME_VARIANT:-classic}"
 # The main photo of each page comes from the site's own address
 # (apps/web/functions/files/products): one connection fewer before it starts.
