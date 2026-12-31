@@ -745,7 +745,8 @@ function OtdHero() {
   if (v === "concept-6") return <Concept6People />;
   if (v === "concept-7") return <Concept7Discovery />;
   if (v === "concept-8") return <Concept8PackField />;
-  return <CatalogueWallHero />;
+  if (v === "catalogue-wall") return <CatalogueWallHero />;
+  return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
 }
 
 function HeroCounterA() {
