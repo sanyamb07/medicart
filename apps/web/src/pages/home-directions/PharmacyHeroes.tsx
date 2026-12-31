@@ -1,6 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BadgeCheck, ClipboardList, Mail, MessageCircle, Pause, Play, Search as SearchIcon, Send } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ClipboardList, FileText, Mail, MessageCircle, Pause, Pill, Play, Search as SearchIcon, Send } from "lucide-react";
+import { RX_TAG } from "../../lib/features";
+import { quoteList } from "../../lib/quote";
+import { counterStageCss, type StageStep } from "../../lib/counterStage";
+import { X } from "lucide-react";
 import QuoteButton from "../../components/QuoteButton";
 import { useQuoteList } from "../../lib/quote";
 import SearchBox from "../../components/SearchBox";
@@ -474,6 +478,279 @@ function makeStage1Hero(key: string, bg: string, tone: Tone, pos: string) {
   };
 }
 
+// RX: medicine-first hero (positioning clarification, 31 Dec 2026). The
+// medicines and the discover → list → enquire journey are the picture: a real
+// catalogue product you can switch between, add to the list and send.
+// Only real catalogue fields are shown (dosage form left out: not reliable).
+function StepBadge({ n }: { n: number }) {
+  return <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] font-bold text-white">{n}</span>;
+}
+
+function HeroMedicine() {
+  const packs = usePhotoPacks().slice(0, 5);
+  const lines = useQuoteList();
+  const c = useContact();
+  const f = useCatalogueFacts();
+  const [pick, setPick] = useState(0);
+  const p = packs[pick] ?? null;
+  const facts = p ? [
+    ["Strength", p.strength],
+    ["Pack", p.packSize],
+    p.manufacturer ?? p.maker?.name
+      ? ["Manufacturer", p.manufacturer ?? p.maker?.name ?? null]
+      : ["Marketed by", p.manufacturerInfo?.replace(/^marketed by\s*/i, "").replace(/\.$/, "") ?? null],
+  ].filter(([, v]) => v) as [string, string][] : [];
+  const journey = [
+    { icon: SearchIcon, t: "Find a medicine", b: "By brand, salt or manufacturer" },
+    { icon: FileText, t: "Check the details", b: "Composition, strength, maker, pack photo" },
+    { icon: ClipboardList, t: "Add it to your list", b: "With the quantity you need" },
+    { icon: Send, t: "Send one enquiry", b: c.whatsapp ? "Form, WhatsApp or email" : "Form or email" },
+  ];
+  return (
+    <section aria-labelledby="h-title" className="bg-gradient-to-b from-brand-50/80 via-white to-white text-ink-900">
+      <div className="page grid items-center gap-8 pb-8 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-10 lg:pt-14">
+        <div className="motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+          <Eyebrow tone="light" />
+          <h1 id="h-title" className="mt-4 text-[2.5rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[400px]:text-[2.75rem] sm:text-[3.5rem] xl:text-[4rem]">
+            <span className="block">{HEADLINE_1}</span>
+            <span className="block text-brand-600">{HEADLINE_2}</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-700 sm:text-lg">{INTRO}</p>
+          <Search tone="light" />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <Link to="/business-enquiry" className="group flex items-center gap-3 rounded-2xl bg-brand-600 p-4 text-white shadow-sm hover:bg-brand-700">
+              <Building2 size={22} aria-hidden className="shrink-0" />
+              <span className="min-w-0 flex-1"><span className="block text-[13px] text-white/80">Pharmacy or business</span><span className="block text-[15px] font-semibold leading-snug">Start a business enquiry</span></span>
+              <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link to="/products" className="group flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink-200 hover:ring-brand-300">
+              <Pill size={22} aria-hidden className="shrink-0 text-brand-600" />
+              <span className="min-w-0 flex-1"><span className="block text-[13px] text-ink-500">Looking for a medicine</span><span className="block font-semibold">Browse the catalogue</span></span>
+              <ArrowRight size={18} aria-hidden className="text-ink-500 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div aria-label="From the catalogue" role="region" className="rounded-[1.75rem] bg-white p-4 shadow-[0_30px_70px_-40px_rgba(7,30,60,0.5)] ring-1 ring-black/5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-ink-700"><StepBadge n={1} /> From the catalogue</p>
+            <span className="flex items-center gap-1 text-[12px] text-ink-500"><BadgeCheck size={14} aria-hidden className="text-brand-600" /> Manufacturer pack photo</span>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-[1.1fr_1fr] sm:items-center">
+            <Link to={p ? `/products/${p.slug}` : "/products"} className="block aspect-[4/3] rounded-2xl bg-ink-50/70 p-3" aria-label={p ? `${titleCase(p.name)} product page` : "Catalogue"}>
+              {p ? <ProductImage key={p.slug} src={productImage(p)} alt="" pad="p-1" sizes="(min-width:1024px) 320px, 90vw" eager /> : <span className="skeleton block h-full w-full rounded-xl" />}
+            </Link>
+            <div className="min-w-0" aria-live="polite">
+              {p ? (
+                <>
+                  {p.requiresPrescription && <span className="inline-block rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">{RX_TAG}</span>}
+                  <Link to={`/products/${p.slug}`} className="mt-1.5 block text-xl font-bold leading-tight hover:text-brand-700">{titleCase(p.name)}</Link>
+                  {p.genericName && <p className="mt-1 text-sm text-ink-600">Contains <span className="font-medium text-ink-800">{titleCase(p.genericName)}</span></p>}
+                  <dl className="mt-3 space-y-1 text-[13px]">
+                    {facts.map(([k, v]) => (<div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-ink-500">{k}</dt><dd className="min-w-0 truncate text-ink-800">{v}</dd></div>))}
+                  </dl>
+                  <div className="mt-4 flex items-center gap-2"><StepBadge n={2} /><QuoteButton product={p} className="btn-sm flex-1" /></div>
+                </>
+              ) : <span className="skeleton block h-40 w-full rounded-xl" />}
+            </div>
+          </div>
+          <div className="mt-4 hidden grid-cols-5 gap-2 sm:grid" role="group" aria-label="Show another medicine">
+            {(packs.length ? packs : Array.from({ length: 5 }).map(() => null)).map((q, i) => q ? (
+              <button key={q.slug} type="button" onClick={() => setPick(i)} aria-pressed={i === pick} aria-label={titleCase(q.name)}
+                className={`aspect-square rounded-xl bg-ink-50/70 p-1.5 ring-2 transition ${i === pick ? "ring-brand-600" : "ring-transparent hover:ring-ink-200"}`}>
+                <ProductImage src={productImage(q)} alt="" pad="p-0.5" sizes="80px" />
+              </button>
+            ) : <span key={i} className="skeleton block aspect-square rounded-xl" />)}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50 p-3">
+            <StepBadge n={3} />
+            <p className="min-w-0 flex-1 text-sm"><span className="font-semibold">Your list</span> <span className="text-ink-600">· {lines.length} {lines.length === 1 ? "medicine" : "medicines"}</span></p>
+            <Link to="/quote" className="btn btn-sm bg-white text-ink-900 ring-1 ring-ink-200 hover:ring-ink-300">Review and send <ArrowRight size={15} aria-hidden /></Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="page pb-10">
+        <ol aria-label="How OneTrueDose works" className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl border border-ink-100 bg-white p-4 sm:p-5 lg:grid-cols-4">
+          {journey.map(({ icon: Icon, t, b }, i) => (
+            <li key={t} className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19} aria-hidden /></span>
+              <span className="min-w-0"><span className="block text-[12px] font-semibold text-brand-700">Step {i + 1}</span><span className="block font-semibold leading-snug">{t}</span><span className="hidden text-[13px] text-ink-600 sm:block">{b}</span></span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-[12px] text-ink-500">{f.total ? `${fmt(f.total)} listings · ` : ""}{SMALL}</p>
+      </div>
+    </section>
+  );
+}
+
+// COUNTER: "The Dispensary Counter" (approved direction, 31 Dec 2026). A photo
+// composed with a level counter edge; real catalogue cards stand on that edge
+// and the live quote list sits on the counter front. The photo is a flat
+// stand-in until Round 1 images are approved. Geometry: lib/counterStage.ts.
+const STANDIN_DESKTOP = { src: "/img/counter-standin/desktop.svg", ratio: 16 / 9, lineAt: 0.7, seat: 0.025 };
+const STANDIN_PHONE = { src: "/img/counter-standin/phone.svg", ratio: 0.8, lineAt: 0.78, seat: 0.022 };
+const COUNTER_STEPS: StageStep[] = [
+  { minWidth: 0, image: STANDIN_PHONE, stageRatio: 1, anchorY: 1 },
+  { minWidth: 640, image: STANDIN_DESKTOP, stageRatio: 1.6, anchorY: 1 },
+  { minWidth: 1024, image: STANDIN_DESKTOP, stageRatio: 1.75, anchorY: 1 },
+  { minWidth: 1366, image: STANDIN_DESKTOP, stageRatio: 2, anchorY: 0.2 },
+  { minWidth: 1700, image: STANDIN_DESKTOP, stageRatio: 2.4, anchorY: 0.35 },
+];
+const WALL = "#F1EBE2";
+const OAK = "#B8986B";
+
+/** A real catalogue pack standing on the counter: bottom edge on --line. */
+function CounterCard({ p, className = "" }: { p: Product | null; className?: string }) {
+  return (
+    <div className={`absolute bottom-[calc(100%-var(--line)+var(--seat))] ${className}`}>
+      <div className="relative rounded-xl bg-white p-2.5 ring-1 ring-black/[0.06] shadow-[0_1px_0_rgba(0,0,0,0.04),-6px_10px_18px_-12px_rgba(60,40,20,0.45)]">
+        {p ? (
+          <>
+            <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block aspect-[4/3] rounded-lg bg-[#F7F5F1]">
+              <ProductImage src={productImage(p)} alt="" pad="p-1.5" sizes="200px" eager />
+            </Link>
+            <Link to={`/products/${p.slug}`} className="mt-2 block truncate text-[13px] font-semibold leading-tight text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+            <p className="truncate text-[11.5px] text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
+            <QuoteButton product={p} className="btn-sm mt-2 w-full" />
+          </>
+        ) : <span className="skeleton block aspect-[3/4] w-full rounded-lg" />}
+      </div>
+      {/* contact shadow on the oak, light from the right */}
+      <span aria-hidden className="pointer-events-none absolute -bottom-1 left-[6%] h-2.5 w-[92%] rounded-[50%] bg-[rgba(70,45,20,0.35)] blur-[5px]" />
+    </div>
+  );
+}
+
+function ListCard({ compact = false }: { compact?: boolean }) {
+  const lines = useQuoteList();
+  const n = lines.length;
+  if (compact) {
+    return (
+      <Link to="/quote" className="inline-flex items-center gap-2 rounded-full bg-white/95 py-1.5 pl-2 pr-3 text-[13px] font-semibold text-ink-900 shadow-sm ring-1 ring-black/5">
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[12px] text-white">{n}</span>
+        Your list <ArrowRight size={14} aria-hidden />
+      </Link>
+    );
+  }
+  return (
+    <section aria-label="Your quote list" className="w-[19rem] rounded-xl bg-white/95 p-3.5 shadow-[0_10px_30px_-18px_rgba(40,25,10,0.6)] ring-1 ring-black/5 backdrop-blur">
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold"><ClipboardList size={15} aria-hidden className="text-brand-600" /> Your list</p>
+        <span className="text-[12px] text-ink-500">{n} {n === 1 ? "medicine" : "medicines"}</span>
+      </div>
+      {n === 0 ? (
+        <p className="mt-2 text-[12.5px] leading-snug text-ink-600">Add a medicine from the counter or search. One list, one enquiry.</p>
+      ) : (
+        <ul className="mt-2 space-y-1">
+          {lines.slice(-2).reverse().map((l) => (
+            <li key={l.slug} className="flex items-center gap-2 text-[12.5px] motion-safe:animate-[otd-hero-in_0.35s_ease-out_both]">
+              <Link to={`/products/${l.slug}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
+              <span className="shrink-0 text-ink-500">Qty {fmt(l.qty)}</span>
+              <button type="button" onClick={() => quoteList.remove(l.slug)} aria-label={`Remove ${titleCase(l.name)}`} className="rounded p-0.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X size={14} aria-hidden /></button>
+            </li>
+          ))}
+          {n > 2 && <li className="text-[12px] text-ink-500">and {n - 2} more</li>}
+        </ul>
+      )}
+      <Link to="/quote" className={`btn btn-sm mt-2.5 w-full ${n ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-ink-50 text-ink-700 ring-1 ring-ink-200 hover:ring-ink-300"}`}>
+        {n ? "Review and send" : "Open your list"} <ArrowRight size={15} aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
+function HeroCounter() {
+  const packs = usePhotoPacks().slice(0, 6);
+  const c = useContact();
+  const pk = (i: number) => packs[i] ?? null;
+  const journey = [
+    { icon: SearchIcon, t: "Find a medicine", b: "By brand, salt or manufacturer" },
+    { icon: FileText, t: "Check the details", b: "Composition, strength, maker, pack photo" },
+    { icon: ClipboardList, t: "Add it to your list", b: "With the quantity you need" },
+    { icon: Send, t: "Send one enquiry", b: c.whatsapp ? "Form, WhatsApp or email" : "Form or email" },
+  ];
+  return (
+    <section id="counter-hero" aria-labelledby="h-title" className="text-ink-900">
+      <style>{counterStageCss("counter-hero", COUNTER_STEPS)}</style>
+
+      <div className="relative" style={{ background: `linear-gradient(to bottom, ${WALL} 0, ${WALL} var(--line), #A8885A var(--line), ${OAK} calc(var(--line) + 3px), ${OAK} 100%)` }}>
+        {/* one heading block: above the counter on phones, on the wall (above the counter line) on desktop */}
+        <div className="relative z-10 px-4 pb-6 pt-7 sm:px-6 lg:absolute lg:inset-x-0 lg:top-0 lg:bottom-[calc(100%-var(--line))] lg:pointer-events-none lg:bg-transparent lg:p-0 bg-[#F1EBE2]">
+          <div className="lg:page lg:flex lg:h-full lg:flex-col lg:justify-center lg:pb-8">
+            <div className="max-w-xl lg:pointer-events-auto lg:max-w-[31rem] xl:max-w-[33rem] motion-safe:animate-[otd-hero-in_0.7s_ease-out_both]">
+              <Eyebrow tone="light" />
+              <h1 id="h-title" className="mt-3 text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-brand-950 min-[400px]:text-[2.65rem] sm:text-[3.25rem] lg:text-[3rem] xl:text-[3.5rem] min-[1700px]:text-[4rem]">
+                <span className="block">{HEADLINE_1}</span><span className="block text-brand-600">{HEADLINE_2}</span>
+              </h1>
+              <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-700 xl:text-lg">{INTRO}</p>
+              <Search tone="light" />
+              <div className="lg:hidden"><Actions tone="light" /></div>
+            </div>
+          </div>
+        </div>
+        <div data-stage className="relative mx-auto max-w-[1920px] overflow-hidden">
+          <picture>
+            <source media="(min-width: 640px)" srcSet={STANDIN_DESKTOP.src} />
+            <img src={STANDIN_PHONE.src} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+          </picture>
+          <span className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white">Stand-in image · preview</span>
+
+          {/* real catalogue packs standing on the counter */}
+          <CounterCard p={pk(0)} className="left-[5%] w-[42%] max-w-[13rem] sm:left-[34%] sm:w-[22%] lg:left-auto lg:right-[30%] lg:w-[10.5%] lg:min-w-[9.5rem] lg:max-w-[12rem] xl:right-[42%]" />
+          <CounterCard p={pk(1)} className="hidden min-[1366px]:block right-[30.5%] w-[10.5%] max-w-[12rem]" />
+
+          {/* the counter front */}
+          <div className="absolute inset-x-0 bottom-0 top-[var(--line)]">
+            <div className="page flex h-full items-center justify-end gap-6 lg:justify-between">
+              <div className="hidden gap-3 lg:flex">
+                <Link to="/business-enquiry" className="btn btn-lg bg-brand-600 text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.6)] hover:bg-brand-700">Start a business enquiry <ArrowRight size={18} aria-hidden /></Link>
+                <Link to="/products" className="btn btn-lg bg-white/95 text-ink-900 ring-1 ring-black/5 hover:bg-white">Browse the catalogue</Link>
+              </div>
+              <div className="hidden lg:block"><ListCard /></div>
+              <div className="lg:hidden"><ListCard compact /></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* phone: more real packs in a swipe row */}
+      <div className="bg-white pt-5 lg:hidden">
+        <p className="px-4 text-[13px] font-semibold text-ink-700 sm:px-6">More from the catalogue</p>
+        <ul className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:px-6" aria-label="More medicines">
+          {(packs.length ? packs.slice(1) : [null, null, null]).map((p, i) => (
+            <li key={p?.slug ?? i} className="w-40 shrink-0 snap-start rounded-xl border border-ink-100 bg-white p-2.5">
+              {p ? (
+                <>
+                  <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block aspect-[4/3] rounded-lg bg-[#F7F5F1]"><ProductImage src={productImage(p)} alt="" pad="p-1.5" sizes="160px" /></Link>
+                  <Link to={`/products/${p.slug}`} className="mt-2 block truncate text-[13px] font-semibold">{titleCase(p.name)}</Link>
+                  <p className="truncate text-[11.5px] text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
+                  <QuoteButton product={p} className="btn-sm mt-2 w-full" />
+                </>
+              ) : <span className="skeleton block h-44 rounded-lg" />}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="bg-gradient-to-b from-[#B8986B]/25 to-white to-40% pt-6 lg:pt-8">
+        <div className="page pb-8">
+          <ol aria-label="How OneTrueDose works" className="grid grid-cols-2 gap-4 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-4">
+            {journey.map(({ icon: Icon, t, b }, i) => (
+              <li key={t} className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19} aria-hidden /></span>
+                <span className="min-w-0"><span className="block text-[12px] font-semibold text-brand-700">Step {i + 1}</span><span className="block font-semibold leading-snug">{t}</span><span className="hidden text-[13px] text-ink-600 sm:block">{b}</span></span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-[12px] text-ink-500">{SMALL}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a1: HeroHuman,
   a2: HeroHumanCatalogue,
@@ -483,6 +760,8 @@ export const PHARMACY_HEROES: Record<string, () => JSX.Element> = {
   a6: HeroRing,
   desk: HeroDesk,
   gen6: HeroGenerated,
+  rx: HeroMedicine,
+  counter: HeroCounter,
   s1a: makeStage1Hero("s1a", "#DAD1CD", "light", "lg:object-[100%_30%]"),
   s1b: makeStage1Hero("s1b", "#D5CECB", "light", "lg:object-[100%_30%]"),
   s1c: makeStage1Hero("s1c", "#D4C8BF", "light", "lg:object-[100%_30%]"),

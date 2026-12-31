@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "test:unit": "node --experimental-strip-types --no-warnings scripts/list-commands.test.ts && node --experimental-strip-types --no-warnings scripts/visit.test.ts && node --experimental-strip-types --no-warnings scripts/home-showcase.test.ts"
+    "test:unit": "node --experimental-strip-types --no-warnings scripts/list-commands.test.ts && node --experimental-strip-types --no-warnings scripts/visit.test.ts && node --experimental-strip-types --no-warnings scripts/home-showcase.test.ts && node --experimental-strip-types --no-warnings scripts/counter-stage.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.5",

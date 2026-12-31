@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1280" width="1024" height="1280">
+  <!-- Phone stand-in (preview only). Counter edge at 78% (y=998). -->
+  <defs>
+    <linearGradient id="wall" x1="0" x2="1"><stop offset="0" stop-color="#F3EEE6"/><stop offset="1" stop-color="#ECE4D8"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9AA7E"/><stop offset="1" stop-color="#B8986B"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6D3B2"/><stop offset="1" stop-color="#DCC49E"/></linearGradient>
+    <pattern id="drawers" width="102" height="66" patternUnits="userSpaceOnUse">
+      <rect x="2" y="2" width="98" height="62" rx="3" fill="#DCC6A4" stroke="#C3A880" stroke-width="2"/>
+      <rect x="41" y="28" width="20" height="6" rx="3" fill="#B08646"/>
+    </pattern>
+  </defs>
+  <rect width="1024" height="1280" fill="url(#wall)"/>
+  <rect x="360" y="110" width="664" height="830" fill="#CDB38C"/>
+  <rect x="364" y="114" width="660" height="822" fill="url(#drawers)"/>
+  <path d="M600 560 q80 -50 160 0 l36 380 h-232 z" fill="#1B2C4A"/>
+  <path d="M610 600 q-52 80 -72 190 l34 10 q26 -96 60 -150 z" fill="#1B2C4A"/>
+  <ellipse cx="552" cy="793" rx="26" ry="16" fill="#C79A7B"/>
+  <path d="M750 600 q44 70 40 160 l-34 4 q0 -80 -28 -130 z" fill="#1B2C4A"/>
+  <rect x="716" y="722" width="74" height="96" rx="3" fill="#FAF8F3" transform="rotate(-12 753 770)"/>
+  <ellipse cx="680" cy="470" rx="62" ry="74" fill="#C79A7B"/>
+  <path d="M616 458 q6 -94 70 -88 q62 6 58 94 q-16 -48 -64 -50 q-46 2 -64 44 z" fill="#2A211C"/>
+  <rect x="652" y="536" width="54" height="34" fill="#C79A7B"/>
+  <rect x="0" y="940" width="1024" height="58" fill="url(#top)"/>
+  <rect x="0" y="996" width="1024" height="3" fill="#A8885A"/>
+  <rect x="0" y="999" width="1024" height="281" fill="url(#front)"/>
+</svg>

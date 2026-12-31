@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 864" width="1536" height="864">
+  <!-- Stand-in for "The Dispensary Counter" (preview only, not a photo). Counter edge at 70% (y=605). -->
+  <defs>
+    <linearGradient id="wall" x1="0" x2="1"><stop offset="0" stop-color="#F3EEE6"/><stop offset="1" stop-color="#ECE4D8"/></linearGradient>
+    <linearGradient id="light" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9E3EC"/><stop offset="1" stop-color="#F2EFE9"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9AA7E"/><stop offset="1" stop-color="#B8986B"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6D3B2"/><stop offset="1" stop-color="#DCC49E"/></linearGradient>
+    <pattern id="drawers" width="95" height="61" patternUnits="userSpaceOnUse">
+      <rect x="2" y="2" width="91" height="57" rx="3" fill="#DCC6A4" stroke="#C3A880" stroke-width="2"/>
+      <rect x="38" y="26" width="19" height="5" rx="2.5" fill="#B08646"/>
+    </pattern>
+  </defs>
+  <rect width="1536" height="864" fill="url(#wall)"/>
+  <polygon points="1536,0 1536,560 560,560 900,0" fill="url(#light)"/>
+  <rect x="1410" y="40" width="126" height="520" fill="url(#sky)"/>
+  <rect x="1404" y="40" width="8" height="520" fill="#CDBFAA"/>
+  <rect x="822" y="68" width="572" height="494" fill="#CDB38C"/>
+  <rect x="826" y="72" width="570" height="488" fill="url(#drawers)"/>
+  <rect x="1012" y="255" width="91" height="40" rx="3" fill="#E4D2B3" stroke="#C3A880" stroke-width="2"/>
+  <!-- pharmacist silhouette -->
+  <path d="M1120 330 q60 -40 120 0 l28 240 h-176 z" fill="#1B2C4A"/>
+  <path d="M1128 360 q-40 60 -56 140 l26 8 q20 -70 46 -110 z" fill="#1B2C4A"/>
+  <ellipse cx="1076" cy="503" rx="20" ry="13" fill="#C79A7B"/>
+  <path d="M1232 360 q34 50 30 120 l-26 4 q0 -60 -22 -100 z" fill="#1B2C4A"/>
+  <rect x="1206" y="452" width="56" height="74" rx="3" fill="#FAF8F3" transform="rotate(-12 1234 489)"/>
+  <ellipse cx="1180" cy="262" rx="46" ry="56" fill="#C79A7B"/>
+  <path d="M1132 252 q4 -70 52 -66 q48 4 44 70 q-12 -36 -48 -38 q-34 2 -48 34 z" fill="#2A211C"/>
+  <rect x="1160" y="312" width="40" height="26" fill="#C79A7B"/>
+  <!-- counter -->
+  <rect x="0" y="560" width="1536" height="45" fill="url(#top)"/>
+  <rect x="0" y="603" width="1536" height="3" fill="#A8885A"/>
+  <rect x="0" y="606" width="1536" height="258" fill="url(#front)"/>
+  <g stroke="#B39264" stroke-width="1.5" opacity=".5">
+    <line x1="0" y1="660" x2="1536" y2="668"/><line x1="0" y1="730" x2="1536" y2="722"/><line x1="0" y1="800" x2="1536" y2="806"/>
+  </g>
+</svg>

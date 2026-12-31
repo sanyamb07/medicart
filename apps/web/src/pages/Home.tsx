@@ -187,6 +187,7 @@ export default function Home() {
     if (direction === "c") return <DirectionAtelier />;
     if (direction === "d") return <DirectionPharmacy />;
     if (direction === "e") return <DirectionPharmacy palette="a" />;
+    if (direction === "f") return <DirectionPharmacy palette="home-f" />;
     return (
       <div>
         <OtdHero />
