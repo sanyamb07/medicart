@@ -44,7 +44,7 @@ function Card({ p }: { p: Product }) {
       <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="relative block aspect-square overflow-hidden rounded-xl bg-white">
         <ProductImage src={productImage(p)} alt="" pad="p-3" sizes="(min-width:1024px) 220px, 45vw" />
       </Link>
-      {p.requiresPrescription && <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-md bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-800">Rx · prescription medicine</span>}
+      {p.requiresPrescription && <span className="mt-3 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-800">Rx · prescription</span>}
       <Link to={`/products/${p.slug}`} className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
       <p className="mt-0.5 truncate text-[13px] text-ink-600">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
       <p className="truncate text-[12px] text-ink-500">{p.manufacturer ?? "\u00a0"}</p>
@@ -331,8 +331,8 @@ function Closing() {
   );
 }
 
-export default function DirectionPharmacy() {
-  useDirectionChrome("home-d");
+export default function DirectionPharmacy({ palette = "home-d" }: { palette?: string }) {
+  useDirectionChrome(palette);
   const packs = usePhotoPacks();
   return (
     <div className="bg-white">

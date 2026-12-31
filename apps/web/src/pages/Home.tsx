@@ -181,11 +181,12 @@ export default function Home() {
   // catalogue is shown as a sourcing range, not as consumer shelves.
   if (QUOTES_ONLY) {
     // Design review only (dev server): ?home=a|b|c shows a full-homepage direction.
-    const direction = import.meta.env.DEV && typeof document !== "undefined" ? document.documentElement.dataset.home : undefined;
+    const direction = (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") && typeof document !== "undefined" ? document.documentElement.dataset.home : undefined;
     if (direction === "a") return <DirectionIndex />;
     if (direction === "b") return <DirectionWall />;
     if (direction === "c") return <DirectionAtelier />;
     if (direction === "d") return <DirectionPharmacy />;
+    if (direction === "e") return <DirectionPharmacy palette="a" />;
     return (
       <div>
         <OtdHero />

@@ -13,7 +13,8 @@ document.documentElement.dataset.build = import.meta.env.VITE_BUILD_REV ?? "dev"
 
 // Design review only (dev server): ?palette=a..f and ?hero=1..5 preview the
 // colour and hero concepts; the choice is kept while browsing.
-if (import.meta.env.DEV) {
+// VITE_DESIGN_PREVIEW=1 makes a scratch build with the previews, for Lighthouse.
+if (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") {
   void import("./styles/palette-preview.css");
   const q = new URLSearchParams(location.search);
   for (const key of ["palette", "hero", "home"]) {

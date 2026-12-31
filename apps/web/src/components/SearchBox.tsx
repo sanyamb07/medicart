@@ -245,7 +245,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   const productCount = options.filter((o) => o.kind === "product").length;
 
   return (
-    <div ref={root} className="relative w-full">
+    <div ref={root} className="relative w-full text-ink-900">
       <div
         className={`relative flex items-center bg-white transition-shadow ${
           hero
