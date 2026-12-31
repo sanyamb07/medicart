@@ -5,6 +5,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles, Search } from "lucide-react";
 import { OPEN_SUPPORT } from "../lib/support";
+import { isCounterHome } from "../lib/homeVariant";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
@@ -108,7 +109,7 @@ export default function Header() {
   // two search bars at once; it appears as soon as the hero scrolls away.
   // Design preview ?home=g: phones get the hero's own search, so the header
   // row is not drawn on the home page (decided up front: no layout shift).
-  const phoneHeroSearch = location.pathname === "/" && typeof document !== "undefined" && document.documentElement.dataset.home === "g";
+  const phoneHeroSearch = location.pathname === "/" && isCounterHome();
   const [heroSearchVisible, setHeroSearchVisible] = useState(phoneHeroSearch);
   useEffect(() => {
     if (location.pathname !== "/" || typeof IntersectionObserver === "undefined") {
@@ -191,7 +192,8 @@ export default function Header() {
                     tabIndex={phoneHeroVisible ? -1 : undefined}
                     onClick={() => {
                       window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-                      setTimeout(() => document.querySelector<HTMLInputElement>("#hero-search-m input")?.focus(), 350);
+                      // The hero holds a phone and a wider search box; CSS shows one. Focus that one.
+                      setTimeout(() => [...document.querySelectorAll<HTMLInputElement>("#hero-search-m input")].find((i) => i.offsetParent !== null)?.focus(), 350);
                     }}
                     className={`icon-btn text-ink-800 transition-opacity md:hidden ${phoneHeroVisible ? "pointer-events-none opacity-0" : "opacity-100"}`}
                   >

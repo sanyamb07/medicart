@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ChevronRight, ClipboardList, Factory, FileText, Globe2, Mail, MessageCircle, ShieldCheck, Sparkles, X } from "lucide-react";
 import QuoteButton from "../../components/QuoteButton";
@@ -11,6 +11,8 @@ import { quoteList, useQuoteList } from "../../lib/quote";
 import type { Product } from "../../types";
 import { GUIDES, SMALL, fmt, useCatalogueFacts, useCategoryPacks, useContact, usePhotoPacks } from "./shared";
 import { PHARMACY_HEROES } from "./PharmacyHeroes";
+import { previewCounterHero, previewTreatment } from "../../lib/homeVariant";
+import { AnnotatedListing, ClosingPanel, HeroDetail, ListOnLacquer, STONE, WALNUT, WALNUT_DARK, STONE_EDGE } from "./CounterTreatments";
 
 // Direction D, "Counter to Catalogue" (owner-approved 31 Dec 2026; design
 // preview ?home=g). The approved counter-final hero, then three steps of the
@@ -25,15 +27,6 @@ const WALL = "#F1EBE2";
 const OAK = "#B8986B";
 const INK = "text-brand-950";
 
-/** Homepage colours (teal + navy) on this page only; the site header and footer stay. */
-function usePalette(palette: string) {
-  useEffect(() => {
-    const el = document.documentElement;
-    const before = el.dataset.palette;
-    el.dataset.palette = palette;
-    return () => { if (before) el.dataset.palette = before; else delete el.dataset.palette; };
-  }, [palette]);
-}
 
 function Kicker({ n, children }: { n: number; children: string }) {
   return (
@@ -54,15 +47,16 @@ function Photo({ src, srcSet, alt, aspect, position = "50% 50%", standIn, classN
   );
 }
 
-function PackCard({ p }: { p: Product | null }) {
+function PackCard({ p, even = false }: { p: Product | null; even?: boolean }) {
   if (!p) return <span className="skeleton block h-[19.5rem] rounded-2xl" />;
   return (
     <div className="flex h-full flex-col rounded-2xl bg-white p-3 ring-1 ring-black/[0.06] shadow-[0_1px_0_rgba(0,0,0,0.04),-6px_12px_22px_-16px_rgba(60,40,20,0.5)] transition-transform motion-safe:hover:-translate-y-0.5">
-      <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block aspect-[4/3] rounded-xl bg-[#F7F5F1]">
+      <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className={`block aspect-[4/3] rounded-xl bg-[#F7F5F1] ${even ? "overflow-hidden" : ""}`}>
         <ProductImage src={productImage(p)} alt="" pad="p-2" sizes="(min-width: 1024px) 200px, 60vw" />
       </Link>
-      {p.requiresPrescription && <span className="mt-2.5 w-fit rounded-md bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-800">{RX_TAG}</span>}
-      <Link to={`/products/${p.slug}`} className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+      {even ? <span className="mt-2.5 block h-5">{p.requiresPrescription && <span className="inline-block rounded-md bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-800">{RX_TAG}</span>}</span>
+        : p.requiresPrescription && <span className="mt-2.5 w-fit rounded-md bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-800">{RX_TAG}</span>}
+      <Link to={`/products/${p.slug}`} className={`mt-1.5 line-clamp-2 ${even ? "min-h-[2.6em]" : ""} text-[15px] font-semibold leading-snug text-ink-900 hover:text-brand-700`}>{titleCase(p.name)}</Link>
       <p className="truncate text-[13px] text-ink-600">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
       <div className="mt-auto pt-3"><QuoteButton product={p} className="btn-sm w-full" /></div>
     </div>
@@ -71,7 +65,7 @@ function PackCard({ p }: { p: Product | null }) {
 
 // 1. FIND IT: the catalogue set out on a counter. Group chips swap which real
 // products (genuine pack photos only) stand on the oak.
-function FindIt() {
+function FindIt({ tv }: { tv?: string }) {
   const f = useCatalogueFacts();
   const cats = f.categories;
   const [slug, setSlug] = useState<string | null>(null);
@@ -107,10 +101,12 @@ function FindIt() {
       </div>
 
       {/* the counter: a wall with a level oak edge; the cards stand on it (stand-in for photo X2) */}
-      <div className="relative mt-6" style={{ background: `linear-gradient(to bottom, ${WALL} 0, ${WALL} 62%, #A8885A 62%, ${OAK} calc(62% + 3px), #C9AD82 100%)` }}>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[62%] opacity-[0.35]" style={{ backgroundImage: "repeating-linear-gradient(90deg, transparent 0 calc(16.66% - 2px), rgba(120,90,50,0.18) calc(16.66% - 2px) 16.66%), repeating-linear-gradient(180deg, transparent 0 calc(25% - 2px), rgba(120,90,50,0.14) calc(25% - 2px) 25%)" }} />
+      <div className="relative mt-6" style={{ background: tv
+        ? `linear-gradient(to bottom, ${STONE} 0, ${STONE} 62%, ${STONE_EDGE} 62%, ${STONE_EDGE} calc(62% + 10px), ${WALNUT} calc(62% + 10px), ${WALNUT_DARK} 100%)`
+        : `linear-gradient(to bottom, ${WALL} 0, ${WALL} 62%, #A8885A 62%, ${OAK} calc(62% + 3px), #C9AD82 100%)` }}>
+        <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-[62%] opacity-[0.35] ${tv ? "hidden" : ""}`} style={{ backgroundImage: "repeating-linear-gradient(90deg, transparent 0 calc(16.66% - 2px), rgba(120,90,50,0.18) calc(16.66% - 2px) 16.66%), repeating-linear-gradient(180deg, transparent 0 calc(25% - 2px), rgba(120,90,50,0.14) calc(25% - 2px) 25%)" }} />
         <ul key={active} aria-label={current ? `${current.name}: medicines with the maker's pack photo` : "Medicines"} className="no-scrollbar page relative flex snap-x snap-mandatory gap-3 overflow-x-auto pb-8 pt-8 motion-safe:animate-[otd-hero-in_0.4s_ease-out_both] sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible lg:grid-cols-6 lg:pb-10 lg:pt-10">
-          {list.map((p, i) => <li key={p?.slug ?? i} className="w-[62%] shrink-0 snap-start min-[480px]:w-[42%] sm:w-auto"><PackCard p={p} /></li>)}
+          {list.map((p, i) => <li key={p?.slug ?? i} className="w-[62%] shrink-0 snap-start min-[480px]:w-[42%] sm:w-auto"><PackCard p={p} even={!!tv} /></li>)}
         </ul>
         {current && (
           <div className="page relative pb-6">
@@ -126,7 +122,7 @@ function FindIt() {
 
 // 2. CHECK IT: one real listing, read the way a buyer reads it, next to the
 // guides that help check a supplier.
-function CheckIt() {
+function CheckIt({ tv }: { tv?: string }) {
   const packs = usePhotoPacks();
   const p = packs[2] ?? packs[0] ?? null;
   const maker = p ? (p.manufacturer ?? p.maker?.name ?? null) : null;
@@ -146,7 +142,7 @@ function CheckIt() {
         <h2 id="g-check" className={`mt-3 text-[1.75rem] font-bold leading-tight tracking-[-0.025em] sm:text-[2.25rem] ${INK}`}>Know exactly what you're asking for</h2>
         <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">Every listing shows what the pack says: composition, strength, pack size and the company behind it. Here is one, as it appears in the catalogue.</p>
 
-        <div className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-ink-200 sm:p-5">
+        {!tv && <div className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-ink-200 sm:p-5">
           {p ? (
             <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
               <Link to={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="block aspect-[4/3] rounded-xl bg-[#F7F5F1] sm:aspect-square"><ProductImage src={productImage(p)} alt="" pad="p-2" sizes="160px" /></Link>
@@ -164,7 +160,7 @@ function CheckIt() {
               </div>
             </div>
           ) : <span className="skeleton block h-48 rounded-xl" />}
-        </div>
+        </div>}
 
         <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-500">Checking a supplier</p>
         <ul className="mt-2 divide-y divide-ink-200 border-y border-ink-200">
@@ -180,13 +176,13 @@ function CheckIt() {
         </ul>
         <Link to="/guides" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All buyer guides <ArrowRight size={14} aria-hidden /></Link>
       </div>
-      <Photo src="/img/photos/guides-800.webp" srcSet="/img/photos/guides-800.webp 800w, /img/photos/guides-1200.webp 1200w, /img/photos/guides-1600.webp 1600w" alt="" aspect="aspect-[4/3] lg:aspect-[4/5]" position="50% 40%" standIn="X3, documents" className="max-sm:hidden" />
+      {tv ? <AnnotatedListing p={p} /> : <Photo src="/img/photos/guides-800.webp" srcSet="/img/photos/guides-800.webp 800w, /img/photos/guides-1200.webp 1200w, /img/photos/guides-1600.webp 1600w" alt="" aspect="aspect-[4/3] lg:aspect-[4/5]" position="50% 40%" standIn="X3, documents" className="max-sm:hidden" />}
     </section>
   );
 }
 
 // 3. LIST IT: the live quote list and what honestly happens after sending.
-function ListIt() {
+function ListIt({ tv }: { tv?: string }) {
   const lines = useQuoteList();
   const c = useContact();
   const n = lines.length;
@@ -195,6 +191,44 @@ function ListIt() {
     { icon: ClipboardList, t: "A licensed supplier quotes", b: "Price, availability and delivery come from the supplier's quotation. Nothing is charged on OneTrueDose." },
     { icon: Globe2, t: "Your regulator decides", b: "Whether a product may be imported or sold in your market is for your own regulator." },
   ];
+  const listCard = (
+  <section aria-label="Your quote list" className={`${tv === "a" ? "shadow-[0_18px_40px_-20px_rgba(0,0,0,0.55)]" : "mt-6"} rounded-2xl bg-white p-4 ring-1 ring-ink-200 sm:p-5`}>
+    <div className="flex items-center justify-between">
+      <p className="flex items-center gap-2 font-semibold"><ClipboardList size={18} className="text-brand-600" aria-hidden /> Your list</p>
+      <span className="text-sm text-ink-500">{n} {n === 1 ? "medicine" : "medicines"}</span>
+    </div>
+    {n === 0 ? (
+      <p className="mt-2 text-[14px] leading-relaxed text-ink-600">Empty for now. Tap "Add to quote" on any medicine above, or search for one.</p>
+    ) : (
+      <ul className="mt-3 divide-y divide-ink-100">
+        {lines.slice(-4).reverse().map((l) => (
+          <li key={l.slug} className="flex items-center gap-3 py-2 text-[14px] motion-safe:animate-[otd-hero-in_0.35s_ease-out_both]">
+            <Link to={`/products/${l.slug}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
+            <span className="shrink-0 tabular-nums text-ink-500">Qty {fmt(l.qty)}</span>
+            <button type="button" onClick={() => quoteList.remove(l.slug)} aria-label={`Remove ${titleCase(l.name)}`} className="icon-btn h-9 w-9 text-ink-400 hover:text-ink-700"><X size={16} aria-hidden /></button>
+          </li>
+        ))}
+        {n > 4 && <li className="py-2 text-[13px] text-ink-500">and {n - 4} more</li>}
+      </ul>
+    )}
+    {tv ? (
+      // P0-4 proposal (audit section 7 wording): one primary action, then one plain line per route.
+      <div className="mt-4">
+        <Link to="/quote" className={`btn w-full sm:w-auto ${n ? "btn-primary" : "bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400"}`}>{n ? "Review and send your list" : "Open your list"} <ArrowRight size={16} aria-hidden /></Link>
+        <ul className="mt-3 space-y-1.5 text-[14px] text-ink-600">
+          <li>Licensed business outside India? <Link to="/business-enquiry" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Use the business enquiry form.</Link></li>
+          <li>Buying in India? <Link to="/quote?country=IN" className="font-semibold text-brand-700 underline-offset-2 hover:underline">Send your list here.</Link></li>
+        </ul>
+      </div>
+    ) : (
+    <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
+      <Link to="/quote" className={`btn ${n ? "btn-primary" : "bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400"}`}>{n ? "Review and send" : "Open your list"} <ArrowRight size={16} aria-hidden /></Link>
+      <Link to="/business-enquiry" className="btn bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400">Start a business enquiry</Link>
+      <Link to="/quote?country=IN" className="btn bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400">Enquire from India</Link>
+    </div>
+    )}
+  </section>
+  );
   return (
     <section aria-labelledby="g-list" className="bg-[#F6F1E9]">
       <div className="page grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-14">
@@ -203,31 +237,7 @@ function ListIt() {
           <h2 id="g-list" className={`mt-3 text-[1.75rem] font-bold leading-tight tracking-[-0.025em] sm:text-[2.25rem] ${INK}`}>One list. One enquiry.</h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">Add every medicine with its quantity. The list stays on your device until you send it. An enquiry is not an order.</p>
 
-          <section aria-label="Your quote list" className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-ink-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 font-semibold"><ClipboardList size={18} className="text-brand-600" aria-hidden /> Your list</p>
-              <span className="text-sm text-ink-500">{n} {n === 1 ? "medicine" : "medicines"}</span>
-            </div>
-            {n === 0 ? (
-              <p className="mt-2 text-[14px] leading-relaxed text-ink-600">Empty for now. Tap "Add to quote" on any medicine above, or search for one.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-ink-100">
-                {lines.slice(-4).reverse().map((l) => (
-                  <li key={l.slug} className="flex items-center gap-3 py-2 text-[14px] motion-safe:animate-[otd-hero-in_0.35s_ease-out_both]">
-                    <Link to={`/products/${l.slug}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand-700">{titleCase(l.name)}</Link>
-                    <span className="shrink-0 tabular-nums text-ink-500">Qty {fmt(l.qty)}</span>
-                    <button type="button" onClick={() => quoteList.remove(l.slug)} aria-label={`Remove ${titleCase(l.name)}`} className="icon-btn h-9 w-9 text-ink-400 hover:text-ink-700"><X size={16} aria-hidden /></button>
-                  </li>
-                ))}
-                {n > 4 && <li className="py-2 text-[13px] text-ink-500">and {n - 4} more</li>}
-              </ul>
-            )}
-            <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-              <Link to="/quote" className={`btn ${n ? "btn-primary" : "bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400"}`}>{n ? "Review and send" : "Open your list"} <ArrowRight size={16} aria-hidden /></Link>
-              <Link to="/business-enquiry" className="btn bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400">Start a business enquiry</Link>
-              <Link to="/quote?country=IN" className="btn bg-white text-ink-900 ring-1 ring-ink-300 hover:ring-ink-400">Enquire from India</Link>
-            </div>
-          </section>
+          {tv !== "a" && listCard}
 
           <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-500">After you send it</p>
           <ol className="mt-3 space-y-3">
@@ -246,7 +256,7 @@ function ListIt() {
             </p>
           )}
         </div>
-        <Photo src="/img/generated-preview/s2b-list-1536.webp" srcSet="/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w" alt="" aspect="aspect-[16/10] sm:aspect-[4/3] lg:aspect-[4/5]" position="72% 45%" standIn="X1, people checking a list" className="lg:order-1" />
+        {tv === "a" ? <ListOnLacquer>{listCard}</ListOnLacquer> : tv === "b" ? <HeroDetail /> : <Photo src="/img/generated-preview/s2b-list-1536.webp" srcSet="/img/generated-preview/s2b-list-960.webp 960w, /img/generated-preview/s2b-list-1536.webp 1536w" alt="" aspect="aspect-[16/10] sm:aspect-[4/3] lg:aspect-[4/5]" position="72% 45%" standIn="X1, people checking a list" className="lg:order-1" />}
       </div>
     </section>
   );
@@ -291,7 +301,7 @@ function MakersAndCountries() {
   );
 }
 
-function Closing() {
+function Closing({ tv }: { tv?: string }) {
   const c = useContact();
   return (
     <section aria-labelledby="g-close" className="page pb-16 sm:pb-20">
@@ -308,23 +318,25 @@ function Closing() {
             {c.aiEnabled && <li><button type="button" onClick={c.openAssistant} className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"><Sparkles size={15} aria-hidden /> Ask OneTrueDose AI</button></li>}
           </ul>
         </div>
-        <Photo src="/img/generated-preview/s2a-drawer-1536.webp" srcSet="/img/generated-preview/s2a-drawer-960.webp 960w, /img/generated-preview/s2a-drawer-1536.webp 1536w" alt="" aspect="aspect-[4/3] lg:aspect-auto lg:min-h-full" position="88% 60%" standIn="X5, a list being written" className="rounded-none max-sm:hidden" />
+        {tv ? <ClosingPanel /> : <Photo src="/img/generated-preview/s2a-drawer-1536.webp" srcSet="/img/generated-preview/s2a-drawer-960.webp 960w, /img/generated-preview/s2a-drawer-1536.webp 1536w" alt="" aspect="aspect-[4/3] lg:aspect-auto lg:min-h-full" position="88% 60%" standIn="X5, a list being written" className="rounded-none max-sm:hidden" />}
       </div>
     </section>
   );
 }
 
 export default function DirectionCounter() {
-  usePalette("home-f");
-  const Hero = PHARMACY_HEROES[(typeof document !== "undefined" && document.documentElement.dataset.hero?.startsWith("g-") && document.documentElement.dataset.hero) || "counter-g"] ?? PHARMACY_HEROES["counter-g"];
+  const tv = previewTreatment();
+  const Hero = PHARMACY_HEROES[previewCounterHero() ?? "counter-g"] ?? PHARMACY_HEROES["counter-g"];
   return (
-    <div className="bg-[#FBF8F3]">
+    // The counter home's colours (teal actions, navy depth) apply inside this
+    // wrapper only, from the first byte of HTML: header, footer and inner pages keep theirs.
+    <div data-home-palette="home-f" className="bg-[#FBF8F3]">
       <Hero />
-      <FindIt />
-      <CheckIt />
-      <ListIt />
+      <FindIt tv={tv} />
+      <CheckIt tv={tv} />
+      <ListIt tv={tv} />
       <MakersAndCountries />
-      <Closing />
+      <Closing tv={tv} />
     </div>
   );
 }

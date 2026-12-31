@@ -725,8 +725,6 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
   const popularFrom = opts.steps ? "xl:flex" : fade ? "min-[1366px]:flex" : "min-[1700px]:flex";
   return function HeroCounter() {
     const quick = useQuickSearches();
-    // decided once, before the first paint: no swap, no layout shift
-    const [wideSearch] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches);
     const packs = usePhotoPacks().slice(0, 6);
     const c = useContact();
     const pk = (i: number) => packs[i] ?? null;
@@ -753,7 +751,7 @@ function makeCounterHero(desktop: CounterImage, phone: CounterImage, standIn = f
                 {opts.mobileSearch && (
                   <div className="xl:hidden">
                     {/* phones: the compact box (its placeholder fits); tablets: the large one */}
-                    <div id="hero-search-m" className="mt-3 max-w-xl rounded-xl bg-white shadow-[0_8px_24px_-16px_rgba(40,25,10,0.5)] sm:mt-4 sm:rounded-none sm:bg-transparent sm:shadow-none">{wideSearch ? <SearchBox variant="hero" /> : <SearchBox />}</div>
+                    <div id="hero-search-m" className="mt-3 max-w-xl rounded-xl bg-white shadow-[0_8px_24px_-16px_rgba(40,25,10,0.5)] sm:mt-4 sm:rounded-none sm:bg-transparent sm:shadow-none"><div className="sm:hidden"><SearchBox /></div><div className="hidden sm:block"><SearchBox variant="hero" /></div></div>
                     <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-2.5 sm:px-0" role="group" aria-label={quick.label.replace(":", "") + " searches"}>
                       <span className="shrink-0 text-[13px] text-ink-500">{quick.label}</span>
                       {quick.items.map((q) => <button key={q} type="button" onClick={() => quick.go(q)} className="shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-medium leading-6 text-ink-800 ring-1 ring-ink-200 hover:ring-brand-300">{q}</button>)}

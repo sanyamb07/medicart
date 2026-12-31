@@ -10,6 +10,8 @@ import type { Product } from "./types";
 // Public catalogue data only: nothing about a visitor is fetched at build time.
 const PUBLIC_QUERIES = new Set([
   "storefront", "markets", "categories", "category", "brands", "makers", "maker", "products", "products-by-slug", "product", "product-info", "alternatives", "ingredient",
+  // The counter home (Direction D): catalogue counts, makers and group cards.
+  "dir-total", "dir-photo-total", "dir-cat-packs", "manufacturers",
 ]);
 
 const isPublic = (q: Query) =>

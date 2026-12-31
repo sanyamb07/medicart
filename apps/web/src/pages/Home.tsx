@@ -44,7 +44,7 @@ import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING } from "../lib/features";
+import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING, HOME_VARIANT } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
 import { Concept1Editorial, Concept2Cinematic, Concept3CatalogueWall, Concept4Minimal, Concept5BoldType, Concept6People, Concept7Discovery, Concept8PackField } from "../components/heroes/HeroConcepts";
@@ -54,6 +54,7 @@ import DirectionWall from "./home-directions/DirectionWall";
 import DirectionAtelier from "./home-directions/DirectionAtelier";
 import DirectionPharmacy from "./home-directions/DirectionPharmacy";
 import DirectionCounter from "./home-directions/DirectionCounter";
+import { previewHome } from "../lib/homeVariant";
 import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
@@ -182,14 +183,14 @@ export default function Home() {
   // catalogue is shown as a sourcing range, not as consumer shelves.
   if (QUOTES_ONLY) {
     // Design review only (dev server): ?home=a|b|c shows a full-homepage direction.
-    const direction = (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") && typeof document !== "undefined" ? document.documentElement.dataset.home : undefined;
+    const direction = previewHome();
     if (direction === "a") return <DirectionIndex />;
     if (direction === "b") return <DirectionWall />;
     if (direction === "c") return <DirectionAtelier />;
     if (direction === "d") return <DirectionPharmacy />;
     if (direction === "e") return <DirectionPharmacy palette="a" />;
     if (direction === "f") return <DirectionPharmacy palette="home-f" />;
-    if (direction === "g") return <DirectionCounter />;
+    if (direction === "g" || (!direction && HOME_VARIANT === "counter")) return <DirectionCounter />;
     return (
       <div>
         <OtdHero />

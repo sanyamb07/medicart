@@ -17,7 +17,7 @@ document.documentElement.dataset.build = import.meta.env.VITE_BUILD_REV ?? "dev"
 if (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") {
   void import("./styles/palette-preview.css");
   const q = new URLSearchParams(location.search);
-  for (const key of ["palette", "hero", "home"]) {
+  for (const key of ["palette", "hero", "home", "gv"]) {
     const v = q.get(key) ?? sessionStorage.getItem(`preview-${key}`);
     if (v) {
       sessionStorage.setItem(`preview-${key}`, v);
