@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type JSX, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, Building2, ClipboardList, FileText, Mail, MessageCircle, Pause, Pill, Play, Search as SearchIcon, Send } from "lucide-react";
 import { RX_TAG } from "../../lib/features";

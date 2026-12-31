@@ -456,7 +456,7 @@ function Hero() {
               : "Search by brand or salt, compare every brand with the same composition, and see MRP next to our price. Prescription items are checked by a pharmacist before they ship."}
           </p>
 
-          <div className={`mt-6 sm:mt-8 ${dark ? "max-w-xl" : "max-w-2xl"}`}>
+          <div className="mt-6 max-w-2xl sm:mt-8">
             {/* Desktop: the hero owns the search (the header copy hides while
                 this is visible). Phones and tablets use the header search. */}
             <div id="hero-search" className="hidden lg:block">
