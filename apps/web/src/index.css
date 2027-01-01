@@ -351,12 +351,12 @@
 @media (min-width: 768px) {
   .arch-disc {
     aspect-ratio: 1000 / 864;
-    background: url("/img/otd-premium/h2-640.webp") right bottom / contain no-repeat;
-    background-image: image-set(url("/img/otd-premium/h2-640.webp") 1x, url("/img/otd-premium/h2-1000.webp") 2x);
+    background: url("/img/otd-premium/h3-640.webp") right bottom / contain no-repeat;
+    background-image: image-set(url("/img/otd-premium/h3-640.webp") 1x, url("/img/otd-premium/h3-1000.webp") 2x);
   }
 }
 @media (min-width: 1280px) {
   .arch-disc {
-    background-image: url("/img/otd-premium/h2-1000.webp");
+    background-image: url("/img/otd-premium/h3-1000.webp");
   }
 }

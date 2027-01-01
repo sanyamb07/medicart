@@ -25,6 +25,7 @@ import {
   PackageCheck,
   ShieldCheck,
   ClipboardList,
+  Pill,
   ShoppingCart,
   Thermometer,
   Truck,
@@ -1759,15 +1760,21 @@ function QuoteListCard({ className = "" }: { className?: string }) {
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-900"><ClipboardList size={16} className="text-brand-700" /> Quote list</span>
         <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs font-medium text-ink-600">Example</span>
       </div>
+      {/* Three real, active catalogue products (owner request, 1 Jan 2027);
+          the card stays marked "Example". */}
       <ul className="mt-3 space-y-2.5">
-        {[0.72, 0.58, 0.66].map((w, i) => (
-          <li key={i} className="flex items-center gap-3">
-            <span className="h-8 w-8 shrink-0 rounded-lg bg-ink-100" />
-            <span className="flex-1 space-y-1.5">
-              <span className="block h-2 rounded-full bg-ink-200" style={{ width: `${w * 100}%` }} />
-              <span className="block h-2 w-1/3 rounded-full bg-ink-100" />
+        {[
+          { name: "Azee 500mg", generic: "Azithromycin", qty: 10 },
+          { name: "Lipidator 10mg", generic: "Atorvastatin", qty: 5 },
+          { name: "Pantosec 40mg", generic: "Pantoprazole", qty: 20 },
+        ].map((m) => (
+          <li key={m.name} className="flex items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700"><Pill size={15} /></span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[13px] font-semibold text-ink-900">{m.name}</span>
+              <span className="block truncate text-xs text-ink-500">{m.generic}</span>
             </span>
-            <span className="h-6 w-10 rounded-md bg-ink-100" />
+            <span className="rounded-md bg-ink-100 px-2 py-1 text-xs font-semibold tabular text-ink-700">× {m.qty}</span>
           </li>
         ))}
       </ul>
@@ -1870,7 +1877,7 @@ const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAE
 
 // minWidth: the image is only fetched at or above that viewport width (the
 // layout hides it below), so phones never download desktop-only photos.
-function ArchImg({ name, widths, sizes, alt = "", eager = false, className = "", minWidth }: { name: string; widths: number[]; sizes: string; alt?: string; eager?: boolean; className?: string; minWidth?: number }) {
+function ArchImg({ name, widths, sizes, alt = "", eager = false, className = "", minWidth, tablet }: { name: string; widths: number[]; sizes: string; alt?: string; eager?: boolean; className?: string; minWidth?: number; tablet?: { name: string; widths: number[]; maxWidth: number } }) {
   const max = widths[widths.length - 1];
   const srcSet = widths.map((w) => `/img/otd-premium/${name}-${w}.webp ${w}w`).join(", ");
   const img = (
@@ -1888,6 +1895,8 @@ function ArchImg({ name, widths, sizes, alt = "", eager = false, className = "",
   if (!minWidth) return img;
   return (
     <picture>
+      {/* Optional art-directed version for tablets (minWidth to tablet.maxWidth). */}
+      {tablet && <source media={`(min-width: ${minWidth}px) and (max-width: ${tablet.maxWidth}px)`} srcSet={tablet.widths.map((w) => `/img/otd-premium/${tablet.name}-${w}.webp ${w}w`).join(", ")} sizes={sizes} type="image/webp" />}
       <source media={`(min-width: ${minWidth}px)`} srcSet={srcSet} sizes={sizes} type="image/webp" />
       {img}
     </picture>
@@ -1938,7 +1947,7 @@ function ArchTop() {
                 Medicine quotes, <span className="whitespace-nowrap text-brand-700">in one list.</span>
               </h1>
               <picture className="-mr-4 block w-[clamp(8.5rem,42vw,13.5rem)] md:hidden">
-                <source media="(max-width: 767px)" srcSet="/img/otd-premium/h2-360.webp 360w, /img/otd-premium/h2-520.webp 520w" sizes="42vw" type="image/webp" />
+                <source media="(max-width: 767px)" srcSet="/img/otd-premium/h3-360.webp 360w, /img/otd-premium/h3-520.webp 520w" sizes="42vw" type="image/webp" />
                 <img src={BLANK_GIF} alt="" width={360} height={311} fetchPriority="high" decoding="async" className="pointer-events-none block h-auto w-full" />
               </picture>
             </div>
@@ -1997,6 +2006,10 @@ function ArchBenefits() {
   );
 }
 
+// Category thumbnails (GPT Image 2.6 Sunburst still lifes, 1 Jan 2027; no
+// packaging or text). A category without an entry simply shows no picture.
+const CATEGORY_THUMBS = new Set(["antibiotics", "cold-immunity", "diabetes-care", "digestive-care", "pain-relief", "skin-care", "vitamins-supplements"]);
+
 function ArchCategories({ categories, loading }: { categories: Category[] | undefined; loading: boolean }) {
   const list = (categories ?? []).filter((c) => (c.productCount ?? 0) > 0).slice(0, 8);
   const filler = list.length % 2;
@@ -2014,12 +2027,28 @@ function ArchCategories({ categories, loading }: { categories: Category[] | unde
           {loading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-20 bg-white" />)}
           {list.map((c) => (
             <li key={c.slug} className="bg-white">
-              <Link to={categoryPath(c.slug)} className="group flex h-full items-center justify-between gap-3 p-4 transition-colors hover:bg-brand-50 lg:p-6">
+              <Link to={categoryPath(c.slug)} className="group relative flex h-full items-end justify-between gap-3 p-4 transition-colors hover:bg-brand-50 lg:p-6">
+                <span className="flex min-w-0 flex-1 flex-col gap-2.5 lg:gap-3">
+                {CATEGORY_THUMBS.has(c.slug) && (
+                  <img
+                    src={`/img/categories-v1/${c.slug}-192.webp`}
+                    srcSet={`/img/categories-v1/${c.slug}-96.webp 96w, /img/categories-v1/${c.slug}-192.webp 192w`}
+                    sizes="(min-width: 1024px) 64px, 48px"
+                    width={192}
+                    height={192}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-black/5 lg:h-16 lg:w-16"
+                  />
+                )}
                 <span className="min-w-0">
-                  <span className="block truncate font-display font-bold text-ink-900 sm:text-[17px]">{titleCase(c.name)}</span>
+                  <span className="line-clamp-2 block font-display font-bold leading-snug text-ink-900 sm:text-[17px]">{titleCase(c.name)}</span>
                   <span className="text-xs text-ink-500 tabular">{c.productCount} products</span>
                 </span>
-                <ArrowRight size={17} className="shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+                {/* Phones: the arrow sits beside the picture so a long name gets the full tile width. */}
+                <ArrowRight size={17} className="absolute right-4 top-4 shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5 sm:static" aria-hidden />
               </Link>
             </li>
           ))}
@@ -2067,7 +2096,7 @@ function ArchOneEnquiry() {
     <section aria-labelledby="biz-title" className={MINT}>
      <div className="page grid gap-8 py-12 sm:py-16 md:grid-cols-2 md:items-center lg:gap-14 lg:py-20">
       <div className="relative hidden min-h-[26rem] overflow-hidden rounded-[1.75rem] bg-brand-800 md:block">
-        <ArchImg minWidth={768} name="a1" widths={[480, 800]} sizes="(min-width: 768px) 45vw, 100vw" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
+        <ArchImg minWidth={768} name="q1b" widths={[640, 1200]} tablet={{ name: "q1tb", widths: [480, 960], maxWidth: 1279 }} sizes="(min-width: 768px) 45vw, 100vw" className="absolute inset-0 h-full w-full object-cover object-right-top xl:object-right" />
         <QuoteListCard className="absolute bottom-6 left-6 w-[62%] max-w-[19rem]" />
       </div>
       <div className="flex flex-col justify-center">
