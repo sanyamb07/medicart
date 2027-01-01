@@ -164,12 +164,17 @@ type PublicInput struct {
 // CreatePublic stores a website-form enquiry for the storefront's business.
 // A product slug is recorded only if it names a real product, so the admin
 // screen never shows a visitor-invented product name as if it were ours.
+// A withdrawn (inactive) product is refused, like on every other enquiry route.
 // It returns the new enquiry's id and the resolved product name ("" if none).
 func (r *Repo) CreatePublic(ctx context.Context, businessID string, in PublicInput) (string, string, error) {
 	products := []string{}
 	if in.ProductSlug != "" {
 		var name string
-		err := r.pool.QueryRow(ctx, `SELECT name FROM products WHERE slug = $1`, in.ProductSlug).Scan(&name)
+		var active bool
+		err := r.pool.QueryRow(ctx, `SELECT name, is_active FROM products WHERE slug = $1`, in.ProductSlug).Scan(&name, &active)
+		if err == nil && !active {
+			return "", "", httpx.ErrValidation.WithMessage("This product is no longer listed, so we can't take an enquiry for it.")
+		}
 		if err == nil {
 			products = append(products, name)
 		} else if !db.IsNoRows(err) {
