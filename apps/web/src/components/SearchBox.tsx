@@ -265,7 +265,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
           autoComplete="off"
           spellCheck={false}
           placeholder={QUOTES_ONLY ? (hero ? "Search by brand, salt or manufacturer" : "Brand, salt or manufacturer") : hero ? "Search medicines, salts or health products" : "Search medicines & health products"}
-          className={`h-full w-full min-w-0 bg-transparent outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
+          className={`h-full w-full min-w-0 bg-transparent text-ink-900 caret-brand-700 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-ink-400 [&::-webkit-search-cancel-button]:hidden ${
             hero ? (mic ? "pl-14 pr-48 text-base sm:text-lg" : "pl-14 pr-32 text-base sm:text-lg") : mic ? "pl-10 pr-[5.5rem] text-[15px]" : "pl-10 pr-10 text-[15px]"
           }`}
           role="combobox"

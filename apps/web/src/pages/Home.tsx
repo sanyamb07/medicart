@@ -207,7 +207,7 @@ export default function Home() {
         <Band tone="bg-white"><ArchCategories categories={categories?.data} loading={loadingCats} /></Band>
         <Band tone="bg-canvas"><ArchPackRail products={packList.slice(0, 12)} loading={packs.isLoading} /></Band>
         <ArchOneEnquiry />
-        <Band tone="bg-white"><ArchMakers /></Band>
+        <Band tone="border-b border-[#E7E3DB] bg-[#FAF8F3]"><ArchWhy /></Band>
         <Band tone={STONE_LIGHT}><AssistantBand /></Band>
         <ArchTalk />
         <Band tone="bg-white"><CatalogueFAQ /></Band>
@@ -1495,13 +1495,15 @@ function MakerGrid() {
 
 // What the site actually does, in plain words. Every line is true of the
 // product today; nothing here is a certification, a count or a guarantee.
+const WHY_POINTS = [
+  { icon: FlaskConical, title: "Composition first", body: "Every listing shows the active ingredient, form and maker, so you can compare brands of the same medicine side by side." },
+  { icon: ClipboardCheck, title: "Pack photos, labelled honestly", body: "Where we hold the manufacturer's pack photo, we show it. Where we don't, you see a drawing that says it is one." },
+  { icon: Lock, title: "An enquiry, not an order", body: "Nothing is bought or charged on this site. A supplier replies with the actual price and availability, and you decide." },
+  { icon: ShieldCheck, title: "Clear about what we check", body: "Our Trust & safety page says what is checked, what isn't, and how to report a concern." },
+];
+
 function WhyUs() {
-  const points = [
-    { icon: FlaskConical, title: "Composition first", body: "Every listing shows the active ingredient, form and maker, so you can compare brands of the same medicine side by side." },
-    { icon: ClipboardCheck, title: "Pack photos, labelled honestly", body: "Where we hold the manufacturer's pack photo, we show it. Where we don't, you see a drawing that says it is one." },
-    { icon: Lock, title: "An enquiry, not an order", body: "Nothing is bought or charged on this site. A supplier replies with the actual price and availability, and you decide." },
-    { icon: ShieldCheck, title: "Clear about what we check", body: "Our Trust & safety page says what is checked, what isn't, and how to report a concern." },
-  ];
+  const points = WHY_POINTS;
   return (
     <section aria-labelledby="why-title" className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
       <div>
@@ -1787,16 +1789,17 @@ function Band({ tone, children, tight = false, label }: { tone: string; children
 function ArchPaths({ product }: { product?: Product }) {
   return (
     <>
-      <section aria-label="Looking for a medicine?" className="bg-[#EEF4F0]">
+      <section aria-label="Looking for a medicine?" className="bg-[#E8F0EA]">
         <div className="page grid items-center gap-10 py-12 sm:py-16 md:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-20">
-          {/* Photo P1 framed the way the reference frames people: a rounded
+          {/* Photo P5 ("The Arch Window", 1 Jan 2027, owner approved) framed the way
+              the reference frames people: a rounded
               photo breaking out of one emerald block, with a real catalogue
               card floating over its corner (working Add to quote, no new
               wording). */}
           <div className="relative mx-auto w-full max-w-[19rem] pb-8 pr-8 md:max-w-[26rem]">
             <div aria-hidden className="absolute bottom-0 right-0 top-10 left-10 rounded-[1.75rem] bg-brand-700" />
             <div className="relative overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgba(10,50,39,0.55)]">
-              <img src="/img/otd-premium/p1-800.webp" srcSet="/img/otd-premium/p1-480.webp 480w, /img/otd-premium/p1-800.webp 800w" sizes="(min-width: 768px) 416px, 304px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+              <img src="/img/otd-premium/p5-800.webp" srcSet="/img/otd-premium/p5-480.webp 480w, /img/otd-premium/p5-800.webp 800w" sizes="(min-width: 768px) 416px, 304px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover object-top" />
             </div>
             {product && (
               <div className="absolute -bottom-2 -right-2 hidden w-[44%] rotate-[3deg] shadow-[0_24px_40px_-22px_rgba(10,50,39,0.6)] sm:block">
@@ -1910,20 +1913,20 @@ function ArchTop() {
   }[fit];
   const textPad = fit === "0" ? "lg:py-20" : "lg:py-12";
   const h1Size = fit === "0" ? "lg:text-[3.4rem] xl:text-[4.1rem] 2xl:text-[4.4rem]" : "lg:text-[3.1rem] xl:text-[3.6rem] 2xl:text-[3.9rem]";
-  const band = "bg-[#E2EDE7]";
+  const band = "bg-[#DCEAE3]"; // pale greens standardised 1 Jan 2027: hero + One enquiry
   return (
     <>
       {/* Hero: pale band, bold headline and search on the left, the Emerald
           Disc still life (H2, owner approved 1 Jan 2027) bleeding off the right
           edge. Its background is transparent, so it has no visible edge.
           Tablets and up only; phones never fetch it. */}
-      <section className={`relative overflow-hidden ${fit === "b" ? "pb-[2.75rem] md:pb-[3.25rem] lg:pb-[4.5rem]" : "border-b border-ink-200/60"} ${band} min-[1680px]:mx-auto min-[1680px]:max-w-[1600px] min-[1680px]:rounded-b-[2rem] min-[1680px]:border-b-0`}>
+      <section className={`relative overflow-x-clip ${fit === "b" ? "pb-[2.75rem] md:pb-[3.25rem] lg:pb-[4.5rem]" : "border-b border-ink-200/60"} ${band} min-[1680px]:mx-auto min-[1680px]:max-w-[1600px] min-[1680px]:rounded-b-[2rem] min-[1680px]:border-b-0`}>
         {/* Drawn as a CSS background in a media query (index.css,
             .arch-disc): a <picture> in prerendered HTML is read by the
             browser's early scanner at a 980px default width on phones, which
             fetched this desktop file there. Backgrounds load only when the
             rule applies to a shown element. */}
-        <div aria-hidden className="arch-disc pointer-events-none absolute bottom-0 right-0 hidden h-full max-w-[56%] md:block" />
+        <div aria-hidden className="arch-disc pointer-events-none absolute bottom-0 right-0 hidden h-full max-w-[56%] md:block min-[1680px]:rounded-br-[2rem]" />
         <div className="page relative md:grid md:grid-cols-2 md:items-stretch md:gap-6">
           <div className={`max-w-2xl pb-4 pt-3 sm:py-9 md:self-center ${textPad}`}>
             {/* Phones: the same Emerald Disc, composed for a narrow screen —
@@ -2086,41 +2089,48 @@ function ArchOneEnquiry() {
   );
 }
 
-function ArchMakers() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["manufacturers"],
-    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
-    staleTime: 10 * 60_000,
-  });
-  const makers = (data?.data ?? []).slice(0, 8);
-  if (!isLoading && makers.length === 0) return null;
+// In place of "Explore by manufacturer" (removed from the home page at the
+// owner's request, 1 Jan 2027; /manufacturers and product pages keep maker
+// links): the original "Why OneTrueDose" section, word for word, on an ivory
+// band and led by photo W2 ("The Reading Table", 1 Jan 2027).
+function ArchWhy() {
   return (
-    <section aria-labelledby="makers-title" className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-stretch lg:gap-10">
-      <div className="flex flex-col">
-        <div className="mb-3 flex items-end justify-between gap-4">
-          <div>
-            <h2 id="makers-title" className="section-title">Explore by manufacturer</h2>
-            <p className="section-sub">See every product a company has in the catalogue</p>
-          </div>
-          <Link to="/manufacturers" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All manufacturers</Link>
-        </div>
-        <ul className="grid gap-x-8 sm:grid-cols-2">
-          {isLoading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton my-2 h-12 rounded-lg" />)}
-          {makers.map((m) => (
-            <li key={m.slug} className="border-b border-ink-200">
-              <Link to={makerPath(m.slug)} className="group flex items-center justify-between gap-3 py-4">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-ink-900 group-hover:text-brand-800">{m.name}</span>
-                  <span className="text-xs text-ink-500 tabular">{m.products} products</span>
+    <section aria-labelledby="why-title" className="grid items-center gap-6 sm:gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+      <div className="overflow-hidden rounded-[1.75rem] bg-[#E7E3DB] shadow-[0_24px_48px_-28px_rgba(15,76,59,0.35)] ring-1 ring-[#E7E3DB]">
+        <img
+          src="/img/otd-premium/w2-960.webp"
+          srcSet="/img/otd-premium/w2-640.webp 640w, /img/otd-premium/w2-960.webp 960w, /img/otd-premium/w2-1536.webp 1536w"
+          sizes="(min-width: 1280px) 620px, (min-width: 1024px) 48vw, 92vw"
+          alt=""
+          width={960}
+          height={640}
+          loading="lazy"
+          decoding="async"
+          className="aspect-[2/1] w-full object-cover object-[72%_62%] lg:aspect-[4/3.4]"
+        />
+      </div>
+      <div>
+        <p className="eyebrow">Why {BRAND_NAME}</p>
+        <h2 id="why-title" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem] sm:leading-tight">
+          Medicine information you can check, then a quote you control
+        </h2>
+        {/* Phones: compact rows with hairline dividers; from 640px: cards. */}
+        <ul className="mt-5 grid border-b border-[#E7E3DB] sm:mt-7 sm:gap-3 sm:border-0 sm:grid-cols-2">
+          {WHY_POINTS.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="border-t border-[#E7E3DB] py-3.5 sm:rounded-2xl sm:border sm:bg-white sm:p-5">
+              <div className="flex items-center gap-2.5 sm:block">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-[#C6A46C]/70 sm:h-9 sm:w-9 sm:bg-[#FAF8F3]" aria-hidden>
+                  <Icon size={16} />
                 </span>
-                <ArrowRight size={16} className="shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </Link>
+                <h3 className="font-sans text-base font-semibold tracking-normal text-ink-900 sm:mt-3">{title}</h3>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-600 sm:mt-1">{body}</p>
             </li>
           ))}
         </ul>
-      </div>
-      <div className="relative order-first hidden overflow-hidden rounded-[1.75rem] md:block lg:order-last">
-        <ArchImg minWidth={768} name="e2" widths={[640, 960, 1536]} sizes="(min-width: 1024px) 40vw, 90vw" className="h-full max-h-[26rem] w-full object-cover lg:max-h-none" />
+        <Link to="/trust" className="btn btn-secondary mt-5 sm:mt-7">
+          Read Trust &amp; safety <ArrowRight size={16} aria-hidden />
+        </Link>
       </div>
     </section>
   );
@@ -2128,7 +2138,7 @@ function ArchMakers() {
 
 function ArchClosing() {
   return (
-    <section aria-labelledby="close-title" className="relative overflow-hidden border-b-4 border-accent-400/70 bg-brand-800 text-white">
+    <section aria-labelledby="close-title" className="relative z-10 -mb-16 bg-brand-800 text-white">
       <ArchImg minWidth={768} name="c1" widths={[960, 1536]} sizes="100vw" className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[80%_50%] md:block" />
       <div className="page relative py-14 sm:py-20 lg:py-24">
       <div className="max-w-xl text-center md:text-left">
