@@ -11,37 +11,6 @@ import { startVisit } from "./lib/visit";
 // rollout (Pages serving index.html before the file exists) can never stick.
 document.documentElement.dataset.build = import.meta.env.VITE_BUILD_REV ?? "dev";
 
-// Design review only (dev server): ?palette=a..f and ?hero=1..5 preview the
-// colour and hero concepts; the choice is kept while browsing.
-// VITE_DESIGN_PREVIEW=1 makes a scratch build with the previews, for Lighthouse.
-if (import.meta.env.DEV || import.meta.env.VITE_DESIGN_PREVIEW === "1") {
-  void import("./styles/palette-preview.css");
-  const q = new URLSearchParams(location.search);
-  for (const key of ["palette", "hero", "home", "gv"]) {
-    const v = q.get(key) ?? sessionStorage.getItem(`preview-${key}`);
-    if (v) {
-      sessionStorage.setItem(`preview-${key}`, v);
-      document.documentElement.dataset[key] = v;
-    }
-  }
-  // Direction D preview: start the hero photo download before React and the
-  // home chunk load (the default home page is not affected).
-  const d = document.documentElement.dataset;
-  if (d.home === "g" && location.pathname === "/" && (!d.hero || d.hero === "g-final")) {
-    const base = "/img/generated-preview/f2/emerald-";
-    for (const [media, srcset, sizes] of [
-      ["(max-width: 639px)", `${base}phone-640.webp 640w, ${base}phone-800.webp 800w, ${base}phone-1024.webp 1024w`, "100vw"],
-      ["(min-width: 640px)", `${base}desktop-960.webp 960w, ${base}desktop-1536.webp 1536w, ${base}desktop-2560.webp 2560w`, "(min-width: 2560px) 2560px, 100vw"],
-    ]) {
-      const l = document.createElement("link");
-      Object.assign(l, { rel: "preload", as: "image", media, fetchPriority: "high" });
-      l.setAttribute("imagesrcset", srcset);
-      l.setAttribute("imagesizes", sizes);
-      document.head.appendChild(l);
-    }
-  }
-}
-
 startVisit();
 
 const queryClient = new QueryClient({

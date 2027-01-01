@@ -77,43 +77,38 @@
     --c-accent-700: 19 88 69;
     --c-accent-800: 18 71 57;
   }
-  /* OneTrueDose palette (docs/design/onetruedose-design-system.md):
-     deep emerald #08786B for actions, dark emerald #075C53 for hover,
-     rich navy #172B3A for strong text, premium ivory #FAF9F5 canvas,
-     soft sage #E8F1EB and muted teal #D9EFEC (brand-100) for calm sections. */
   html[data-brand="otd"] {
-    --c-brand-50: 239 249 248;
-    --c-brand-100: 223 241 239;
-    --c-brand-200: 192 227 224;
-    --c-brand-300: 150 205 201;
-    --c-brand-400: 102 177 172;
-    --c-brand-500: 60 151 145;
-    --c-brand-600: 11 122 117;
-    --c-brand-700: 5 97 93;
-    --c-brand-800: 1 75 72;
-    --c-brand-900: 1 58 55;
-    --c-brand-950: 1 38 36;
-    --c-ink-50: 242 248 251;
-    --c-ink-100: 236 241 244;
-    --c-ink-200: 222 228 231;
-    --c-ink-300: 201 207 210;
-    --c-ink-400: 101 116 124;
-    --c-ink-500: 91 106 115;
-    --c-ink-600: 73 88 96;
-    --c-ink-700: 57 71 79;
-    --c-ink-800: 42 56 63;
-    --c-ink-900: 23 37 44;
-    --c-accent-50: 254 245 236;
-    --c-accent-100: 249 234 218;
-    --c-accent-200: 242 214 182;
-    --c-accent-300: 227 184 135;
-    --c-accent-400: 204 150 83;
-    --c-accent-500: 180 120 35;
-    --c-accent-600: 168 110 20;
-    --c-accent-700: 154 99 10;
-    --c-accent-800: 128 81 1;
-    --c-canvas: 255 255 255;
-    --c-sage: 236 246 244;
+    --c-brand-50: 238 245 241;
+    --c-brand-100: 215 233 224;
+    --c-brand-200: 176 211 195;
+    --c-brand-300: 128 182 160;
+    --c-brand-400: 79 146 122;
+    --c-brand-500: 43 116 93;
+    --c-brand-600: 20 92 72;
+    --c-brand-700: 15 76 59;
+    --c-brand-800: 12 61 48;
+    --c-brand-900: 10 50 39;
+    --c-brand-950: 5 32 26;
+    --c-ink-50: 250 249 246;
+    --c-ink-100: 243 241 236;
+    --c-ink-200: 231 227 219;
+    --c-ink-300: 207 201 190;
+    --c-ink-400: 107 106 99;
+    --c-ink-500: 94 93 87;
+    --c-ink-600: 75 74 69;
+    --c-ink-700: 56 56 51;
+    --c-ink-800: 38 39 34;
+    --c-ink-900: 27 28 24;
+    --c-canvas: 250 248 243;
+    --c-accent-50: 250 245 234;
+    --c-accent-100: 243 232 210;
+    --c-accent-200: 232 214 176;
+    --c-accent-300: 217 195 154;
+    --c-accent-400: 198 164 108;
+    --c-accent-500: 176 138 78;
+    --c-accent-600: 147 112 58;
+    --c-accent-700: 125 95 46;
+    --c-accent-800: 99 74 36;
   }
 
 
@@ -346,61 +341,22 @@
 }
 
 /* Home: content rises gently into place once (skipped when motion is reduced). */
-/* Home hero catalogue wall: pack rows and columns drift (paused on hover,
-   focus, the pause button and prefers-reduced-motion; see CatalogueWallHero). */
-@keyframes otd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes otd-marquee-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-@keyframes otd-col-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-@keyframes otd-col-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
-
 @keyframes otd-rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 
-/* The counter home (Direction D): its colours, scoped to the page wrapper in
-   DirectionCounter.tsx. Same values as the "home-f" design preview. */
-html[data-brand="otd"] [data-home-palette="home-f"] {
-  --c-brand-50: 239 249 248;
-  --c-brand-100: 223 241 239;
-  --c-brand-200: 192 227 224;
-  --c-brand-300: 150 205 201;
-  --c-brand-400: 102 177 172;
-  --c-brand-500: 60 151 145;
-  --c-brand-600: 11 122 117;
-  --c-brand-700: 5 97 93;
-  --c-brand-800: 22 48 84;
-  --c-brand-900: 14 36 66;
-  --c-brand-950: 11 31 58;
-  --c-ink-50: 242 248 251;
-  --c-ink-100: 236 241 244;
-  --c-ink-200: 222 228 231;
-  --c-ink-300: 201 207 210;
-  --c-ink-400: 101 116 124;
-  --c-ink-500: 91 106 115;
-  --c-ink-600: 73 88 96;
-  --c-ink-700: 57 71 79;
-  --c-ink-800: 42 56 63;
-  --c-ink-900: 23 37 44;
-  --c-accent-50: 254 245 236;
-  --c-accent-100: 249 234 218;
-  --c-accent-200: 242 214 182;
-  --c-accent-300: 227 184 135;
-  --c-accent-400: 204 150 83;
-  --c-accent-500: 180 120 35;
-  --c-accent-600: 183 121 31;
-  --c-accent-700: 154 99 10;
-  --c-accent-800: 128 81 1;
-  --c-canvas: 255 255 255;
-  --c-sage: 236 246 244;
+/* Home hero: the Emerald Disc still life (H2) on tablets and desktops only.
+   A background, not an <img>, so phones never download it (see Home.tsx). */
+@media (min-width: 768px) {
+  .arch-disc {
+    aspect-ratio: 1000 / 864;
+    background: url("/img/otd-premium/h2-640.webp") right bottom / contain no-repeat;
+    background-image: image-set(url("/img/otd-premium/h2-640.webp") 1x, url("/img/otd-premium/h2-1000.webp") 2x);
+  }
 }
-
-/* Comfortable touch targets for short text links, without moving anything.
-   .tap-y: a standalone link gets an invisible 44px-tall hit area (WCAG 2.5.5
-   size) centred on it. .tap-inline: a link in running text or a tight list
-   gets 5px of padding above and below; inline padding does not change the
-   layout, and 5px fits the 10px gaps between stacked footer links without
-   the hit areas meeting. */
-.tap-y { position: relative; }
-.tap-y::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
-.tap-inline { padding-block: 5px; }
+@media (min-width: 1280px) {
+  .arch-disc {
+    background-image: url("/img/otd-premium/h2-1000.webp");
+  }
+}

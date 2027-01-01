@@ -9,9 +9,6 @@
 // It stays on until each market's regulatory and licensing requirements have
 // been verified. Deploying the site is not regulatory approval.
 export const CATALOGUE_ONLY = import.meta.env.VITE_CATALOGUE_ONLY === "true";
-// Which home page a build serves: "classic" (default) or "counter" (Direction D,
-// the emerald-counter home). One build setting; nothing read from the URL.
-export const HOME_VARIANT: "classic" | "counter" = import.meta.env.VITE_HOME_VARIANT === "counter" ? "counter" : "classic";
 
 // LIMITED_ORDERING: the catalogue stays information-only, except for an
 // approved list of products the API marks `orderable` (ORDERING_ALLOWED_SKUS).

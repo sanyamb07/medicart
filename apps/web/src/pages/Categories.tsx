@@ -1,5 +1,4 @@
 import { categoryPath } from "../lib/paths";
-import PageHeader from "../components/PageHeader";
 import { breadcrumbs } from "../lib/seoText";
 import { useSeo } from "../lib/seo";
 import { Link } from "react-router-dom";
@@ -9,8 +8,6 @@ import { api, type Envelope } from "../lib/api";
 import type { Category } from "../types";
 import { categoryLook } from "../lib/categories";
 import { CATALOGUE_ONLY, SHOW_RX_LABEL } from "../lib/features";
-import { Photo } from "../components/Photo";
-import { categoryPhoto } from "../lib/photos";
 
 // Full category directory. On phones this is the "Categories" tab of the
 // bottom navigation, so it is laid out as a tappable list.
@@ -29,7 +26,8 @@ export default function Categories() {
 
   return (
     <div className="page max-w-4xl py-8">
-      <PageHeader title={CATALOGUE_ONLY ? "Browse by category" : "Shop by category"} intro={<p>Everything in the catalogue, organised by health need.</p>} />
+      <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Shop by category</h1>
+      <p className="mt-1 text-ink-500">Everything in the catalogue, organised by health need.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <QuickLink to="/products?rx=otc" icon={Leaf} title="Everyday essentials" body="No prescription needed" />
@@ -50,19 +48,12 @@ export default function Categories() {
         {(data?.data ?? []).map((c) => {
           const look = categoryLook(c.slug);
           const Icon = look.icon;
-          const photo = categoryPhoto(c.slug);
           return (
             <li key={c.id}>
               <Link to={categoryPath(c.slug)} className="flex items-center gap-4 p-4 hover:bg-ink-50">
-                {photo ? (
-                  <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink-100">
-                    <Photo name={photo} alt="" sizes="56px" />
-                  </span>
-                ) : (
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${look.tile} ${look.icon_fg}`}>
-                    <Icon size={22} strokeWidth={1.75} />
-                  </span>
-                )}
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${look.tile} ${look.icon_fg}`}>
+                  <Icon size={22} strokeWidth={1.75} />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-ink-900">{c.name}</span>
                   <span className="block text-sm text-ink-500">

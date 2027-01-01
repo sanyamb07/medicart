@@ -1,5 +1,4 @@
 import { useState } from "react";
-import PageHeader from "../components/PageHeader";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight } from "lucide-react";
@@ -136,7 +135,7 @@ export default function BusinessEnquiry() {
   }
 
   return (
-    <div className="page max-w-6xl py-8 sm:py-10">
+    <div className="page max-w-3xl py-8 sm:py-10">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-ink-600">
         <Link to="/" className="-my-2.5 inline-block py-2.5 hover:text-brand-700">Home</Link>
         <ChevronRight size={14} aria-hidden />
@@ -144,18 +143,11 @@ export default function BusinessEnquiry() {
         <ChevronRight size={14} aria-hidden />
         <span className="text-ink-900">Business enquiry</span>
       </nav>
-      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
-      <div className="min-w-0">
-      <PageHeader
-        eyebrow="For pharmacies, distributors and importers"
-        title={TITLE}
-        intro={
-          <p>
-            For licensed businesses only: wholesalers, distributors, importers, pharmacies, hospitals and procurement agencies. We don't take business
-            enquiries from individuals.
-          </p>
-        }
-      />
+      <h1 className="mt-3 text-2xl font-bold text-ink-900 sm:text-3xl">{TITLE}</h1>
+      <p className="mt-3 text-ink-700">
+        For licensed businesses only: wholesalers, distributors, importers, pharmacies, hospitals and procurement agencies. We don't take
+        business enquiries from individuals.
+      </p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-700">
         <li>An enquiry is not an order, and it is not a confirmation that a product can be supplied to your country.</li>
         <li>Your contact details and the medicines are enough to start. We may ask for company and licence details before a quotation.</li>
@@ -251,43 +243,7 @@ export default function BusinessEnquiry() {
           {submit.isPending ? "Sending…" : "Send business enquiry"}
         </button>
       </form>
-      </div>
-      <NextSteps />
-      </div>
     </div>
-  );
-}
-
-// What happens after the form is sent. Every step repeats what the
-// confirmation screen and the Trust page already say: no new promises.
-function NextSteps() {
-  const steps: [string, string][] = [
-    ["You get a reference", "Shown as soon as you send the form (QR-…). Quote it in any message about this enquiry."],
-    ["We reply by email", "We may ask for your company and licence details before anything else."],
-    ["Your business is checked", "A quotation comes only after that check, and only for products the supplier can lawfully supply to your market."],
-    ["The supplier quotes", "Price, stock and delivery come from the supplier's quotation. You decide whether to go ahead."],
-  ];
-  return (
-    <aside aria-labelledby="next-steps" className="mt-8 rounded-3xl border border-ink-200 bg-white p-5 sm:p-6 lg:sticky lg:top-36 lg:mt-0">
-      <h2 id="next-steps" className="font-display text-lg font-bold text-ink-900">What happens next</h2>
-      <ol className="mt-4 space-y-4">
-        {steps.map(([t, d], i) => (
-          <li key={t} className="flex gap-3">
-            <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white tabular">{i + 1}</span>
-            <span className="text-sm leading-relaxed text-ink-600">
-              <strong className="block font-semibold text-ink-900">{t}</strong>
-              {d}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-5 border-t border-ink-100 pt-4 text-xs leading-relaxed text-ink-500">
-        An enquiry is not an order. No payment is taken on this website.
-      </p>
-      <Link to="/trust/buyer-verification" className="mt-3 inline-block py-1.5 text-sm font-semibold text-brand-700 hover:underline">
-        How we check buyers
-      </Link>
-    </aside>
   );
 }
 

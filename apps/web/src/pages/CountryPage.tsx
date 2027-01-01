@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import PageHeader from "../components/PageHeader";
 import { Link, useLocation } from "react-router-dom";
 import { track } from "../lib/analytics";
 import { BRAND_NAME } from "../lib/brand";
@@ -164,11 +163,10 @@ export default function CountryPage() {
         </Link>{" "}
         / <span className="text-ink-700">Businesses in {c.name}</span>
       </nav>
-      <PageHeader
-        eyebrow={`Businesses in ${c.name}`}
-        title={`${BRAND_NAME} for ${c.short} pharmaceutical businesses`}
-        intro={<p className="text-sm">Last reviewed {REVIEWED}. General information, not legal advice.</p>}
-      />
+      <h1 className="text-2xl font-bold text-ink-900">
+        {BRAND_NAME} for {c.short} pharmaceutical businesses
+      </h1>
+      <p className="mt-2 text-sm text-ink-500">Last reviewed {REVIEWED}. General information, not legal advice.</p>
 
       <div className="mt-6 space-y-6 leading-relaxed text-ink-700">
         <section aria-labelledby="who">

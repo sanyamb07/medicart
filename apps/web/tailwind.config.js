@@ -41,7 +41,6 @@ export default {
         save: { 50: "#ecfdf3", 100: "#d1fadf", 600: "#079455", 700: "#067647" },
         rx: { 50: "#fffaeb", 100: "#fef0c7", 200: "#fedf89", 600: "#b54708", 700: "#93370d", 800: "#7a2e0e" },
         canvas: "rgb(var(--c-canvas) / <alpha-value>)",
-        sage: "rgb(var(--c-sage, 236 243 238) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Inter", "Inter Fallback", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],

@@ -387,7 +387,12 @@ test("a lost connection keeps the words, and trying again adds to the list", asy
 const chatHeaders = (page: Page) => ({ "access-control-allow-origin": new URL(page.url()).origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "*" });
 async function openChat(page: Page, reply: object) {
   const chats: string[] = [];
-  const heard = await open(page, { path: "/products" });
+  // Phones open the chat where a visitor can: the round button is hidden on
+  // the catalogue and product pages there (SupportChat BUSY_BOTTOM, so it never
+  // covers Add to quote; the header's AI link leads to the finder instead), and
+  // shown on pages such as Categories.
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  const heard = await open(page, { path: phone ? "/categories" : "/products" });
   await page.route("**/api/v1/support/config", (r) =>
     r.fulfill({ headers: chatHeaders(page), json: { data: { enabled: true, welcome: "Hello", quickActions: ["How do I request a quotation?"], channels: [], categories: [], reportTypes: [], staffAlerts: false } } }),
   );

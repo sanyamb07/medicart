@@ -74,17 +74,11 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   }, [q]);
 
   useEffect(() => {
-    // Close when a click, or keyboard focus, lands outside the search box, so
-    // the list never covers the control that now has focus (WCAG 2.4.11).
-    function onOutside(e: Event) {
+    function onDown(e: MouseEvent) {
       if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener("mousedown", onOutside);
-    document.addEventListener("focusin", onOutside);
-    return () => {
-      document.removeEventListener("mousedown", onOutside);
-      document.removeEventListener("focusin", onOutside);
-    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
   // "/" focuses search from anywhere, a common shortcut on large catalogues.
@@ -245,7 +239,7 @@ export default function SearchBox({ variant = "header", autoFocus, onDone }: Pro
   const productCount = options.filter((o) => o.kind === "product").length;
 
   return (
-    <div ref={root} className="relative w-full text-ink-900">
+    <div ref={root} className="relative w-full">
       <div
         className={`relative flex items-center bg-white transition-shadow ${
           hero

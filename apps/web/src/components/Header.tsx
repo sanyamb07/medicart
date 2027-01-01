@@ -3,9 +3,8 @@ import { useQuoteList, useQuoteRequests } from "../lib/quote";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles, Search } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, FileUp, Heart, ClipboardList, LifeBuoy, Package, ShoppingCart, User, ShoppingBag, Sparkles } from "lucide-react";
 import { OPEN_SUPPORT } from "../lib/support";
-import { isCounterHome } from "../lib/homeVariant";
 import { AI_NAME, useAiEnabled } from "../lib/ai";
 import { CAN_ORDER, CATALOGUE_ONLY, LIMITED_ORDERING, QUOTES_ONLY } from "../lib/features";
 import { api, type Envelope } from "../lib/api";
@@ -19,6 +18,7 @@ import SearchBox from "./SearchBox";
 import PinSelector from "./PinSelector";
 import Logo from "./Logo";
 import { useMarket } from "../hooks/useMarket";
+import { isArchHome } from "../lib/archHome";
 
 /** Whether a sideways strip has more to show on either side. */
 function useScrollEdges(ref: React.RefObject<HTMLElement | null>, deps: unknown) {
@@ -70,7 +70,10 @@ export default function Header() {
   // the "/" shortcut and screen readers never meet a hidden duplicate.
   // null = not known yet (prerendered HTML): both search boxes are there and
   // the md: classes show the right one until JavaScript keeps just that one.
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  // Emerald Arch home (1 Jan 2027): on tablets the search gets its own
+  // full-width row instead of a squeezed inline box. Home page only.
+  const archPreview = isArchHome(location.pathname, location.search);
+  const isDesktop = useMediaQuery(archPreview ? "(min-width: 1024px)" : "(min-width: 768px)");
 
   // Publish the header's live height so sticky sub-bars (e.g. listing
   // toolbar) sit right under it at every breakpoint and scroll state.
@@ -107,45 +110,19 @@ export default function Header() {
   // On the home page the hero carries the big search box. While it is on
   // screen the header's copy stays out of the way, so the page never shows
   // two search bars at once; it appears as soon as the hero scrolls away.
-  // Design preview ?home=g: phones get the hero's own search, so the header
-  // row is not drawn on the home page (decided up front: no layout shift).
-  const phoneHeroSearch = location.pathname === "/" && isCounterHome();
-  const [heroSearchVisible, setHeroSearchVisible] = useState(phoneHeroSearch);
+  const [heroSearchVisible, setHeroSearchVisible] = useState(false);
   useEffect(() => {
-    if (location.pathname !== "/" || typeof IntersectionObserver === "undefined") {
+    const el = location.pathname === "/" ? document.getElementById("hero-search") : null;
+    if (!el || typeof IntersectionObserver === "undefined") {
       setHeroSearchVisible(false);
       return;
     }
-    if (!phoneHeroSearch) {
-      // Default home page: unchanged behaviour (one look, at mount).
-      const el = document.getElementById("hero-search");
-      if (!el) { setHeroSearchVisible(false); return; }
-      const one = new IntersectionObserver(([e]) => setHeroSearchVisible(e.isIntersecting && e.boundingClientRect.width > 0), { rootMargin: "-72px 0px 0px 0px" });
-      one.observe(el);
-      return () => one.disconnect();
-    }
-    // Preview ?home=g: the home page loads after the header, so wait for its search boxes
-    // (desktop #hero-search, phones and tablets #hero-search-m).
-    let io: IntersectionObserver | undefined;
-    let tries = 0;
-    const seen = new Map<Element, boolean>();
-    const attach = () => {
-      const els = ["hero-search", "hero-search-m"].map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
-      if (!els.length) {
-        if (tries++ < 50) timer = window.setTimeout(attach, 200);
-        else setHeroSearchVisible(false);
-        return;
-      }
-      io = new IntersectionObserver((entries) => {
-        for (const e of entries) seen.set(e.target, e.isIntersecting && e.boundingClientRect.width > 0);
-        setHeroSearchVisible([...seen.values()].some(Boolean));
-      }, { rootMargin: "-72px 0px 0px 0px" });
-      els.forEach((e) => io!.observe(e));
-    };
-    let timer = window.setTimeout(attach, 0);
-    return () => { window.clearTimeout(timer); io?.disconnect(); };
-  }, [location.pathname, phoneHeroSearch]);
-  const phoneHeroVisible = heroSearchVisible;
+    const io = new IntersectionObserver(([e]) => setHeroSearchVisible(e.isIntersecting && e.boundingClientRect.width > 0), {
+      rootMargin: "-72px 0px 0px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [location.pathname]);
   const quoteCount = useQuoteList().length + useQuoteRequests().length;
   const aiEnabled = useAiEnabled();
   const firstName = user?.fullName?.split(" ")[0];
@@ -158,6 +135,9 @@ export default function Header() {
         scrolled ? "border-ink-200 shadow-[0_4px_16px_-10px_rgba(23,37,33,0.18)]" : "border-ink-200"
       }`}
     >
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 btn btn-primary">
+        {t("a11y.skipToContent")}
+      </a>
       <div className="page">
         <div className="flex h-16 items-center gap-2 sm:gap-4 lg:h-[4.5rem]">
           <Logo />
@@ -172,7 +152,7 @@ export default function Header() {
 
               {isDesktop !== false && (
                 <div
-                  className={`hidden flex-1 md:block max-w-2xl transition-[opacity,transform] duration-200 ${
+                  className={`hidden flex-1 ${archPreview ? "lg:block" : "md:block"} max-w-2xl transition-[opacity,transform] duration-200 ${
                     heroSearchVisible ? "pointer-events-none -translate-y-1 opacity-0" : "opacity-100"
                   }`}
                   aria-hidden={heroSearchVisible || undefined}
@@ -183,23 +163,6 @@ export default function Header() {
               )}
 
               <nav aria-label={t("nav.accountAndCart")} className="ml-auto flex items-center gap-0.5 sm:gap-1">
-                {phoneHeroSearch && (
-                  // Takes its place from the start (no shift); shows once the hero search scrolls away.
-                  <button
-                    type="button"
-                    aria-label="Search medicines"
-                    aria-hidden={phoneHeroVisible || undefined}
-                    tabIndex={phoneHeroVisible ? -1 : undefined}
-                    onClick={() => {
-                      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-                      // The hero holds a phone and a wider search box; CSS shows one. Focus that one.
-                      setTimeout(() => [...document.querySelectorAll<HTMLInputElement>("#hero-search-m input")].find((i) => i.offsetParent !== null)?.focus(), 350);
-                    }}
-                    className={`icon-btn text-ink-800 transition-opacity md:hidden ${phoneHeroVisible ? "pointer-events-none opacity-0" : "opacity-100"}`}
-                  >
-                    <Search size={19} aria-hidden />
-                  </button>
-                )}
                 {aiEnabled && (
                   <Link to="/ai" className="icon-btn sm:w-auto sm:gap-1.5 sm:px-2.5 sm:text-sm sm:font-medium text-brand-700" aria-label={AI_NAME} title={AI_NAME}>
                     <Sparkles size={18} aria-hidden /> <span className="hidden sm:inline">{AI_NAME}</span>
@@ -299,8 +262,8 @@ export default function Header() {
         {!focused && (
           <>
             {/* Mobile / tablet: search gets its own full-width row. */}
-            {!isDesktop && !phoneHeroSearch && (
-              <div className="pb-3 md:hidden">
+            {!isDesktop && (
+              <div className={`pb-3 ${archPreview ? "lg:hidden" : "md:hidden"}`}>
                 <SearchBox />
                 {/* Collapses once the page scrolls so the sticky header stays slim. */}
                 {!scrolled && CAN_ORDER && (
@@ -317,7 +280,7 @@ export default function Header() {
             )}
 
             <div className="hidden md:flex -mb-px items-center gap-2">
-            <nav aria-label={CATALOGUE_ONLY ? "Browse by category" : "Shop by category"} className="relative min-w-0 flex-1">
+            <nav aria-label="Shop by category" className="relative min-w-0 flex-1">
               <ul
                 ref={catRef}
                 className={`no-scrollbar flex items-center gap-1 overflow-x-auto scroll-smooth ${catEdge.right ? "pr-10" : ""}`}

@@ -1,12 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import PageHeader from "../components/PageHeader";
 import { ChevronRight } from "lucide-react";
 import { BRAND_NAME } from "../lib/brand";
 import { absoluteUrl, useSeo } from "../lib/seo";
 import { breadcrumbs } from "../lib/seoText";
 import { GUIDE_SLUGS, type GuideSlug } from "../lib/guides";
 import GuideBlocks, { type Block } from "../components/GuideBlocks";
-import { Photo } from "../components/Photo";
 import whoGmp from "../content/guides/check-who-gmp-status-india.json";
 import documents from "../content/guides/documents-to-request-indian-pharmaceutical-supplier.json";
 import evaluate from "../content/guides/evaluate-indian-pharmaceutical-supplier.json";
@@ -267,10 +265,8 @@ function Index() {
   return (
     <div className="page max-w-3xl py-8 sm:py-10">
       <Crumbs />
-      <PageHeader className="mt-3" eyebrow="Buyer guides" title={INDEX_TITLE} intro={<p>{INDEX_DESCRIPTION}</p>} />
-      <div className="mt-5 aspect-[3/1] overflow-hidden rounded-2xl bg-ink-100 sm:mt-6 sm:aspect-[5/2] sm:rounded-3xl">
-        <Photo name="guides" alt="A woman reading the label on a medicine bottle" sizes="(min-width: 768px) 48rem, 92vw" className="object-[50%_45%]" eager />
-      </div>
+      <h1 className="mt-3 text-2xl font-bold text-ink-900 sm:text-3xl">{INDEX_TITLE}</h1>
+      <p className="mt-3 text-ink-700">{INDEX_DESCRIPTION}</p>
       <ul className="mt-6 space-y-4">
         {GUIDE_SLUGS.map((s) => (
           <li key={s} className="card p-5">

@@ -1,5 +1,4 @@
-import { catalogueFaqs } from "../lib/catalogueFaqs";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MakerTile, MakerTileSkeleton } from "../components/MakerTile";
 import { track } from "../lib/analytics";
 import { categoryPath, makerPath } from "../lib/paths";
@@ -9,9 +8,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  FileText,
   Search,
   User,
-  FileText,
   BadgeIndianRupee,
   Building2,
   Globe2,
@@ -32,31 +31,22 @@ import {
 } from "lucide-react";
 import { api, type Envelope } from "../lib/api";
 import type { Category, MakerSummary, Product } from "../types";
-import { rankEssentials } from "../lib/catalog";
+import { marketerShort, rankEssentials } from "../lib/catalog";
 import ProductRail, { useProductsBySlug } from "../components/ProductRail";
 import SearchBox from "../components/SearchBox";
+import QuoteButton from "../components/QuoteButton";
 import { categoryLook, SEARCH_SUGGESTIONS, titleCase } from "../lib/categories";
 import { useQuoteList } from "../lib/quote";
 import { useSentEnquiries } from "../lib/sentEnquiries";
 import { homeSafe } from "../lib/homeShowcase";
-import { Photo } from "../components/Photo";
 import { clearRecentlyViewed, useRecentlyViewed, useSearchHistory, useWishlist } from "../lib/prefs";
 import { useDeliveryEstimate } from "../hooks/useDelivery";
 import { useAuth } from "../hooks/useAuth";
 import { ProductImage } from "../components/product/bits";
 import { usdUnit } from "../lib/usdPrice";
-import { CATALOGUE_ONLY, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, HOME_VARIANT } from "../lib/features";
+import { CATALOGUE_ONLY, IMPORT_NOTE, INTERNATIONAL_RULE, LIMITED_ORDERING, MARKETPLACE, QUOTES_ONLY, RX_ORDERING, RX_TAG, SHOW_RX_LABEL } from "../lib/features";
 import { BRAND_NAME, CONTACT_EMAIL } from "../lib/brand";
 import { OPEN_SUPPORT, askAssistant, useSupportConfig } from "../lib/support";
-import { Concept1Editorial, Concept2Cinematic, Concept3CatalogueWall, Concept4Minimal, Concept5BoldType, Concept6People, Concept7Discovery, Concept8PackField } from "../components/heroes/HeroConcepts";
-import CatalogueWallHero from "../components/heroes/CatalogueWallHero";
-import DirectionIndex from "./home-directions/DirectionIndex";
-import DirectionWall from "./home-directions/DirectionWall";
-import DirectionAtelier from "./home-directions/DirectionAtelier";
-import DirectionPharmacy from "./home-directions/DirectionPharmacy";
-import DirectionCounter from "./home-directions/DirectionCounter";
-import { previewHome } from "../lib/homeVariant";
-import { HeroBento, HeroCatalogueWall, HeroCinematic, HeroDemo, HeroEditorial, HeroPanorama } from "../components/heroes/NewHeroes";
 
 function useProducts(key: string, qs: string, enabled = true) {
   return useQuery({
@@ -119,6 +109,7 @@ export default function Home() {
     ],
   });
 
+  const hero = useHeroChoice();
   const { data: categories, isLoading: loadingCats } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.get<Envelope<Category[]>>("/api/v1/categories"),
@@ -182,21 +173,58 @@ export default function Home() {
 
   // The business site: who it is for and how to enquire come first; the
   // catalogue is shown as a sourcing range, not as consumer shelves.
-  if (QUOTES_ONLY) {
-    // Design review only (dev server): ?home=a|b|c shows a full-homepage direction.
-    const direction = previewHome();
-    if (direction === "a") return <DirectionIndex />;
-    if (direction === "b") return <DirectionWall />;
-    if (direction === "c") return <DirectionAtelier />;
-    if (direction === "d") return <DirectionPharmacy />;
-    if (direction === "e") return <DirectionPharmacy palette="a" />;
-    if (direction === "f") return <DirectionPharmacy palette="home-f" />;
-    if (direction === "g" || (!direction && HOME_VARIANT === "counter")) return <DirectionCounter />;
+  if (QUOTES_ONLY && hero === "arch") {
+    // Full-width colour bands (owner, 1 Jan 2027: whole-page colour rhythm
+    // like the Amazon Pharmacy reference); no two neighbours share a tone.
+    const showResume = quoteLines.length > 0 || pastEnquiries.length > 0;
+    const showRecent = returning && recent.products.length >= 3;
     return (
       <div>
-        <OtdHero />
+        <ArchTop />
+        <ArchBenefits />
+        {(showResume || showRecent) && (
+          <Band tone="bg-white" tight>
+            <div className="space-y-6">
+              {showResume && <ResumeQuote count={quoteLines.length} sent={pastEnquiries.length} />}
+              {showRecent && (
+                <ProductRail
+                  id="recent"
+                  title="Recently viewed"
+                  subtitle="On this device"
+                  products={recent.products}
+                  loading={false}
+                  action={
+                    <button onClick={clearRecentlyViewed} className="text-sm font-medium text-ink-500 hover:text-ink-800">
+                      Clear
+                    </button>
+                  }
+                />
+              )}
+            </div>
+          </Band>
+        )}
+        <ArchPaths product={packList.slice(12, 24).find((p) => homeSafe(p) && /tab|cap/i.test(`${p.name} ${p.dosageForm ?? ""}`))} />
+        <Band tone="bg-white"><ArchCategories categories={categories?.data} loading={loadingCats} /></Band>
+        <Band tone="bg-canvas"><ArchPackRail products={packList.slice(0, 12)} loading={packs.isLoading} /></Band>
+        <ArchOneEnquiry />
+        <Band tone="bg-white"><ArchMakers /></Band>
+        <Band tone={STONE_LIGHT}><AssistantBand /></Band>
+        <ArchTalk />
+        <Band tone="bg-white"><CatalogueFAQ /></Band>
+        <ArchClosing />
+      </div>
+    );
+  }
+
+  if (QUOTES_ONLY) {
+    return (
+      <div>
+        {/* Search-first (owner, 31 Dec 2026): a short top with the search, then
+            categories and real products, so medicines are on the first screen.
+            Existing wording only; nothing about licences on the home page. */}
+        <HomeTop hero={hero} categories={categories?.data} picks={packList.slice(-3)} />
         <BenefitStrip />
-        <div className="page space-y-16 py-12 sm:space-y-24 sm:py-16">
+        <div className="page space-y-12 py-10 sm:space-y-20 sm:py-14">
           {/* Returning buyers pick up where they left off (this device only). */}
           {(returning || quoteLines.length > 0 || pastEnquiries.length > 0) && (
             <div className="space-y-6">
@@ -218,7 +246,7 @@ export default function Home() {
             </div>
           )}
           <TwoPaths />
-          <CategoryTiles categories={categories?.data} loading={loadingCats} />
+          {hero !== "p3" && <CategoryTiles categories={categories?.data} loading={loadingCats} />}
           <ProductRail
             id="packs"
             title="Know the pack when you see it"
@@ -230,7 +258,6 @@ export default function Home() {
           <BusinessBanner products={packList.slice(12)} />
           <MakerShowcase />
           <AssistantBand />
-          <QualityGuides />
           <TalkToUs />
           <CatalogueFAQ />
           <ClosingBand />
@@ -687,19 +714,15 @@ function PackShowcase() {
 function TalkToUs() {
   const open = (view?: string) => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: view }));
   return (
-    <section aria-labelledby="talk-title" className="grid gap-6 overflow-hidden rounded-4xl bg-brand-50 p-3 sm:p-4 lg:grid-cols-[22rem_1fr] lg:items-center lg:gap-10">
-      <div className="aspect-[16/10] overflow-hidden rounded-[1.6rem] bg-brand-100 lg:aspect-square">
-        <Photo name="support" alt="A smiling man reading a message on his phone" sizes="(min-width: 1024px) 22rem, 92vw" />
-      </div>
-      <div className="grid gap-6 px-3 pb-4 sm:px-5 lg:py-6 lg:pr-10 xl:grid-cols-[1.15fr_1fr] xl:items-center">
+    <section aria-labelledby="talk-title" className="grid gap-8 overflow-hidden rounded-4xl border border-ink-200 bg-white p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
       <div>
         <p className="eyebrow">Talk to us</p>
-        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 [text-wrap:balance] sm:text-[2rem]">Prefer to talk it through with a person?</h2>
+        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2rem]">Prefer to talk it through with a person?</h2>
         <p className="mt-3 max-w-lg leading-relaxed text-ink-600">
           Not sure which product you need, how to put a list together, or what happens after you send it? Write to the OneTrueDose team on WhatsApp or by email. Your message comes to us, not to the assistant.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+      <div className="grid gap-3 sm:grid-cols-2">
         <button type="button" onClick={() => open("human")} className="flex items-center gap-3 rounded-2xl bg-brand-700 p-4 text-left text-white transition-colors hover:bg-brand-800">
           <MessageCircle size={20} className="shrink-0" aria-hidden />
           <span>
@@ -708,7 +731,7 @@ function TalkToUs() {
           </span>
         </button>
         {CONTACT_EMAIL && (
-          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left transition-colors hover:border-brand-300">
+          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl border border-ink-200 p-4 text-left transition-colors hover:border-brand-300 hover:bg-brand-50">
             <Mail size={20} className="shrink-0 text-brand-700" aria-hidden />
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-ink-900">Email us</span>
@@ -716,7 +739,6 @@ function TalkToUs() {
             </span>
           </a>
         )}
-      </div>
       </div>
     </section>
   );
@@ -727,315 +749,363 @@ function TalkToUs() {
 // assistant prompt shown comes from the live catalogue or the site itself;
 // nothing here is a price, stock level, rating or approval.
 
-const HERO_PACKS = ["cetriheal-tab-523", "citicoheal-500mg-554", "celeheal-200mg-486", "azelax-cream-20gm-243", "uriheal-100mg-3034", "torseheal-10mg-2939"];
+const HERO_PACKS = ["celeheal-200mg-486", "cetriheal-tab-523", "citicoheal-500mg-554", "azelax-cream-20gm-243", "uriheal-100mg-3034", "torseheal-10mg-2939"];
 
-// The hero: a full-width photograph (a customer reading a label at a counter)
-// behind the headline, softened on the left only as far as the text needs.
-// Concept A of three compared in docs/design/onetruedose-design-strategy.md.
-// Design review only: five hero concepts, chosen with ?hero=1..5 on the dev
-// server (see main.tsx). Builds render the default.
-function OtdHero() {
-  const v = import.meta.env.DEV && typeof document !== "undefined" ? document.documentElement.dataset.hero : undefined;
-  if (v === "1") return <HeroCare />;
-  if (v === "2") return <HeroEveryday />;
-  if (v === "3") return <HeroField />;
-  if (v === "4") return <HeroCatalogue />;
-  if (v === "5") return <HeroSearchFirst />;
-  if (v === "6") return <HeroFieldPeople />;
-  if (v === "7") return <HeroFieldPeople photo={FIELD_PHOTOS.hp7} />;
-  if (v === "8") return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
-  if (v === "9") return <HeroFieldPeople photo={FIELD_PHOTOS.hp9} />;
-  if (v === "10") return <HeroFieldPeople photo={FIELD_PHOTOS.hp10} />;
-  if (v === "a") return <HeroCounterA />;
-  if (v === "n1") return <HeroCinematic />;
-  if (v === "n2") return <HeroCatalogueWall />;
-  if (v === "n3") return <HeroEditorial />;
-  if (v === "n4") return <HeroBento />;
-  if (v === "n5") return <HeroPanorama />;
-  if (v === "n6") return <HeroDemo />;
-  if (v === "concept-1") return <Concept1Editorial />;
-  if (v === "concept-2") return <Concept2Cinematic />;
-  if (v === "concept-3") return <Concept3CatalogueWall />;
-  if (v === "concept-4") return <Concept4Minimal />;
-  if (v === "concept-5") return <Concept5BoldType />;
-  if (v === "concept-6") return <Concept6People />;
-  if (v === "concept-7") return <Concept7Discovery />;
-  if (v === "concept-8") return <Concept8PackField />;
-  if (v === "catalogue-wall") return <CatalogueWallHero />;
-  return <HeroFieldPeople photo={FIELD_PHOTOS.hp8} />;
+// The Emerald Arch home (owner approved 1 Jan 2027) is the home page. The
+// older hero studies stay reachable by ?hero= on the local dev server only, so
+// a production build can never show a prototype.
+function useHeroChoice() {
+  const [hero, setHero] = useState("arch");
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const q = new URLSearchParams(window.location.search).get("hero");
+    if (q && ["p1", "p2", "p3", "a", "b", "c", "d", "e", "f", "g", "h", "arch"].includes(q)) setHero(q);
+    else if (q === "none") setHero("p2");
+  }, []);
+  return hero;
 }
 
-function HeroCounterA() {
-  return (
-    <section className="relative isolate overflow-hidden bg-canvas">
-      <div className="page grid pb-8 pt-8 sm:pt-12 lg:min-h-[38rem] lg:grid-cols-[minmax(0,38rem)_1fr] lg:items-center lg:py-20">
-        <HeroCopy />
-      </div>
-      <div className="mx-4 mb-10 aspect-[4/3] overflow-hidden rounded-3xl sm:mx-6 sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:aspect-auto lg:rounded-none">
-        <HeroPicture desk="hero-counter" deskWidths={[1200, 1600, 2400]} deskSizes="100vw" mob="hero-counter-m" alt="A woman reading the label on a medicine bottle at a pharmacy counter" className="lg:object-[70%_35%]" />
-        <div aria-hidden className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgb(var(--c-canvas))_0%,rgb(var(--c-canvas)/0.96)_30%,rgb(var(--c-canvas)/0.7)_44%,rgb(var(--c-canvas)/0)_60%)] lg:block" />
-      </div>
-    </section>
-  );
-}
-
-// 1. Pharmacy care: a bright pharmacy photograph across the whole width, the
-// copy on a white panel over the shelves.
-function HeroCare() {
-  return (
-    <section className="relative isolate overflow-hidden bg-canvas">
-      <div className="page relative pb-6 pt-6 sm:pt-10 lg:flex lg:min-h-[40rem] lg:items-center lg:py-16">
-        <div className="lg:max-w-[37rem] lg:rounded-[2rem] lg:bg-white/95 lg:p-10 lg:shadow-[0_40px_80px_-40px_rgba(16,40,48,0.45)] lg:ring-1 lg:ring-ink-200/60">
-          <HeroCopy />
-        </div>
-      </div>
-      <div className="mx-4 mb-10 aspect-[4/3] overflow-hidden rounded-3xl sm:mx-6 sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-10 lg:m-0 lg:aspect-auto lg:rounded-none">
-        <HeroPicture desk="hc1" deskWidths={[1200, 1600, 2400]} deskSizes="100vw" mob="hc1-m" alt="A pharmacist showing a customer a medicine pack in a bright pharmacy" className="lg:object-[78%_30%]" />
-      </div>
-    </section>
-  );
-}
-
-// 2. Everyday life: copy beside a tall rounded photograph of people at home,
-// with the example quote list resting on its corner.
-function HeroEveryday() {
-  return (
-    <section className="bg-canvas">
-      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:py-16 xl:grid-cols-[minmax(0,1fr)_34rem]">
-        <HeroCopy />
-        <div className="relative">
-          <div className="aspect-[4/3] overflow-hidden rounded-[2rem] lg:aspect-[4/5]">
-            <HeroPicture desk="hc2" deskWidths={[480, 800, 1200]} deskSizes="34rem" mob="hc2-m" alt="An older couple at their kitchen table, looking at a phone together and smiling" />
-          </div>
-          <div className="absolute -bottom-6 -left-12 hidden w-72 lg:block">
-            <QuoteListExample />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// 3. Colour field: the brand colour as a deep band, white headline, and a
-// product still life in an arch.
-function HeroField() {
-  return (
-    <section className="relative isolate overflow-hidden bg-brand-900 text-white">
-      <div aria-hidden className="absolute -right-40 -top-40 -z-10 h-[34rem] w-[34rem] rounded-full bg-brand-700/60" />
-      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16 lg:py-16 xl:grid-cols-[minmax(0,1fr)_30rem]">
-        <HeroCopy tone="dark" />
-        <div className="aspect-[4/3] overflow-hidden rounded-[2rem] lg:aspect-[4/5] lg:rounded-t-full">
-          <HeroPicture desk="hc3" deskWidths={[480, 800, 1200]} deskSizes="30rem" mob="hc3-m" alt="Medicine bottles on a white table, one clear bottle of amber syrup in focus" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// 6. Selected direction: the colour field of 3, the people of 2 and the real
-// packs of 4. Deep brand band, white headline, a photograph of people ordering
-// at home in an arch, and the example quote list resting on it.
-const FIELD_PHOTOS = {
-  hc2: { name: "hc2", alt: "An older couple at their kitchen table, looking at a phone together and smiling", pos: "lg:object-[45%_50%]" },
-  hp7: { name: "hp7", alt: "An older woman in a green blouse smiling as she uses her phone", pos: "" },
-  hp8: { name: "hp8", alt: "A smiling woman in a pink shirt using her phone at a table", pos: "" },
-  hp9: { name: "hp9", alt: "A woman at home smiling at her phone", pos: "" },
-  hp10: { name: "hp10", alt: "An older couple sitting together, the woman looking at her phone", pos: "" },
-};
-
-function HeroFieldPeople({ photo = FIELD_PHOTOS.hc2 }: { photo?: { name: string; alt: string; pos: string } }) {
-  return (
-    <section className="relative isolate overflow-hidden bg-brand-900 text-white">
-      <div aria-hidden className="absolute -right-48 -top-56 -z-10 h-[40rem] w-[40rem] rounded-full bg-brand-700/45" />
-      <div aria-hidden className="absolute -bottom-40 left-[38%] -z-10 hidden h-80 w-80 rounded-full bg-brand-800/70 lg:block" />
-      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-12 lg:py-16 xl:grid-cols-[minmax(0,1fr)_29rem] xl:gap-16 xl:pb-20">
-        <HeroCopy tone="dark" />
-        <div className="relative">
-          <div className="aspect-[4/3] overflow-hidden rounded-[2rem] ring-1 ring-white/10 lg:aspect-[4/5] lg:rounded-t-full">
-            <HeroPicture desk={photo.name} deskWidths={[480, 800, 1200]} deskSizes="29rem" mob={`${photo.name}-m`} alt={photo.alt} className={photo.pos} />
-          </div>
-          <div className="absolute -bottom-12 -left-12 hidden w-72 text-ink-900 xl:block">
-            <QuoteListExample />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// 4. Catalogue stage: no stock photograph. Real manufacturer pack photos from
-// the catalogue on a soft circle.
-function HeroCatalogue() {
-  const picks = useProductsBySlug(HERO_PACKS);
-  const packs = picks.products
-    .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
-    .sort((a, b) => HERO_PACKS.indexOf(a.slug) - HERO_PACKS.indexOf(b.slug))
-    .slice(0, 4);
-  const spots = ["left-[2%] top-[6%] -rotate-3", "right-[0%] top-[0%] rotate-2", "left-[8%] bottom-[4%] rotate-2", "right-[4%] bottom-[10%] -rotate-2"];
-  return (
-    <section className="relative isolate overflow-hidden bg-canvas">
-      <div className="page grid gap-8 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_32rem] lg:items-center lg:gap-12 lg:py-16 xl:grid-cols-[minmax(0,1fr)_36rem]">
-        <HeroCopy />
-        <div className="relative mx-auto aspect-square w-full max-w-[26rem] lg:max-w-none">
-          <div aria-hidden className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_35%_30%,rgb(var(--c-brand-100)),rgb(var(--c-brand-200)/0.75)_60%,rgb(var(--c-brand-300)/0.55))]" />
-          <div aria-hidden className="absolute inset-[22%] rounded-full border-2 border-dashed border-white/70" />
-          {packs.map((p, i) => (
-            <Link key={p.id} to={`/products/${p.slug}`} className={`absolute w-[44%] rounded-2xl bg-white p-2 shadow-[0_24px_48px_-24px_rgba(16,40,48,0.45)] ring-1 ring-ink-200/70 transition-transform motion-safe:hover:-translate-y-1 ${spots[i]}`}>
-              <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-white">
-                <ProductImage src={productImage(p)} alt="" pad="p-1" />
-              </span>
-              <span className="mt-1.5 block truncate px-1 text-[12px] font-semibold text-ink-900">{titleCase(p.name)}</span>
-              {p.genericName && <span className="block truncate px-1 pb-0.5 text-[11px] text-ink-500">{titleCase(p.genericName)}</span>}
-            </Link>
-          ))}
-          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-800 shadow">From the catalogue</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// 5. Search first: a centred headline and search, then a wide photograph band.
-function HeroSearchFirst() {
-  return (
-    <section className="bg-canvas">
-      <div className="page pb-8 pt-8 text-center sm:pt-14 lg:pb-10">
-        <div className="mx-auto max-w-3xl [&_.eyebrow]:justify-center [&_.flex-wrap]:justify-center [&_p]:mx-auto lg:[&_.no-scrollbar]:justify-center">
-          <HeroCopy />
-        </div>
-      </div>
-      <div className="page pb-10">
-        <div className="aspect-[4/3] overflow-hidden rounded-[2rem] sm:aspect-[16/7] lg:aspect-[16/5]">
-          <HeroPicture desk="hc5" deskWidths={[1200, 1600, 2400]} deskSizes="92vw" mob="hc5-m" alt="Amber glass medicine bottles on a white shelf in a bright room" className="object-[50%_60%]" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// Headline, search, quick searches and the two actions.
-function HeroCopy({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const dark = tone === "dark";
+function HeroChips() {
   const navigate = useNavigate();
   const history = useSearchHistory();
-  const quick = history.items.length > 0 ? history.items.slice(0, 4) : SEARCH_SUGGESTIONS.slice(0, 4);
+  const quick = history.items.length > 0 ? history.items.slice(0, 5) : SEARCH_SUGGESTIONS.slice(0, 5);
   return (
-    <div className="min-w-0 motion-safe:animate-[otd-rise_.7s_cubic-bezier(.2,.7,.2,1)_both]">
-      <p className={`eyebrow ${dark ? "!text-brand-200" : ""}`}>Medicine sourcing for licensed businesses</p>
-      <h1 className={`mt-4 text-[2.25rem] font-bold leading-[1.04] tracking-[-0.03em] [text-wrap:balance] sm:text-[3rem] lg:text-[4rem] ${dark ? "text-white" : "text-ink-900"}`}>
-        Medicine quotes,
-        <span className={`block ${dark ? "text-brand-200" : "text-brand-700"}`}>in one list.</span>
-      </h1>
-      <p className={`mt-5 max-w-xl text-base leading-relaxed sm:text-lg ${dark ? "text-white/85" : "text-ink-600"}`}>
-        Search more than 3,000 medicines marketed in India by brand or composition, put them on one list, and receive a quotation from a licensed supplier.
-      </p>
-      <div className="mt-6 max-w-2xl sm:mt-8">
-        <div id="hero-search" className="hidden lg:block">
-          <SearchBox variant="hero" />
+    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
+      <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+      {quick.map((q) => (
+        <button
+          key={q}
+          onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
+          className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white/90 px-3.5 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+        >
+          {q}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Hero-visual exploration (preview only, not the default; 31 Dec 2026).
+// ?hero=none is the image-free shelf; a–e reserve the slot a generated image
+// would fill, shown here as CSS material studies in the site's own colours;
+// f ("signature") is an emerald arch niche holding real catalogue packs.
+const STUDY: Record<string, string> = {
+  // emerald editorial: ivory stone, emerald panel, raking light
+  a: "bg-[linear-gradient(115deg,rgba(255,255,255,0.55)_0%,transparent_38%),linear-gradient(90deg,#efe9df_0%,#e6ddcf_58%,#0f4c3b_58%,#0b3d30_100%)]",
+  // collection: plain white cartons on stone, in soft rows
+  b: "bg-[radial-gradient(ellipse_at_70%_80%,rgba(0,0,0,0.10),transparent_55%),linear-gradient(180deg,#f4efe6_0%,#e9e1d4_70%,#d9cfbf_100%)]",
+  // architecture: ivory wall, emerald arch, diagonal sun
+  c: "bg-[linear-gradient(125deg,rgba(255,255,255,0.6)_0%,transparent_30%,transparent_55%,rgba(255,255,255,0.35)_70%,transparent_80%),linear-gradient(180deg,#f1ebe1,#e7dfd2)]",
+  // scientific luxury: deep emerald, glass highlights
+  d: "bg-[radial-gradient(circle_at_68%_42%,rgba(255,255,255,0.28)_0,rgba(255,255,255,0.06)_16%,transparent_17%),radial-gradient(circle_at_82%_62%,rgba(255,255,255,0.18)_0,transparent_11%),linear-gradient(160deg,#0f4c3b_0%,#0a2f26_100%)]",
+  // human expertise: warm walnut and ivory interior, out of focus
+  e: "bg-[radial-gradient(ellipse_at_72%_45%,rgba(120,84,52,0.35),transparent_45%),radial-gradient(ellipse_at_88%_70%,rgba(15,76,59,0.35),transparent_40%),linear-gradient(180deg,#f2ece2,#e4d9c8)]",
+};
+
+function HeroVisual({ hero, picks }: { hero: string; picks: Product[] }) {
+  if (hero === "f") {
+    return (
+      <div aria-hidden className="relative h-full min-h-[17rem] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(180deg,#f3eee5,#e9e1d4)]">
+        {/* the arch: deep emerald niche with a stone ledge */}
+        <div className="absolute bottom-[22%] left-1/2 top-[7%] w-[48%] -translate-x-1/2 rounded-t-[999px] bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.035)_0_1px,transparent_1px_22px),repeating-linear-gradient(90deg,rgba(255,255,255,0.035)_0_1px,transparent_1px_22px),radial-gradient(ellipse_at_40%_15%,#1a6b53_0%,#0f4c3b_50%,#0a3227_100%)] shadow-[inset_0_14px_28px_rgba(0,0,0,0.3),inset_10px_0_24px_rgba(0,0,0,0.18)]" />
+        <div className="absolute inset-x-[16%] bottom-[18%] h-[5%] rounded-sm bg-[linear-gradient(180deg,#f4eee4,#e2d8c8)] shadow-[0_10px_18px_-8px_rgba(0,0,0,0.35)]" />
+        <div className="absolute left-1/2 bottom-[23%] flex w-[44%] -translate-x-1/2 items-end justify-center gap-[5%]">
+          {picks.slice(0, 3).map((p, i) => (
+            <div key={p.id} className={`relative ${i === 1 ? "w-[36%]" : "w-[29%]"}`}>
+              <div className="aspect-[4/5] overflow-hidden rounded-lg bg-white shadow-[0_14px_22px_-12px_rgba(0,0,0,0.6)]">
+                <ProductImage src={productImage(p)} alt="" pad="p-2" />
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3.5 lg:flex-wrap lg:px-0">
-          <span className={`shrink-0 text-sm ${dark ? "text-white/75" : "text-ink-500"}`}>{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
-          {quick.map((q) => (
-            <button
-              key={q}
-              onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
-              className={`inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors ${dark ? "border-white/25 bg-white/10 text-white hover:bg-white/20" : "border-ink-200 bg-white/80 text-ink-700 hover:border-brand-300 hover:text-brand-800"}`}
-            >
-              {q}
-            </button>
+        {/* soft window light across the wall */}
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,0.35)_0%,transparent_35%)]" />
+      </div>
+    );
+  }
+  if (hero === "h") {
+    // trial photograph (gpt-image-2.6-sunburst, 1536x864 medium, $0.0289): empty
+    // niche; ledge top at 82.8% of the height, niche centred at 60.5%. Real packs
+    // are placed on the ledge by the page.
+    return (
+      <div aria-hidden className="relative aspect-[16/9] w-full overflow-hidden rounded-[1.75rem] bg-[#d3bca3]">
+        <img src="/img/hero-99/dose-arch-trial-1536.webp" srcSet="/img/hero-99/dose-arch-trial-960.webp 960w, /img/hero-99/dose-arch-trial-1536.webp 1536w" sizes="(min-width: 1024px) 45vw, 1px" alt="" width={1536} height={864} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute bottom-[17.2%] left-[60.5%] flex w-[37%] -translate-x-1/2 items-end justify-center gap-[3.5%]">
+          {picks.slice(0, 3).map((p, i) => (
+            <div key={p.id} className={i === 1 ? "w-[35%]" : "w-[29%]"}>
+              <div className="aspect-[4/5] overflow-hidden rounded-[6px] bg-white shadow-[0_10px_14px_-8px_rgba(20,12,4,0.55),0_2px_3px_rgba(20,12,4,0.25)]">
+                <ProductImage src={productImage(p)} alt="" pad="p-1.5" />
+              </div>
+            </div>
           ))}
         </div>
       </div>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link to="/business-enquiry" className="btn btn-lg btn-primary flex-1 px-3 shadow-[0_10px_24px_-12px_rgba(15,76,59,0.6)] sm:flex-none sm:px-6">
-          <Building2 size={18} aria-hidden /> Start a business enquiry
-        </Link>
-        <Link to="/products" className={`btn btn-lg flex-1 px-3 sm:flex-none sm:px-6 ${dark ? "border border-white/40 bg-transparent text-white hover:bg-white/10" : "btn-secondary"}`}>
-          <ClipboardList size={18} aria-hidden /> Browse the catalogue
-        </Link>
+    );
+  }
+  if (hero === "g") {
+    return (
+      <div aria-hidden className="relative h-full min-h-[17rem] overflow-hidden rounded-[1.75rem] bg-[linear-gradient(120deg,rgba(255,255,255,0.10)_0%,transparent_40%),radial-gradient(ellipse_at_30%_20%,#185f4a_0%,#0f4c3b_55%,#0a3227_100%)]">
+        <div className="absolute inset-x-0 bottom-[24%] h-[6%] bg-[linear-gradient(180deg,#f3ede3,#dcd1c0)] shadow-[0_16px_26px_-10px_rgba(0,0,0,0.5)]" />
+        <div className="absolute inset-x-[10%] bottom-[30%] flex items-end justify-between">
+          {picks.slice(0, 3).map((p) => (
+            <div key={p.id} className="w-[26%]">
+              <div className="aspect-[4/5] overflow-hidden rounded-lg bg-white shadow-[0_14px_22px_-12px_rgba(0,0,0,0.6)]"><ProductImage src={productImage(p)} alt="" pad="p-2" /></div>
+            </div>
+          ))}
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,transparent_55%,rgba(255,255,255,0.08)_65%,transparent_75%)]" />
       </div>
-      <p className={`mt-5 max-w-xl text-[13px] leading-relaxed ${dark ? "text-white/75" : "text-ink-500"}`}>
-        Outside India, for licensed businesses only, subject to local regulations. Buyers in India are welcome too.
-      </p>
+    );
+  }
+  return (
+    <div aria-hidden className={`relative h-full min-h-[17rem] overflow-hidden rounded-[1.75rem] ${STUDY[hero]}`}>
+      {hero === "b" && (
+        <div className="absolute inset-x-[16%] bottom-[18%] flex items-end gap-3">
+          {[64, 88, 72, 96, 60].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="block h-24 flex-1 rounded-md bg-[#fbf8f3] shadow-[8px_10px_18px_-8px_rgba(0,0,0,0.35)]" />)}
+        </div>
+      )}
+      {hero === "c" && <div className="absolute bottom-0 right-[14%] top-[14%] w-[34%] rounded-t-[999px] bg-[linear-gradient(180deg,#14614b,#0b3d30)] shadow-[inset_0_8px_24px_rgba(0,0,0,0.25)]" />}
     </div>
   );
 }
 
-// One photo, two crops: a wide one for large screens, a 4:3 one for phones and
-// tablets. A single <picture>, so each screen downloads only its own file.
-function HeroPicture({ desk, deskWidths, deskSizes, mob, alt, className = "" }: { desk: string; deskWidths: number[]; deskSizes: string; mob: string; alt: string; className?: string }) {
-  const set = (name: string, ws: number[]) => ws.map((w) => `/img/photos/${name}-${w}.webp ${w}w`).join(", ");
+function ShelfVisualTop({ hero, picks }: { hero: string; picks: Product[] }) {
+  const shelf = useProductsBySlug(HERO_PACKS);
+  const packs = shelf.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p)).slice(0, 6);
   return (
-    <picture>
-      <source media="(min-width: 1024px)" srcSet={set(desk, deskWidths)} sizes={deskSizes} />
-      <img
-        src={`/img/photos/${mob}-800.webp`}
-        srcSet={set(mob, [480, 800, 1200])}
-        sizes="92vw"
-        width={800}
-        height={600}
-        alt={alt}
-        fetchPriority="high"
-        decoding="async"
-        className={`h-full w-full object-cover ${className}`}
-      />
-    </picture>
+    <section className="border-b border-ink-200/70 bg-white">
+      <div className="page py-4 sm:py-8 lg:py-9">
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+          <div className="min-w-0 self-center">
+            <h1 className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] text-ink-900 sm:text-[2.25rem] lg:text-[2.75rem]">
+              Medicine quotes, <span className="text-brand-700">in one list.</span>
+            </h1>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">
+              Find the medicines you need, add them to one list, and send a single enquiry for all of them.
+            </p>
+            <div id="hero-search" className="mt-5 hidden lg:block"><SearchBox variant="hero" /></div>
+            <div className="mt-3"><HeroChips /></div>
+            <div className="lg:hidden"><HeroActions /></div>
+          </div>
+          <div className="hidden lg:block">{((hero !== "f" && hero !== "g" && hero !== "h") || picks.length >= 3) && <HeroVisual hero={hero} picks={picks} />}</div>
+        </div>
+        <ul className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mt-7 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+          {(packs.length ? packs : Array.from({ length: 6 }, () => null)).map((p, i) => (
+            <li key={p?.id ?? i} className="w-[40%] shrink-0 snap-start sm:w-[28%] lg:w-auto">
+              {p ? <PackMini p={p} eager={i < 3} /> : <span className="skeleton block aspect-[3/4] rounded-2xl" />}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
-// An example quote list made of real manufacturer pack photos: shows what the
-// site does before anyone reads a word. Clearly tagged "Example".
-function QuoteListExample() {
+// Home top: ?hero=p1|p2|p3 compares the three no-photo approaches locally;
+// p2 (search + a shelf of real packs) is the recommended default.
+function HomeTop({ hero, categories, picks }: { hero: string; categories: Category[] | undefined; picks: Product[] }) {
+  if (/^[a-h]$/.test(hero)) return <ShelfVisualTop hero={hero} picks={picks} />;
+  if (hero === "p1") return <SearchTop />;
+  if (hero === "p3") return <CategoryTop categories={categories} />;
+  return <ShelfTop />;
+}
+
+// Three no-photo approaches (owner, 31 Dec 2026: minimal, product-first, no
+// photography showcase). p1 = search + three real packs (SearchTop),
+// p2 = search + a shelf of real packs, p3 = search + category shortcuts on a
+// faint blister-pack pattern. Existing wording and catalogue data only.
+function PackMini({ p, eager = false, compact = false }: { p: Product; eager?: boolean; compact?: boolean }) {
+  return (
+    <div className="flex h-full flex-col rounded-2xl bg-white p-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-ink-200/80">
+      <Link to={`/products/${p.slug}`} className={`relative block overflow-hidden rounded-xl bg-ink-50 ${compact ? "aspect-square lg:aspect-[5/4]" : "aspect-square"}`}>
+        <ProductImage src={productImage(p)} alt={`${titleCase(p.name)} pack`} pad="p-3" eager={eager} />
+        {p.requiresPrescription && (
+          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-white/95 px-1.5 py-0.5 text-xs font-semibold text-rx-700 ring-1 ring-inset ring-rx-200" title="Prescription required">
+            <FileText size={12} aria-hidden /> {SHOW_RX_LABEL ? "Rx" : RX_TAG}
+          </span>
+        )}
+      </Link>
+      {(p.brandName ?? marketerShort(p.manufacturerInfo)) && (
+        <p className="mt-2 truncate text-xs text-ink-500">{p.brandName ?? marketerShort(p.manufacturerInfo)}</p>
+      )}
+      <Link to={`/products/${p.slug}`} className="mt-0.5 block truncate text-[13px] font-semibold text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+      <p className="truncate text-xs text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
+      <div className="mt-auto pt-2"><QuoteButton product={p} className="btn-sm w-full" /></div>
+    </div>
+  );
+}
+
+function HeroActions() {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:flex">
+      <Link to="/products" className="btn btn-primary h-auto min-h-11 whitespace-normal px-3 py-2 text-center text-[13px] leading-tight sm:px-5 sm:text-sm">
+        <ClipboardList size={17} aria-hidden /> Browse the catalogue
+      </Link>
+      <Link to="/business-enquiry" className="btn btn-secondary h-auto min-h-11 whitespace-normal px-3 py-2 text-center text-[13px] leading-tight sm:px-5 sm:text-sm">
+        <Building2 size={17} aria-hidden /> Start a business enquiry
+      </Link>
+    </div>
+  );
+}
+
+function ShelfTop() {
   const picks = useProductsBySlug(HERO_PACKS);
-  const list = picks.products
-    .filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p))
-    .sort((a, b) => HERO_PACKS.indexOf(a.slug) - HERO_PACKS.indexOf(b.slug))
-    .slice(0, 3);
-  const qty = ["20 boxes", "50 boxes", "10 boxes"];
+  const packs = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p)).slice(0, 6);
   return (
-    <div className="rounded-3xl border border-ink-200 bg-white shadow-[0_30px_60px_-34px_rgba(23,37,33,0.4)]">
-      <div className="flex items-center justify-between gap-2 border-b border-ink-100 px-4 py-2.5">
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
-          <ClipboardList size={15} className="text-brand-700" aria-hidden /> Quote list
-        </p>
-        <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-accent-800">Example</span>
+    <section className="border-b border-ink-200/70 bg-white">
+      <div className="page py-4 sm:py-8 lg:py-10">
+        <div className="mx-auto max-w-3xl lg:text-center">
+          <h1 className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] text-ink-900 sm:text-[2.25rem] lg:text-[2.625rem]">
+            Medicine quotes, <span className="text-brand-700">in one list.</span>
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-600 sm:text-base">
+            Find the medicines you need, add them to one list, and send a single enquiry for all of them.
+          </p>
+          <div id="hero-search" className="mt-5 hidden lg:block"><SearchBox variant="hero" /></div>
+          <div className="mt-3 lg:flex lg:justify-center"><HeroChips /></div>
+          <div className="lg:hidden"><HeroActions /></div>
+        </div>
+        <ul className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mt-7 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+          {(packs.length ? packs : Array.from({ length: 6 }, () => null)).map((p, i) => (
+            <li key={p?.id ?? i} className="w-[40%] shrink-0 snap-start sm:w-[28%] lg:w-auto">
+              {p ? <PackMini p={p} eager={i < 3} /> : <span className="skeleton block aspect-[3/4] rounded-2xl" />}
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="divide-y divide-ink-100 px-1.5">
-        {list.length === 0 && Array.from({ length: 3 }).map((_, i) => <li key={i} className="px-2.5 py-2"><span className="skeleton block h-10 rounded-lg" /></li>)}
-        {list.map((p, i) => (
-          <li key={p.id}>
-            <Link to={`/products/${p.slug}`} className="flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-ink-50">
-              <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-                <ProductImage src={productImage(p)} alt="" pad="p-0.5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium text-ink-800">{titleCase(p.name)}</span>
-                {p.genericName && <span className="block truncate text-[11px] text-ink-500">{titleCase(p.genericName)}</span>}
-              </span>
-              <span className="shrink-0 text-xs text-ink-500 tabular">{qty[i]}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="flex items-center gap-1.5 border-t border-ink-100 px-4 py-2.5 text-xs font-medium text-brand-800">
-        <PackageCheck size={14} aria-hidden /> The supplier sends the quotation
-      </p>
-    </div>
+    </section>
   );
 }
+
+function CategoryTop({ categories }: { categories: Category[] | undefined }) {
+  const list = (categories ?? []).filter((c) => (c.productCount ?? 0) > 0).slice(0, 8);
+  return (
+    <section className="border-b border-ink-200/70 bg-[linear-gradient(180deg,rgb(var(--c-brand-50))_0%,#fff_100%)]">
+      <div className="page grid grid-cols-1 items-center gap-5 py-4 sm:py-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:py-12">
+        <div className="min-w-0">
+          <h1 className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] text-ink-900 sm:text-[2.25rem] lg:text-[2.75rem]">
+            Medicine quotes, <span className="text-brand-700">in one list.</span>
+          </h1>
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-600 sm:text-base">
+            Find the medicines you need, add them to one list, and send a single enquiry for all of them.
+          </p>
+          <div id="hero-search" className="mt-5 hidden lg:block"><SearchBox variant="hero" /></div>
+          <div className="mt-3"><HeroChips /></div>
+          <HeroActions />
+        </div>
+        <div className="relative min-w-0">
+          {/* faint blister-pack pattern: decoration only */}
+          <div aria-hidden className="absolute -inset-3 hidden rounded-[2rem] bg-[radial-gradient(circle,rgb(var(--c-brand-700)/0.07)_10px,transparent_11px)] bg-[length:34px_34px] lg:block" />
+          <ul className="no-scrollbar relative -mx-4 flex gap-2.5 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:px-0">
+            {list.length === 0 && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-14 w-36 shrink-0 rounded-2xl lg:h-[4.5rem] lg:w-auto" />)}
+            {list.map((c) => (
+              <li key={c.slug} className="shrink-0">
+                <Link to={categoryPath(c.slug)} className="group flex h-12 items-center justify-between gap-3 rounded-full bg-white px-4 ring-1 ring-ink-200/80 transition-shadow hover:shadow-cardHover lg:h-[4.5rem] lg:rounded-2xl lg:px-5">
+                  <span className="min-w-0">
+                    <span className="block whitespace-nowrap text-sm font-semibold text-ink-900 lg:text-[15px]">{c.name}</span>
+                    <span className="hidden text-xs text-ink-500 tabular lg:block">{c.productCount} products</span>
+                  </span>
+                  <ArrowRight size={16} aria-hidden className="hidden shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5 lg:block" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Search-first top: the existing heading, the search and the existing
+// "Popular"/"Search again" chips; three real catalogue packs beside it on
+// wide screens, each with its own Add to quote. No photo, no new words.
+function SearchTop() {
+  const navigate = useNavigate();
+  const history = useSearchHistory();
+  const quick = history.items.length > 0 ? history.items.slice(0, 5) : SEARCH_SUGGESTIONS.slice(0, 5);
+  const picks = useProductsBySlug(HERO_PACKS);
+  const packs = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p)).slice(0, 3);
+  return (
+    <section className="border-b border-ink-200/70 bg-[linear-gradient(180deg,rgb(var(--c-brand-50))_0%,#fff_100%)]">
+      <div className="page grid items-center gap-6 py-4 sm:py-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-10">
+        <div className="min-w-0">
+          <h1 className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] text-ink-900 sm:text-[2.25rem] lg:text-[2.75rem]">
+            Medicine quotes, <span className="text-brand-700">in one list.</span>
+          </h1>
+          <div id="hero-search" className="mt-5 hidden max-w-2xl lg:block">
+            <SearchBox variant="hero" />
+          </div>
+          <div className="no-scrollbar -mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 lg:mx-0 lg:mt-3 lg:flex-wrap lg:px-0">
+            <span className="shrink-0 text-sm text-ink-500">{history.items.length > 0 ? "Search again:" : "Popular:"}</span>
+            {quick.map((q) => (
+              <button
+                key={q}
+                onClick={() => navigate(`/products?q=${encodeURIComponent(q)}`)}
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-200 bg-white px-3.5 text-[13px] font-medium text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:flex">
+            <Link to="/products" className="btn btn-primary h-auto min-h-11 whitespace-normal px-3 py-2 text-center text-[13px] leading-tight sm:px-5 sm:text-sm">
+              <ClipboardList size={17} aria-hidden /> Browse the catalogue
+            </Link>
+            <Link to="/business-enquiry" className="btn btn-secondary h-auto min-h-11 whitespace-normal px-3 py-2 text-center text-[13px] leading-tight sm:px-5 sm:text-sm">
+              <Building2 size={17} aria-hidden /> Start a business enquiry
+            </Link>
+          </div>
+        </div>
+        <ul className="hidden grid-cols-3 gap-3 lg:grid">
+          {(packs.length ? packs : [null, null, null]).map((p, i) => (
+            <li key={p?.id ?? i} className="flex flex-col rounded-2xl bg-white p-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-ink-200/80">
+              {p ? (
+                <>
+                  <Link to={`/products/${p.slug}`} className="block aspect-square overflow-hidden rounded-xl bg-ink-50">
+                    <ProductImage src={productImage(p)} alt={`${titleCase(p.name)} pack`} pad="p-3" eager />
+                  </Link>
+                  <Link to={`/products/${p.slug}`} className="mt-2 block truncate text-[13px] font-semibold text-ink-900 hover:text-brand-700">{titleCase(p.name)}</Link>
+                  <p className="truncate text-xs text-ink-500">{p.genericName ? titleCase(p.genericName) : "\u00a0"}</p>
+                  <QuoteButton product={p} className="btn-sm mt-2 w-full" />
+                </>
+              ) : (
+                <span className="skeleton block aspect-[3/4] rounded-xl" />
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 
 // Two ways in, one brand: people looking for a medicine, and businesses
 // buying for a pharmacy or distributor. Who may enquire is stated plainly.
+// Three real packs, fanned, for the individuals' card (same query as the hero, so cached).
+function PackCluster() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const items = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/")).slice(3, 6);
+  if (items.length < 3) return null;
+  const pos = ["right-28 top-10 -rotate-6", "right-14 top-4 rotate-3 z-10", "right-6 top-16 rotate-[10deg]"];
+  return (
+    <div aria-hidden className="pointer-events-none absolute right-0 top-0 hidden h-44 w-72 sm:block">
+      {items.map((p, i) => (
+        <span key={p.id} className={`absolute h-24 w-24 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_16px_30px_-18px_rgba(23,37,33,0.45)] ${pos[i]}`}>
+          <ProductImage src={productImage(p)} alt="" pad="p-1" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function TwoPaths() {
   return (
     <section aria-label="Choose how you use OneTrueDose" className="grid gap-4 lg:grid-cols-2">
-      <div className="group relative flex flex-col overflow-hidden rounded-4xl bg-sage p-3 sm:p-4">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.6rem] bg-brand-100">
-          <Photo name="individuals" alt="A woman at her kitchen table reading the label on a medicine box" sizes="(min-width: 1024px) 34rem, 92vw" className="transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
-          <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-900 shadow-sm"><User size={14} className="text-brand-700" aria-hidden /> For individuals</span>
-        </div>
-        <div className="flex flex-1 flex-col px-3 pb-3 pt-6 sm:px-5 sm:pb-5">
-        <h2 className=" font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Looking for a medicine?</h2>
+      <div className="relative flex flex-col overflow-hidden rounded-4xl bg-accent-50 p-6 sm:p-9">
+        <PackCluster />
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm"><User size={22} aria-hidden /></span>
+        <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[1.75rem]">Looking for a medicine?</h2>
         <p className="mt-3 max-w-md leading-relaxed text-ink-600">
           Search by brand or salt, see the composition, and compare brands that contain the same medicine. Buyers in India can send an enquiry; prescription medicines need a valid prescription.
         </p>
@@ -1045,15 +1115,13 @@ function TwoPaths() {
             How to read a listing <ArrowRight size={15} aria-hidden />
           </Link>
         </div>
-        </div>
       </div>
-      <div className="group relative flex flex-col overflow-hidden rounded-4xl bg-brand-900 p-3 text-white sm:p-4">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.6rem] bg-brand-800">
-          <Photo name="business" alt="A man taking a medicine box from a shelf of stock" sizes="(min-width: 1024px) 34rem, 92vw" className="object-[60%_30%] transition-transform duration-700 motion-safe:group-hover:scale-[1.03]" />
-          <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-900 shadow-sm"><Building2 size={14} className="text-brand-700" aria-hidden /> For businesses</span>
-        </div>
-        <div className="flex flex-1 flex-col px-3 pb-3 pt-6 sm:px-5 sm:pb-5">
-        <h2 className=" font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">Buying for a business?</h2>
+      <div className="relative flex flex-col overflow-hidden rounded-4xl bg-brand-900 p-6 text-white sm:p-9">
+        <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 text-white/[0.06]">
+          <path d="M26.93 14.75A9.5 9.5 0 1 1 19.65 8.64" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+        </svg>
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-accent-300 ring-1 ring-white/15"><Building2 size={22} aria-hidden /></span>
+        <h2 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-[1.75rem]">Buying for a business?</h2>
         <p className="mt-3 max-w-md leading-relaxed text-brand-100">
           For pharmacies, distributors, wholesalers and procurement teams, in India and abroad. Explore makers, build one list for your whole order and request a quotation.
         </p>
@@ -1062,7 +1130,6 @@ function TwoPaths() {
           <Link to="/manufacturers" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-200 hover:underline">
             Browse manufacturers <ArrowRight size={15} aria-hidden />
           </Link>
-        </div>
         </div>
       </div>
     </section>
@@ -1078,31 +1145,24 @@ function BenefitStrip() {
   ];
   return (
     <section aria-label="How OneTrueDose works" className="border-y border-ink-200 bg-white">
-      <div className="page grid items-center gap-8 py-6 md:grid-cols-[20rem_1fr] md:py-10 xl:grid-cols-1 xl:py-9">
-        {/* On large screens the hero already shows this example. */}
-        <div className="hidden md:block xl:hidden">
-          <QuoteListExample />
-        </div>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 md:gap-x-8 md:gap-y-8 xl:grid-cols-4">
-          {items.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                <Icon size={19} aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink-900 md:text-base">{title}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-ink-500 sm:text-[13px] md:text-sm">{body}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <ul className="page grid grid-cols-2 gap-x-4 gap-y-5 py-6 lg:grid-cols-4 lg:py-7">
+        {items.map(({ icon: Icon, title, body }) => (
+          <li key={title} className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Icon size={19} aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-ink-900">{title}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-500 sm:text-[13px]">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-// Palette surfaces only: teal, sage, warm ivory and neutral grey, in turn.
-const TILE_TINTS = ["bg-brand-50", "bg-sage", "bg-accent-50", "bg-ink-100", "bg-sage", "bg-brand-50", "bg-ink-100", "bg-accent-50"];
+const TILE_TINTS = ["bg-brand-50", "bg-accent-50", "bg-[#eef1f6]", "bg-[#f6eeee]", "bg-[#eef4ea]", "bg-ink-100", "bg-[#f3eef6]", "bg-brand-100/60"];
 
 function CategoryTiles({ categories, loading }: { categories: Category[] | undefined; loading: boolean }) {
   const list = (categories ?? []).filter((c) => (c.productCount ?? 0) > 0).slice(0, 8);
@@ -1115,12 +1175,12 @@ function CategoryTiles({ categories, loading }: { categories: Category[] | undef
         </div>
         <Link to="/categories" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All categories</Link>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {loading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-40 rounded-3xl sm:h-48" />)}
+      <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+        {loading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-32 w-40 shrink-0 rounded-3xl sm:h-48 sm:w-auto" />)}
         {list.map((c, i) => <CategoryTile key={c.slug} category={c} tint={TILE_TINTS[i % TILE_TINTS.length]} />)}
         {!loading && list.length % 4 !== 0 && (
-          <li className={list.length % 2 ? "" : "col-span-2 lg:col-span-1"}>
-            <Link to="/products" className="group flex h-40 flex-col justify-between rounded-3xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-800 sm:h-48 sm:p-5">
+          <li className={`w-40 shrink-0 snap-start sm:w-auto ${list.length % 2 ? "" : "sm:col-span-2 lg:col-span-1"}`}>
+            <Link to="/products" className="group flex h-32 flex-col justify-between rounded-3xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-800 sm:h-48 sm:p-5">
               <span className="font-display text-base font-bold leading-tight sm:text-lg">All products</span>
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-100">
                 Browse the catalogue <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -1141,15 +1201,15 @@ function CategoryTile({ category, tint }: { category: Category; tint: string }) 
   });
   const p = data?.data?.find(homeSafe);
   return (
-    <li>
-      <Link to={categoryPath(category.slug)} className={`group relative flex h-40 flex-col overflow-hidden rounded-3xl p-4 transition-shadow hover:shadow-cardHover sm:h-48 sm:p-5 ${tint}`}>
+    <li className="w-40 shrink-0 snap-start sm:w-auto">
+      <Link to={categoryPath(category.slug)} className={`group relative flex h-32 flex-col overflow-hidden rounded-3xl p-4 transition-shadow hover:shadow-cardHover sm:h-48 sm:p-5 ${tint}`}>
         <span className="relative z-10 font-display text-base font-bold leading-tight text-ink-900 sm:text-lg">{titleCase(category.name)}</span>
         <span className="relative z-10 mt-1 text-xs text-ink-600 tabular">{category.productCount} products</span>
         <span className="relative z-10 mt-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-800">
           Browse <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>
         {p && (
-          <span className="absolute -bottom-3 -right-3 h-24 w-24 overflow-hidden rounded-full bg-white p-2 shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-32 sm:w-32 sm:p-3">
+          <span className="absolute -bottom-3 -right-3 h-16 w-16 overflow-hidden rounded-full bg-white p-1.5 shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-32 sm:w-32 sm:p-3">
             <ProductImage src={productImage(p)} alt="" pad="p-1" />
           </span>
         )}
@@ -1175,7 +1235,7 @@ function BusinessBanner({ products }: { products: Product[] | undefined }) {
           {packs.map((p, i) => (
             <li key={p.id} className={`overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_20px_40px_-24px_rgba(23,37,33,0.35)] sm:p-2 ${i % 2 ? "lg:translate-y-4 lg:rotate-[2deg]" : "lg:-rotate-[2deg]"}`}>
               <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-ink-50">
-                <ProductImage src={productImage(p)} alt="" pad="p-1" className="scale-[1.35]" />
+                <ProductImage src={productImage(p)} alt="" pad="p-2" />
               </span>
             </li>
           ))}
@@ -1197,9 +1257,6 @@ function BusinessBanner({ products }: { products: Product[] | undefined }) {
           <Link to="/business-enquiry" className="btn btn-lg btn-primary">
             <Building2 size={18} aria-hidden /> Start a business enquiry
           </Link>
-          <Link to="/guides/sourcing-checklist-for-licensed-buyers" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
-            Sourcing checklist <ArrowRight size={15} aria-hidden />
-          </Link>
         </div>
       </div>
     </section>
@@ -1219,7 +1276,7 @@ function AssistantBand() {
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent-300">
           <Sparkles size={15} aria-hidden /> OneTrueDose AI
         </p>
-        <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem] [text-wrap:balance]">
+        <h2 id="ai-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2.25rem]">
           Not sure where to start? Just ask.
         </h2>
         <p className="mt-4 max-w-md leading-relaxed text-brand-100">
@@ -1241,13 +1298,17 @@ function AssistantBand() {
         <p className="mt-4 rounded-2xl rounded-tl-md bg-ink-50 px-4 py-3 text-sm leading-relaxed text-ink-700">
           {welcome || "Hello! I'm the OneTrueDose assistant."}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2" aria-label="Suggested questions">
-          {quick.map((q) => (
-            <button key={q} type="button" onClick={() => askAssistant(q)} className="rounded-full border border-brand-200 bg-white px-3.5 py-2 text-left text-[13px] font-medium text-brand-800 transition-colors hover:border-brand-400 hover:bg-brand-50">
-              {q}
-            </button>
-          ))}
-        </div>
+        {/* A labelled group, rendered only once it has questions: an empty or
+            role-less container would announce nothing useful. */}
+        {quick.length > 0 && (
+          <div role="group" className="mt-4 flex flex-wrap gap-2" aria-label="Suggested questions">
+            {quick.map((q) => (
+              <button key={q} type="button" onClick={() => askAssistant(q)} className="rounded-full border border-brand-200 bg-white px-3.5 py-2 text-left text-[13px] font-medium text-brand-800 transition-colors hover:border-brand-400 hover:bg-brand-50">
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1310,40 +1371,6 @@ function MakerCard({ maker }: { maker: MakerSummary }) {
         </span>
       </Link>
     </li>
-  );
-}
-
-function QualityGuides() {
-  const cards = [
-    { icon: FileText, title: "Read a medicine listing", body: "What each part of a product page tells you, and what it doesn't.", to: "/guides/reading-a-medicine-listing" },
-    { icon: FlaskConical, title: "Certificate of Analysis", body: "How to read a CoA from a supplier, line by line.", to: "/guides/read-certificate-of-analysis-medicines" },
-    { icon: ClipboardCheck, title: "Documents to request", body: "Which papers to ask an Indian supplier for.", to: "/guides/documents-to-request-indian-pharmaceutical-supplier" },
-    { icon: ShieldCheck, title: "What we check", body: "What OneTrueDose verifies, what it doesn't, and how to report a concern.", to: "/trust" },
-  ];
-  return (
-    <section aria-labelledby="quality-title">
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <h2 id="quality-title" className="section-title">Quality, in plain words</h2>
-          <p className="section-sub">Guides for checking a medicine and a supplier before you buy</p>
-        </div>
-        <Link to="/guides" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All guides</Link>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        {cards.map(({ icon: Icon, title, body, to }) => (
-          <li key={title}>
-            <Link to={to} className="group flex h-full flex-col rounded-3xl border border-ink-200 bg-white p-5 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-cardHover">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><Icon size={20} aria-hidden /></span>
-              <span className="mt-4 font-semibold text-ink-900 group-hover:text-brand-800">{title}</span>
-              <span className="mt-1 text-sm leading-relaxed text-ink-600">{body}</span>
-              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-brand-700">
-                Read <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -1623,7 +1650,33 @@ function HealthGuides() {
 // ---------------------------------------------------------------- FAQ
 
 function CatalogueFAQ() {
-  const faqs = catalogueFaqs();
+  const faqs = [
+    ...(QUOTES_ONLY
+      ? [
+          ["Does OneTrueDose sell medicines?", "No. OneTrueDose connects buyers with licensed suppliers. We do not sell, stock or deliver medicines and take no payments. The supplier sets the price, issues the invoice and delivers."],
+          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your details and send. Your list is saved with a reference, and a licensed supplier replies with price, stock and delivery time. For prescription medicines the supplier may ask for a valid prescription or drug licence."],
+          ["How do I pay?", "Directly to the supplier, on the terms you agree with them. Never share card details, PINs or one-time codes on WhatsApp."],
+        ]
+      : [
+    LIMITED_ORDERING
+      ? ["What can I order on OneTrueDose?", RX_ORDERING ? "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. Prescription medicines need a valid prescription, which our pharmacist checks before you pay." : "Anything with an Add to cart button, for delivery to the PIN codes we serve in India. For other products, add them to your quote list."]
+      : ["Can I buy medicines on OneTrueDose?", "Not at the moment. OneTrueDose is a product information catalogue: we do not sell, dispense, prescribe or ship medicines, and we take no payments."],
+        ]),
+    ...(LIMITED_ORDERING
+      ? [
+          ["How do I get a price for a medicine?", "Tap Add to quote on every product you need, set the quantities, enter your business details and send. Your list is saved with a reference, and we reply with price, stock and delivery time. Prescription medicines are quoted only to pharmacies, distributors and hospitals with a drug licence."],
+          ["How do I pay?", "Place your order, then send us the WhatsApp message we prepare for you. We confirm stock and agree payment with you there. No payment is taken on this website."],
+        ]
+      : []),
+    QUOTES_ONLY
+      ? ["Who can send an enquiry?", INTERNATIONAL_RULE + " " + IMPORT_NOTE]
+      : null,
+    ["Are these products approved in my country?", QUOTES_ONLY
+      ? "Do not assume so. Medicines listed here are marketed in India. Being listed does not mean a medicine is approved or can be supplied in your country."
+      : "Do not assume so. Products listed are not represented as approved or available in the United States, the United Kingdom, Australia or anywhere else. Always use a pharmacy licensed where you live."],
+    ["How do I compare brands of the same medicine?", "Search by the salt name (for example \"atorvastatin\"), or open any product to see other brands with the same composition."],
+    ["How can I ask a question?", "Use the enquiry form. Tell us which product you are asking about and our team will reply by email."],
+  ];
   return (
     <section aria-labelledby="faq-title" className="grid gap-8 lg:grid-cols-[1fr_2fr]">
       <div>
@@ -1635,7 +1688,7 @@ function CatalogueFAQ() {
         </Link>
       </div>
       <div className="divide-y divide-ink-200 rounded-2xl border border-ink-200/80 bg-white">
-        {faqs.map(([q, a]) => (
+        {faqs.filter((f): f is string[] => !!f).map(([q, a]) => (
           <details key={q} className="group px-5 py-1 sm:px-6">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
               {q}
@@ -1682,6 +1735,425 @@ function FAQ() {
             <p className="-mt-1 pb-4 leading-relaxed text-ink-600">{a}</p>
           </details>
         ))}
+      </div>
+    </section>
+  );
+}
+
+// ================================================================ Direction 2: Emerald Arch (local preview, ?hero=arch)
+// Owner approved 1 Jan 2027. "Buying for a business?" band removed at the owner's request (1 Jan 2027). Original 907636e wording only. Pack photos appear
+// only inside real product cards (licence unconfirmed); the arch, ledge and
+// closing band are drawn here. The three people photos are illustrative
+// (generated 1 Jan 2027, approved trial) and carry no caption or claim.
+
+const SAGE = "bg-[#E8F0EA]";
+const STONE_LIGHT = "bg-[#F1EEE8]";
+const MINT = "bg-[#DCEAE3]";
+
+function QuoteListCard({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden className={`rounded-2xl bg-white p-4 shadow-[0_30px_60px_-30px_rgba(10,50,39,0.55)] ring-1 ring-black/5 ${className}`}>
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm font-semibold text-ink-900"><ClipboardList size={16} className="text-brand-700" /> Quote list</span>
+        <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs font-medium text-ink-600">Example</span>
+      </div>
+      <ul className="mt-3 space-y-2.5">
+        {[0.72, 0.58, 0.66].map((w, i) => (
+          <li key={i} className="flex items-center gap-3">
+            <span className="h-8 w-8 shrink-0 rounded-lg bg-ink-100" />
+            <span className="flex-1 space-y-1.5">
+              <span className="block h-2 rounded-full bg-ink-200" style={{ width: `${w * 100}%` }} />
+              <span className="block h-2 w-1/3 rounded-full bg-ink-100" />
+            </span>
+            <span className="h-6 w-10 rounded-md bg-ink-100" />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 flex items-center gap-2 border-t border-ink-100 pt-3 text-xs font-semibold text-brand-800">
+        <ClipboardCheck size={15} /> The supplier sends the quotation
+      </p>
+    </div>
+  );
+}
+
+function Band({ tone, children, tight = false, label }: { tone: string; children: React.ReactNode; tight?: boolean; label?: string }) {
+  return (
+    <section aria-label={label} className={tone}>
+      <div className={`page ${tight ? "py-6 sm:py-8" : "py-12 sm:py-16 lg:py-20"}`}>{children}</div>
+    </section>
+  );
+}
+
+function ArchPaths({ product }: { product?: Product }) {
+  return (
+    <>
+      <section aria-label="Looking for a medicine?" className="bg-[#EEF4F0]">
+        <div className="page grid items-center gap-10 py-12 sm:py-16 md:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-20">
+          {/* Photo P1 framed the way the reference frames people: a rounded
+              photo breaking out of one emerald block, with a real catalogue
+              card floating over its corner (working Add to quote, no new
+              wording). */}
+          <div className="relative mx-auto w-full max-w-[19rem] pb-8 pr-8 md:max-w-[26rem]">
+            <div aria-hidden className="absolute bottom-0 right-0 top-10 left-10 rounded-[1.75rem] bg-brand-700" />
+            <div className="relative overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgba(10,50,39,0.55)]">
+              <img src="/img/otd-premium/p1-800.webp" srcSet="/img/otd-premium/p1-480.webp 480w, /img/otd-premium/p1-800.webp 800w" sizes="(min-width: 768px) 416px, 304px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" />
+            </div>
+            {product && (
+              <div className="absolute -bottom-2 -right-2 hidden w-[44%] rotate-[3deg] shadow-[0_24px_40px_-22px_rgba(10,50,39,0.6)] sm:block">
+                <PackMini p={product} />
+              </div>
+            )}
+          </div>
+          <div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-ink-200"><User size={20} aria-hidden /></span>
+            <h2 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2.5rem] sm:leading-tight">Looking for a medicine?</h2>
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-700 sm:text-base">
+              Search by brand or salt, see the composition, and compare brands that contain the same medicine. Buyers in India can send an enquiry; prescription medicines need a valid prescription.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link to="/products" className="btn btn-lg btn-primary"><Search size={18} aria-hidden /> Explore products</Link>
+              <Link to="/guides/reading-a-medicine-listing" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+                How to read a listing <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function ArchTalk() {
+  const open = (view?: string) => window.dispatchEvent(new CustomEvent(OPEN_SUPPORT, { detail: view }));
+  return (
+    <section aria-labelledby="talk-title" className={SAGE}>
+     <div className="page grid items-center gap-8 py-12 sm:py-16 md:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-20">
+      <div className="mx-auto w-full max-w-[17rem] md:max-w-[24rem]">
+        <div className={`overflow-hidden rounded-t-full ${MINT} ring-8 ring-white/70`}>
+          <img src="/img/otd-premium/s2-800.webp" srcSet="/img/otd-premium/s2-480.webp 480w, /img/otd-premium/s2-800.webp 800w" sizes="(min-width: 768px) 384px, 272px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover object-top" />
+        </div>
+      </div>
+      <div>
+        <p className="eyebrow">Talk to us</p>
+        <h2 id="talk-title" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink-900 sm:text-[2.5rem] sm:leading-tight">Prefer to talk it through with a person?</h2>
+        <p className="mt-3 max-w-lg leading-relaxed text-ink-700">
+          Not sure which product you need, how to put a list together, or what happens after you send it? Write to the OneTrueDose team on WhatsApp or by email. Your message comes to us, not to the assistant.
+        </p>
+        <div className="mt-7 grid max-w-lg gap-3 sm:grid-cols-2">
+          <button type="button" onClick={() => open("human")} className="flex items-center gap-3 rounded-2xl bg-brand-700 p-4 text-left text-white transition-colors hover:bg-brand-800">
+            <MessageCircle size={20} className="shrink-0" aria-hidden />
+            <span>
+              <span className="block text-sm font-semibold">Message the team</span>
+              <span className="block text-xs text-brand-100">WhatsApp or email</span>
+            </span>
+          </button>
+          {CONTACT_EMAIL && (
+            <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-ink-200 transition-colors hover:ring-brand-300">
+              <Mail size={20} className="shrink-0 text-brand-700" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-ink-900">Email us</span>
+                <span className="block truncate text-xs text-ink-500">{CONTACT_EMAIL}</span>
+              </span>
+            </a>
+          )}
+        </div>
+      </div>
+     </div>
+    </section>
+  );
+}
+
+const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+// minWidth: the image is only fetched at or above that viewport width (the
+// layout hides it below), so phones never download desktop-only photos.
+function ArchImg({ name, widths, sizes, alt = "", eager = false, className = "", minWidth }: { name: string; widths: number[]; sizes: string; alt?: string; eager?: boolean; className?: string; minWidth?: number }) {
+  const max = widths[widths.length - 1];
+  const srcSet = widths.map((w) => `/img/otd-premium/${name}-${w}.webp ${w}w`).join(", ");
+  const img = (
+    <img
+      src={minWidth ? BLANK_GIF : `/img/otd-premium/${name}-${max}.webp`}
+      srcSet={minWidth ? undefined : srcSet}
+      sizes={minWidth ? undefined : sizes}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
+      decoding="async"
+      className={className}
+    />
+  );
+  if (!minWidth) return img;
+  return (
+    <picture>
+      <source media={`(min-width: ${minWidth}px)`} srcSet={srcSet} sizes={sizes} type="image/webp" />
+      {img}
+    </picture>
+  );
+}
+
+function ArchTop() {
+  const picks = useProductsBySlug(HERO_PACKS);
+  const packs = picks.products.filter((p) => p.imageUrl && !p.imageUrl.startsWith("/img/") && homeSafe(p)).slice(0, 6);
+  // Hero fit variants for the owner's comparison (local preview only):
+  //   fit=0  the earlier Emerald Disc integration (tall band)
+  //   fit=a  "Compact band": shorter band, tighter padding
+  //   fit=b  "Continuous band" (default): compact band whose colour flows
+  //          into the top of the product shelf, with slightly shorter cards.
+  // Variant B (owner approved 1 Jan 2027) is the default; fit=0|a remain for
+  // comparison on the local dev server only.
+  const fitParam = import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("fit") : null;
+  const fit = fitParam === "a" || fitParam === "0" ? fitParam : "b";
+  const heroBox = {
+    "0": "min-h-[19rem] lg:min-h-[33rem] xl:min-h-[36rem]",
+    a: "min-h-[19rem] lg:min-h-[27rem] xl:min-h-[28rem]",
+    b: "min-h-[19rem] lg:min-h-[25rem] xl:min-h-[26rem]",
+  }[fit];
+  const textPad = fit === "0" ? "lg:py-20" : "lg:py-12";
+  const h1Size = fit === "0" ? "lg:text-[3.4rem] xl:text-[4.1rem] 2xl:text-[4.4rem]" : "lg:text-[3.1rem] xl:text-[3.6rem] 2xl:text-[3.9rem]";
+  const band = "bg-[#E2EDE7]";
+  return (
+    <>
+      {/* Hero: pale band, bold headline and search on the left, the Emerald
+          Disc still life (H2, owner approved 1 Jan 2027) bleeding off the right
+          edge. Its background is transparent, so it has no visible edge.
+          Tablets and up only; phones never fetch it. */}
+      <section className={`relative overflow-hidden ${fit === "b" ? "pb-[2.75rem] md:pb-[3.25rem] lg:pb-[4.5rem]" : "border-b border-ink-200/60"} ${band} min-[1680px]:mx-auto min-[1680px]:max-w-[1600px] min-[1680px]:rounded-b-[2rem] min-[1680px]:border-b-0`}>
+        {/* Drawn as a CSS background in a media query (index.css,
+            .arch-disc): a <picture> in prerendered HTML is read by the
+            browser's early scanner at a 980px default width on phones, which
+            fetched this desktop file there. Backgrounds load only when the
+            rule applies to a shown element. */}
+        <div aria-hidden className="arch-disc pointer-events-none absolute bottom-0 right-0 hidden h-full max-w-[56%] md:block" />
+        <div className="page relative md:grid md:grid-cols-2 md:items-stretch md:gap-6">
+          <div className={`max-w-2xl pb-4 pt-3 sm:py-9 md:self-center ${textPad}`}>
+            {/* Phones: the same Emerald Disc, composed for a narrow screen —
+                headline beside a smaller disc that bleeds off the right edge,
+                text and actions full width below. Small files (13–22 KB);
+                tablets and desktops never fetch them. */}
+            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 md:block">
+              <h1 className={`text-[1.625rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink-900 min-[400px]:text-[1.875rem] sm:text-[2.5rem] ${h1Size}`}>
+                Medicine quotes, <span className="whitespace-nowrap text-brand-700">in one list.</span>
+              </h1>
+              <picture className="-mr-4 block w-[clamp(8.5rem,42vw,13.5rem)] md:hidden">
+                <source media="(max-width: 767px)" srcSet="/img/otd-premium/h2-360.webp 360w, /img/otd-premium/h2-520.webp 520w" sizes="42vw" type="image/webp" />
+                <img src={BLANK_GIF} alt="" width={360} height={311} fetchPriority="high" decoding="async" className="pointer-events-none block h-auto w-full" />
+              </picture>
+            </div>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-700 sm:mt-3 sm:text-base lg:mt-4 lg:text-lg">
+              Find the medicines you need, add them to one list, and send a single enquiry for all of them.
+            </p>
+            <div id="hero-search" className="mt-6 hidden lg:block"><SearchBox variant="hero" /></div>
+            <div className="mt-3"><HeroChips /></div>
+            <div className="md:hidden"><HeroActions /></div>
+            {/* Tablet: one clear action plus a quiet link (existing wording). */}
+            <div className="mt-5 hidden flex-wrap items-center gap-x-5 gap-y-3 md:flex lg:hidden">
+              <Link to="/products" className="btn btn-primary"><ClipboardList size={17} aria-hidden /> Browse the catalogue</Link>
+              <Link to="/business-enquiry" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+                <Building2 size={16} aria-hidden /> Start a business enquiry
+              </Link>
+            </div>
+          </div>
+          <div aria-hidden className={`hidden md:block ${heroBox}`} />
+        </div>
+      </section>
+      <section id="hero-shelf" className={`relative border-b border-ink-200/70 ${fit === "b" ? "-mt-[2.75rem] bg-[linear-gradient(to_bottom,transparent_0,transparent_2.75rem,#ffffff_2.75rem)] md:-mt-[3.25rem] md:bg-[linear-gradient(to_bottom,transparent_0,transparent_3.25rem,#ffffff_3.25rem)] lg:-mt-[4.5rem] lg:bg-[linear-gradient(to_bottom,transparent_0,transparent_4.5rem,#ffffff_4.5rem)]" : "bg-white"}`}>
+        <div className={`page ${fit === "0" ? "py-4 sm:py-8" : fit === "a" ? "py-4 sm:py-6" : "pb-5 pt-0 sm:pb-7"}`}>
+          <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+            {(packs.length ? packs : Array.from({ length: 6 }, () => null)).map((p, i) => (
+              <li key={p?.id ?? i} className="w-[40%] shrink-0 snap-start sm:w-[28%] lg:w-auto">
+                {p ? <PackMini p={p} eager={i < 3} compact={fit === "b"} /> : <span className="skeleton block aspect-[3/4] rounded-2xl" />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function ArchBenefits() {
+  const items = [
+    { title: "Search by composition", body: "Every brand with the same salt, side by side" },
+    { title: "One list, one enquiry", body: "Every product and quantity together" },
+    { title: "Suppliers quote", body: "Price, stock and delivery in their quotation" },
+    { title: "Nothing charged here", body: "You deal with the supplier directly" },
+  ];
+  return (
+    <section aria-label="How OneTrueDose works" className="bg-canvas">
+      <ol className="page grid grid-cols-2 gap-x-4 gap-y-8 py-10 lg:grid-cols-4 lg:gap-x-8 lg:py-16">
+        {items.map(({ title, body }, i) => (
+          <li key={title} className="text-center">
+            <img src={`/img/otd-premium/s1-step${i + 1}-600.webp`} alt="" width={600} height={338} loading="lazy" decoding="async" className="mx-auto aspect-[16/9] w-full max-w-[17rem] object-contain" />
+            <span className="mt-3 block text-xs font-semibold tabular text-accent-700">0{i + 1}</span>
+            <span className="block font-display text-[15px] font-bold text-ink-900 lg:text-lg">{title}</span>
+            <span className="mx-auto mt-1 block max-w-[15rem] text-xs leading-snug text-ink-500 sm:text-sm">{body}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ArchCategories({ categories, loading }: { categories: Category[] | undefined; loading: boolean }) {
+  const list = (categories ?? []).filter((c) => (c.productCount ?? 0) > 0).slice(0, 8);
+  const filler = list.length % 2;
+  return (
+    <section aria-labelledby="cats-title">
+      <div className="flex flex-col">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <h2 id="cats-title" className="section-title">Shop the catalogue by category</h2>
+            <p className="section-sub">Every product with its composition, form and maker</p>
+          </div>
+          <Link to="/categories" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All categories</Link>
+        </div>
+        <ul className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink-200 bg-ink-200 lg:grid-cols-4">
+          {loading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton h-20 bg-white" />)}
+          {list.map((c) => (
+            <li key={c.slug} className="bg-white">
+              <Link to={categoryPath(c.slug)} className="group flex h-full items-center justify-between gap-3 p-4 transition-colors hover:bg-brand-50 lg:p-6">
+                <span className="min-w-0">
+                  <span className="block truncate font-display font-bold text-ink-900 sm:text-[17px]">{titleCase(c.name)}</span>
+                  <span className="text-xs text-ink-500 tabular">{c.productCount} products</span>
+                </span>
+                <ArrowRight size={17} className="shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </li>
+          ))}
+          {!loading && filler > 0 && (
+            <li className="bg-brand-700">
+              <Link to="/products" className="group flex h-full items-center justify-between gap-3 p-4 text-white transition-colors hover:bg-brand-800 lg:p-6">
+                <span className="min-w-0">
+                  <span className="block font-display font-bold sm:text-[17px]">All products</span>
+                  <span className="text-xs text-brand-100">Browse the catalogue</span>
+                </span>
+                <ArrowRight size={17} className="shrink-0" aria-hidden />
+              </Link>
+            </li>
+          )}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function ArchPackRail({ products, loading }: { products: Product[]; loading: boolean }) {
+  return (
+    <section>
+      <ProductRail
+        id="packs"
+        title="Know the pack when you see it"
+        subtitle="Medicines shown with the manufacturer's own pack photo, A to Z by ingredient"
+        seeAllTo="/products?photo=1"
+        products={products}
+        loading={loading}
+      />
+    </section>
+  );
+}
+
+function ArchOneEnquiry() {
+  const points = [
+    "Find products by brand or composition, and compare makers",
+    "Put every product and quantity on one enquiry list",
+    "Send the list with your business details, by email or WhatsApp",
+    "The supplier replies with price, stock and delivery time",
+    "You agree price, terms and delivery with the supplier directly",
+  ];
+  return (
+    <section aria-labelledby="biz-title" className={MINT}>
+     <div className="page grid gap-8 py-12 sm:py-16 md:grid-cols-2 md:items-center lg:gap-14 lg:py-20">
+      <div className="relative hidden min-h-[26rem] overflow-hidden rounded-[1.75rem] bg-brand-800 md:block">
+        <ArchImg minWidth={768} name="a1" widths={[480, 800]} sizes="(min-width: 768px) 45vw, 100vw" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
+        <QuoteListCard className="absolute bottom-6 left-6 w-[62%] max-w-[19rem]" />
+      </div>
+      <div className="flex flex-col justify-center">
+        <p className="eyebrow">For pharmacies, distributors and importers</p>
+        <h2 id="biz-title" className="mt-3 font-display text-[1.75rem] font-bold leading-tight tracking-tight text-ink-900 sm:text-[2.25rem]">
+          One enquiry for your whole order
+        </h2>
+        <ol className="mt-5 space-y-3">
+          {points.map((t, i) => (
+            <li key={t} className="flex gap-3 text-[15px] leading-relaxed text-ink-700">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white tabular">{i + 1}</span> {t}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-7"><Link to="/business-enquiry" className="btn btn-lg btn-primary"><Building2 size={18} aria-hidden /> Start a business enquiry</Link></div>
+      </div>
+     </div>
+    </section>
+  );
+}
+
+function ArchMakers() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["manufacturers"],
+    queryFn: () => api.get<Envelope<MakerSummary[]>>("/api/v1/manufacturers"),
+    staleTime: 10 * 60_000,
+  });
+  const makers = (data?.data ?? []).slice(0, 8);
+  if (!isLoading && makers.length === 0) return null;
+  return (
+    <section aria-labelledby="makers-title" className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-stretch lg:gap-10">
+      <div className="flex flex-col">
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <div>
+            <h2 id="makers-title" className="section-title">Explore by manufacturer</h2>
+            <p className="section-sub">See every product a company has in the catalogue</p>
+          </div>
+          <Link to="/manufacturers" className="tap whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800">All manufacturers</Link>
+        </div>
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {isLoading && Array.from({ length: 8 }).map((_, i) => <li key={i} className="skeleton my-2 h-12 rounded-lg" />)}
+          {makers.map((m) => (
+            <li key={m.slug} className="border-b border-ink-200">
+              <Link to={makerPath(m.slug)} className="group flex items-center justify-between gap-3 py-4">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-ink-900 group-hover:text-brand-800">{m.name}</span>
+                  <span className="text-xs text-ink-500 tabular">{m.products} products</span>
+                </span>
+                <ArrowRight size={16} className="shrink-0 text-brand-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="relative order-first hidden overflow-hidden rounded-[1.75rem] md:block lg:order-last">
+        <ArchImg minWidth={768} name="e2" widths={[640, 960, 1536]} sizes="(min-width: 1024px) 40vw, 90vw" className="h-full max-h-[26rem] w-full object-cover lg:max-h-none" />
+      </div>
+    </section>
+  );
+}
+
+function ArchClosing() {
+  return (
+    <section aria-labelledby="close-title" className="relative overflow-hidden border-b-4 border-accent-400/70 bg-brand-800 text-white">
+      <ArchImg minWidth={768} name="c1" widths={[960, 1536]} sizes="100vw" className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-[80%_50%] md:block" />
+      <div className="page relative py-14 sm:py-20 lg:py-24">
+      <div className="max-w-xl text-center md:text-left">
+        <h2 id="close-title" className="font-display text-[1.75rem] font-bold tracking-tight sm:text-[2.5rem]">Ready when you are</h2>
+        <p className="mt-3 max-w-lg text-brand-100 md:mx-0">Find the medicines you need, add them to one list, and send a single enquiry for all of them.</p>
+        <div className="mt-7 hidden text-left sm:block"><SearchBox variant="hero" /></div>
+        <div className="mt-5 grid gap-3 text-left sm:grid-cols-2">
+          <Link to="/products" className="group flex items-center gap-3 rounded-2xl bg-white p-4 text-ink-900 transition-shadow hover:shadow-cardHover">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Search size={20} aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-ink-500">Looking for a medicine?</span>
+              <span className="block font-semibold">Explore products</span>
+            </span>
+            <ArrowRight size={18} className="text-brand-700" aria-hidden />
+          </Link>
+          <Link to="/business-enquiry" className="group flex items-center gap-3 rounded-2xl bg-brand-900/70 p-4 ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-brand-900/85">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Building2 size={20} aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-brand-100">Buying for a business?</span>
+              <span className="block font-semibold">Start a business enquiry</span>
+            </span>
+            <ArrowRight size={18} aria-hidden />
+          </Link>
+        </div>
+      </div>
       </div>
     </section>
   );

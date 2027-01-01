@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import PageHeader from "../components/PageHeader";
 import { Link, useSearchParams } from "react-router-dom";
 import { BRAND_NAME } from "../lib/brand";
 import { useSeo } from "../lib/seo";
@@ -24,16 +23,11 @@ export default function EnquiryStatus() {
   };
   return (
     <div className="page max-w-2xl py-6 sm:py-8">
-      <PageHeader
-        className="mb-5"
-        title="Your enquiries"
-        intro={
-          <p>
-            Check where an enquiry is: enter the reference from your confirmation (QR-…) and the email address or phone number you used. We ask for both so
-            that only you can see it.
-          </p>
-        }
-      />
+      <h1 className="text-2xl font-bold text-ink-900">Your enquiries</h1>
+      <p className="mb-5 mt-2 text-ink-600">
+        Check where an enquiry is: enter the reference from your confirmation (QR-…) and the email address or phone number you used. We ask for both so that
+        only you can see it.
+      </p>
       <div ref={formRef} className="scroll-mt-40 rounded-2xl border border-ink-200 bg-white p-5">
         <EnquiryStatusForm key={`${reference}-${round}`} initialReference={reference} />
       </div>

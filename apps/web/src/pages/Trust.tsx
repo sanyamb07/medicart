@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import PageHeader from "../components/PageHeader";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ClipboardCheck, FileLock2, Flag, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { BRAND_NAME } from "../lib/brand";
@@ -67,12 +66,10 @@ export default function Trust() {
         </Link>{" "}
         / <span className="text-ink-700">Trust &amp; safety</span>
       </nav>
-      <PageHeader
-        eyebrow="How we work"
-        title="Trust & safety"
-        intro={<p>How {BRAND_NAME} works, what we check and what we don't, how your information is handled, and how to tell us about a problem.</p>}
-      >
-        <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2 text-sm">
+      <header>
+        <h1 className="text-2xl font-bold text-ink-900">Trust &amp; safety</h1>
+        <p className="mt-2 text-ink-600">How {BRAND_NAME} works, what we check and what we don't, how your information is handled, and how to tell us about a problem.</p>
+        <nav aria-label="On this page" className="mt-3 flex flex-wrap gap-2 text-sm">
           {[
             ["#how", "How it works"],
             ["#checks", "What we check"],
@@ -86,7 +83,7 @@ export default function Trust() {
             </a>
           ))}
         </nav>
-      </PageHeader>
+      </header>
 
       <section aria-labelledby="topics" className="card p-5">
         <h2 id="topics" className="text-base font-semibold text-ink-900">Trust topics in detail</h2>

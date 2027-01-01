@@ -1,5 +1,4 @@
 import { ChevronRight } from "lucide-react";
-import PageHeader from "../components/PageHeader";
 import { Link } from "react-router-dom";
 import IngredientCrumbs from "../components/IngredientCrumbs";
 import { INGREDIENTS, ingredientPath } from "../lib/ingredients";
@@ -18,17 +17,11 @@ export default function Ingredients() {
   return (
     <div className="page max-w-4xl py-8 sm:py-10">
       <IngredientCrumbs />
-      <PageHeader
-        className="mt-3"
-        eyebrow="Browse by ingredient"
-        title="Medicines by active ingredient"
-        intro={
-          <p>
-            Each page lists the products that contain only that ingredient, with their strengths, forms and marketing companies. For anything else,{" "}
-            <Link to="/products" className="font-semibold text-brand-700 hover:underline">search the full catalogue</Link>.
-          </p>
-        }
-      />
+      <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">Medicines by active ingredient</h1>
+      <p className="mt-2 max-w-2xl text-ink-600">
+        Each page lists the products that contain only that ingredient, with their strengths, forms and marketing companies. For anything else,{" "}
+        <Link to="/products" className="font-semibold text-brand-700 hover:underline">search the full catalogue</Link>.
+      </p>
       <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((i) => (
           <li key={i.slug}>
