@@ -1798,7 +1798,8 @@ function ArchPaths({ product }: { product?: Product }) {
     <>
       <section aria-label="Looking for a medicine?" className="bg-[#E8F0EA]">
         <div className="page grid items-center gap-10 py-12 sm:py-16 md:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-20">
-          {/* Photo P5 ("The Arch Window", 1 Jan 2027, owner approved) framed the way
+          {/* Photo P9 ("The Caretaker", 1 Jan 2027, owner approved: a daughter
+              embracing her father at home; P5 stays in public/img) framed the way
               the reference frames people: a rounded
               photo breaking out of one emerald block, with a real catalogue
               card floating over its corner (working Add to quote, no new
@@ -1806,7 +1807,7 @@ function ArchPaths({ product }: { product?: Product }) {
           <div className="relative mx-auto w-full max-w-[19rem] pb-8 pr-8 md:max-w-[26rem]">
             <div aria-hidden className="absolute bottom-0 right-0 top-10 left-10 rounded-[1.75rem] bg-brand-700" />
             <div className="relative overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgba(10,50,39,0.55)]">
-              <img src="/img/otd-premium/p5-800.webp" srcSet="/img/otd-premium/p5-480.webp 480w, /img/otd-premium/p5-800.webp 800w" sizes="(min-width: 768px) 416px, 304px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover object-top" />
+              <img src="/img/otd-premium/p9-800.webp" srcSet="/img/otd-premium/p9-480.webp 480w, /img/otd-premium/p9-800.webp 800w" sizes="(min-width: 768px) 416px, 304px" alt="" width={800} height={1000} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover object-top" />
             </div>
             {product && (
               <div className="absolute -bottom-2 -right-2 hidden w-[44%] rotate-[3deg] shadow-[0_24px_40px_-22px_rgba(10,50,39,0.6)] sm:block">
